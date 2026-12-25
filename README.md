@@ -8,7 +8,7 @@ for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in
 
 https://github.com/user-attachments/assets/8de35700-738c-485e-a87c-a2ebcedf73b0
 
-**Emulator only so far: this has not been tried on a real iPod.**
+**Runs on a real iPod**: installed with `flash.sh` on a 15 GB 3G in December 2026.
 
 ## Running it
 
@@ -42,9 +42,9 @@ pauses when headphones are unplugged. `setup.sh` makes a new disk, without old s
 
 ## On a real iPod
 
-`./flash.sh` backs up your iPod's firmware, installs this and checks it, from a Mac. It has
-not been run on a real iPod or Mac yet: read [FLASHING.md](FLASHING.md) first. For an SD card
-in place of the hard drive, `./partition.sh` sets the card up, erasing all of it.
+`./flash.sh` backs up your iPod's firmware, installs this and checks it, from a Mac. Read
+[FLASHING.md](FLASHING.md) first. For an SD card in place of the hard drive, `./partition.sh`
+sets the card up, erasing all of it; that script has not been run on a real card yet.
 
 ## Writing an app
 

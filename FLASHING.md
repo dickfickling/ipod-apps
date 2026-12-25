@@ -1,8 +1,8 @@
 # Putting it on a real iPod
 
-For a third-generation iPod, from a Mac. `flash.sh` has never run on a real iPod or a real
-Mac: it has only been tested on disk image files, on Linux. Expect rough edges, and be
-ready to restore.
+For a third-generation iPod, from a Mac. `flash.sh` has worked on one real iPod: a 15 GB 3G,
+Mac-formatted, with unmodified 2.3. Other cases have only been tested on disk image files, on
+Linux, so be ready to restore.
 
 ## Before you start
 
@@ -90,9 +90,9 @@ don't restart the iPod; run the command it prints first.
 
 ## Not tried
 
-- Any real iPod or Mac, including macOS's bash, `diskutil` and raw disk access.
-- Whether the changed firmware boots on real hardware, or Apple's updater runs after a
-  whole-firmware write.
+- A Windows-formatted iPod, or one with another software version.
+- Whether Apple's updater runs after a whole-firmware write.
+- Restoring a backup to a real iPod.
 - SD card replacements for the hard drive: whether a 3G starts from a card set up this
   way, or gets into disk mode with a blank one.
 

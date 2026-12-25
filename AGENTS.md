@@ -11,15 +11,16 @@ Notes for a coding agent (or person) starting cold. Read this first, then as nee
 
 ## Where things stand (25 December 2026)
 
-Everything works in the emulator. **Nothing here has ever run on a real iPod**, and
-`flash.sh` and `partition.sh` have never run on a real Mac. Unproven until then:
+Everything works in the emulator, except that the Spanish menu names have only been checked
+byte by byte. On 25 December 2026 `flash.sh` ran on the owner's Mac and put this on their
+real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Still unproven:
 
-- that the patched firmware boots, and that the memory it uses is really free on hardware
+- that the memory it uses is always free on hardware: nothing has gone wrong so far
 - pausing on unplug: the emulator can't play music, so only the decision was tested, with
   the player's state faked. On hardware also check that plugging in does nothing, and that
   undocking, which Apple pauses for itself, doesn't start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
-- macOS's bash 3.2, `diskutil`, `dd` and raw disks
+- `partition.sh` on a real Mac or card, and `flash.sh --restore` on a real iPod
 
 The owner has a 3G (four touch buttons above a touch wheel) and a 5G. Only the 3G is
 supported; the 5G has a different chip, screen and OS, so none of the addresses apply.

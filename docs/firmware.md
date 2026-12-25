@@ -5,7 +5,8 @@ tracing it in the emulator. Addresses are for this version only. The ones the pr
 are named in [system/os.h](../system/os.h) with their arguments; this explains them and adds the rest.
 
 **Seen** means watched running in the emulator. **Read** means only read in the disassembly,
-or inferred. Nothing has been checked on hardware.
+or inferred. The patched firmware runs on a real 3G, but the
+details here have not been checked on hardware one by one.
 
 ## The file and the disk
 

@@ -1,6 +1,6 @@
 # What might come next
 
-First: try it on a real iPod. Everything else rests on that. Nothing below is promised or started.
+Nothing below is promised or started.
 
 ## Small things
 
