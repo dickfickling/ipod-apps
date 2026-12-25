@@ -2,7 +2,8 @@
  *
  * Next and previous turn right and left at the next opening on that side; the laptop
  * follows bends by itself. Select turns it round. A battery overloads the iPods: their
- * screens go dark for a while, and a dark one can be bumped back to the start. Every
+ * screens go dark and they stumble about for a while, and a dark one can be bumped back
+ * to the start. Every
  * level is a new maze. */
 #include "ipod.h"
 
@@ -15,6 +16,7 @@ enum { DOT = 1, BATTERY };
 typedef struct { int x, y, dir, p, moving; } Mover;
 static Mover mac, pods[PODS];
 static u32 wait_until[PODS];                /* when each one sets off */
+static u8 recovered[PODS];                  /* bumped since the last battery, so lit again */
 static u8 right[H][W], below[H][W];         /* is there a wall on that side of the cell? */
 static u8 food[H][W];
 static int pods_out;                        /* two on level 1, then three */
@@ -112,7 +114,7 @@ static void take_places(void) {
     dark_until = now;
     for (int i = 0; i < pods_out; i++) {
         pods[i] = (Mover){ W / 2 - 1 + i, 1, 1, 0, 0 };
-        wait_until[i] = now + 1000 + 5000 * i;
+        wait_until[i] = now + 1000 + 1500 * i;
     }
 }
 
@@ -155,6 +157,8 @@ static void eat(void) {
         int dark = 8500 - 500 * level;
         dark_until = now + (dark < 3000 ? 3000 : dark);
         bump_bonus = 10;
+        for (int i = 0; i < pods_out; i++)
+            recovered[i] = 0;
         score += 5;
         ipod->tone(500, 60);
         ipod->tone(750, 60);
@@ -186,6 +190,9 @@ static void steer(void) {
     mac.moving = 1;
 }
 
+/* Is this one's screen dark? */
+static int is_dark(int i) { return (int)(dark_until - now) > 0 && !recovered[i]; }
+
 static int far(int x, int y, int tx, int ty) {
     return (x > tx ? x - tx : tx - x) + (y > ty ? y - ty : ty - y);
 }
@@ -198,8 +205,9 @@ static void prowl(int i) {
         tx += 3 * DX[mac.dir];
         ty += 3 * DY[mac.dir];
     }
-    /* now and then they all wander off for a while */
-    int bored = (now - since) % 16000 > 11000 || ipod->random(100) < (i == 2 ? 60 : 35);
+    /* now and then they all wander off for a while, and in the dark they
+     * can't see where they're going */
+    int bored = is_dark(i) || (now - since) % 16000 > 11000 || ipod->random(100) < (i == 2 ? 60 : 35);
     for (int k = 0, d = ipod->random(4); k < 4; k++, d = (d + 1) & 3) {
         if (!open_to(q->x, q->y, d) || (q->moving && d == ((q->dir + 2) & 3)))
             continue;                       /* they don't turn round */
@@ -233,15 +241,16 @@ static void meet(int i) {
     int dx = px(&pods[i]) - px(&mac), dy = py(&pods[i]) - py(&mac);
     if (dx < -6 || dx > 6 || dy < -6 || dy > 6)
         return;
-    if ((int)(dark_until - now) > 0 && now >= wait_until[i]) {
+    if (is_dark(i) && now >= wait_until[i]) {
         score += bump_bonus;                 /* bumped: back to the start, after a rest */
         bump_bonus *= 2;
         pods[i] = (Mover){ W / 2, 1, 1, 0, 0 };
-        wait_until[i] = dark_until + 1000;
+        wait_until[i] = now + 2500;
+        recovered[i] = 1;
         ipod->tone(1500, 50);
         ipod->tone(2000, 80);
         show_score();
-    } else if (now >= wait_until[i] || (int)(dark_until - now) <= 0) {
+    } else if (!is_dark(i)) {
         lives--;
         ipod->tone(600, 120);
         ipod->tone(450, 120);
@@ -263,10 +272,11 @@ static void play(int ms) {
     }
     int pace = 29 + 4 * level;
     for (int i = 0; i < pods_out && state == PLAYING; i++) {
-        if (now >= wait_until[i] && (int)(dark_until - now) <= 0) {
+        if (now >= wait_until[i]) {
+            int dark = is_dark(i);
             if (!pods[i].moving)
                 prowl(i);
-            if (pods[i].moving && walk(&pods[i], ms * (pace > 58 ? 58 : pace)))
+            if (pods[i].moving && walk(&pods[i], ms * (dark ? 18 : pace > 58 ? 58 : pace)))
                 prowl(i);
         }
         meet(i);
@@ -416,7 +426,7 @@ static void draw(void) {
     for (int i = 0; i < pods_out && state != CLEARED; i++) {
         int cx = px(&pods[i]) + 4, cy = py(&pods[i]) + 2;
         /* they flicker just before they come back */
-        int off = dark > 0 && (dark > 1200 || dark / 200 % 2);
+        int off = is_dark(i) && (dark > 1200 || dark / 200 % 2);
         ipod->image(POD, cx, cy, 7, 11, COLOUR[i]);
         ipod->image(off ? UNLIT : LIT, cx, cy, 7, 11, BLACK);
     }
