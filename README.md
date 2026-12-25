@@ -5,6 +5,8 @@ It lists the apps in a folder on the iPod's disk, so adding one is copying a fil
 with **MAC-MAN**, **Snake**, **Simon** and **Notes**, a kit for writing more in C, and an iPod 3G system
 for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in.
 
+https://github.com/user-attachments/assets/8de35700-738c-485e-a87c-a2ebcedf73b0
+
 **Emulator only so far: this has not been tried on a real iPod.**
 
 ## Running it
