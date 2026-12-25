@@ -1,3 +1,4 @@
+
 # iPodApps
 
 Adds an **Apps** menu to Apple's own software (version 2.3) for the third-generation iPod.
@@ -7,6 +8,8 @@ with **MAC-MAN**, **Snake**, **Simon**, **Sudoku** and **Notes**, a kit for writ
 for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in.
 
 https://github.com/user-attachments/assets/8de35700-738c-485e-a87c-a2ebcedf73b0
+
+<img width="1330" height="2365" alt="EDC696D4-9071-4B48-B592-BC41269A9779_1_102_o" src="https://github.com/user-attachments/assets/685aa79b-99c7-44cf-b228-a31bf167cadb" />
 
 **Runs on a real iPod**: installed with `flash.sh` on a 15 GB 3G in December 2026.
 
