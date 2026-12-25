@@ -76,6 +76,8 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 - `make.py`: rebuilds all of that; then run `./setup.sh` again.
 - `tests/check.c`: an app that tries everything in the interface and says what failed.
 - `mkdisk.py FIRMWARE OUT [folder | file:/Path/On/iPod ...]`: makes a disk image.
+- `tools/`: run the emulator from a script, and look inside the firmware. `docs/`: what was
+  learned. [AGENTS.md](AGENTS.md): start here to work on it, person or agent.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
 
 There is no Apple code here. The patcher works on your own firmware file, refuses

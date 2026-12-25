@@ -176,10 +176,19 @@ assert new[a:a + len(fw)] == fw, 'not what patch.py makes'
 assert new[a + len(fw):b] == old[a + len(fw):b], 'tail of the partition changed'
 EOF
 }
+firmware_end() { # image: how many bytes there are up to the end of the firmware partition
+    python3 - "$1" "$COPY/firmware" <<'EOF'
+import sys
+sys.path.insert(0, sys.argv[2])
+import ondisk
+start, length, _ = ondisk.firmware_partition(open(sys.argv[1], 'rb').read(64 * 512))
+print((start + length) * 512)
+EOF
+}
 backup_matches() { # backup original
     local n
     n=$(($(wc -c <"$1/start-of-disk.img")))
-    [ "$n" -eq $((65599 * 512)) ] && cmp -s -n "$n" "$1/start-of-disk.img" "$2"
+    [ "$n" -eq "$(firmware_end "$2")" ] && cmp -s -n "$n" "$1/start-of-disk.img" "$2"
 }
 apps_copied() {
     (cd "$COPY/ipod" && find Apps -type f | while IFS= read -r f; do cmp -s "$f" "$VOL/$f" || exit 1; done)
