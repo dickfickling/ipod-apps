@@ -1,0 +1,11 @@
+# Apple's firmware and anything built from it
+*.ipsw
+Firmware-*
+*.img
+*.bin
+# clicky is cloned by setup.sh
+clicky/
+# build output
+*.o
+*.elf
+__pycache__/

@@ -1,0 +1,1161 @@
+diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
+new file mode 100644
+index 0000000..070eb22
+--- /dev/null
++++ b/clicky-core/examples/headless3g.rs
+@@ -0,0 +1,163 @@
++//! Scripted, windowless iPod 3g runner.
++//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS]...
++use clicky_core::{
++    block::backend,
++    gui::IpodKey,
++    sys::{BootKind, System, ipod3g::Ipod3g},
++};
++use std::io::Write;
++fn shot(sys: &Ipod3g, path: &str) {
++    let mut fb = vec![];
++    let (w, h) = (sys.render_callback())(&mut fb);
++    let mut f = std::fs::File::create(path).unwrap();
++    write!(f, "P6\n160 128\n255\n").unwrap();
++    let _ = h;
++    for p in fb.chunks(w).take(128).flat_map(|r| &r[..160]) {
++        f.write_all(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8])
++            .unwrap();
++    }
++}
++fn main() {
++    let a: Vec<String> = std::env::args().collect();
++    let hdd = Box::new(backend::Mem::new(
++        std::fs::read(&a[2]).unwrap().into_boxed_slice(),
++    ));
++    let fw = std::io::Cursor::new(std::fs::read(&a[1]).unwrap());
++    let mut sys = Ipod3g::new(hdd, BootKind::HLEBoot { fw_file: fw }).unwrap();
++    sys.board.watch = (0x346368, 0x36fc00);
++    if let Ok(s) = std::env::var("STOP") {
++        sys.stop_at = Some(u32::from_str_radix(&s, 16).unwrap());
++    }
++    let end = (a[3].parse::<f64>().unwrap() * 1e6) as u32;
++    let mut ev: Vec<(u32, Vec<String>)> = vec![];
++    for s in &a[5..] {
++        let p: Vec<String> = s.split(':').map(Into::into).collect();
++        let t = (p[0].parse::<f64>().unwrap() * 1e6) as u32;
++        if p[1] == "key" {
++            ev.push((t, vec!["down".into(), p[2].clone()]));
++            ev.push((
++                t + p[3].parse::<u32>().unwrap() * 1000,
++                vec!["up".into(), p[2].clone()],
++            ));
++        } else {
++            ev.push((t, p[1..].to_vec()));
++        }
++    }
++    ev.sort();
++    let mut ev = ev.into_iter().peekable();
++    // bot: plays Simon by reading its state, then presses a wrong pad at level `bot`
++    sys.probe = Some((0x8b26c, 0));
++    let (mut bot, mut held, mut idle) = (0usize, None::<(IpodKey, u32)>, 0u32);
++    let pads = [IpodKey::Left, IpodKey::Up, IpodKey::Down, IpodKey::Right];
++    let t0 = std::time::Instant::now();
++    while sys.usec() < end {
++        if let Err(e) = sys.run_cycles(4000) {
++            println!("FATAL {e:?}");
++            break;
++        }
++        if sys.frozen() {
++            println!("STOPPED");
++            for t in &sys.trail {
++                print!("{:x}>{:x} ", t.0, t.1);
++            }
++            println!();
++            break;
++        }
++        let view = sys.probe.unwrap().1;
++        if let Some((k, t)) = held {
++            if sys.usec() > t {
++                sys.set_key(k, false);
++                held = None;
++                idle = sys.usec() + 60_000;
++            }
++        } else if bot > 0 && view != 0 && sys.usec() > idle {
++            let g = sys.peek(view + 0x7a8, 117);
++            if g[0] == 2 && g[3] == 4 {
++                let mut pad = g[17 + g[2] as usize] as usize;
++                if g[1] as usize == bot {
++                    println!(
++                        "[{:.1}s] level {bot}, pressing a wrong pad; seq {:?}",
++                        sys.usec() as f64 / 1e6,
++                        &g[17..17 + bot]
++                    );
++                    pad ^= 1;
++                    bot = 0;
++                }
++                sys.set_key(pads[pad], true);
++                held = Some((pads[pad], sys.usec() + 90_000));
++            }
++        }
++        while ev.peek().is_some_and(|e| e.0 <= sys.usec()) {
++            let (t, e) = ev.next().unwrap();
++            let k = |n: &str| match n {
++                "menu" => IpodKey::Up,
++                "play" => IpodKey::Down,
++                "prev" => IpodKey::Left,
++                "next" => IpodKey::Right,
++                "hold" => IpodKey::Hold,
++                _ => IpodKey::Action,
++            };
++            match e[0].as_str() {
++                "down" => sys.set_key(k(&e[1]), true),
++                "up" => sys.set_key(k(&e[1]), false),
++                "bot" => bot = e[1].parse().unwrap(),
++                "wheel" => sys.turn_wheel(e[1].parse().unwrap()),
++                "cov" => {
++                    if e[1] == "start" {
++                        sys.hot = Some(Default::default())
++                    } else if let Some(h) = &sys.hot {
++                        let t: String = h.iter().map(|(a, n)| format!("{a:x} {n}\n")).collect();
++                        std::fs::write(&e[1], t).unwrap();
++                        sys.hot = None;
++                    }
++                }
++                "peek" => println!(
++                    "[{t}] {}: {:02x?}",
++                    e[1],
++                    sys.peek(
++                        u32::from_str_radix(&e[1], 16).unwrap(),
++                        e[2].parse().unwrap()
++                    )
++                ),
++                _ => shot(&sys, &format!("{}/{:07.2}.ppm", a[4], t as f64 / 1e6)),
++            }
++        }
++    }
++    shot(&sys, &format!("{}/final.ppm", a[4]));
++    println!(
++        "{:.2}s emulated in {:.1?}, {} cycles",
++        sys.usec() as f64 / 1e6,
++        t0.elapsed(),
++        sys.cycles
++    );
++    for (i, p) in sys.pcs().iter().enumerate() {
++        println!(
++            "core{i} pc={:#x} lr={:#x} cpsr={:#x} asleep={}",
++            p.0, p.1, p.2, p.3
++        );
++        println!("  regs {:x?}", sys.regs(i));
++    }
++    println!("{}", sys.irq_debug());
++    if std::env::var("TONES").is_ok() {
++        println!("tones: {:?}", sys.board.tones);
++    }
++    println!(
++        "gap writes: {:x?}",
++        sys.board.watch_hits.iter().take(8).collect::<Vec<_>>()
++    );
++    if std::env::var("IO").is_ok() {
++        println!("unmodelled io:");
++    }
++    for (a, w, pc, n) in sys.report() {
++        if n > 5000 || std::env::var("IO").is_ok() {
++            println!("  {} {a:#010x} pc={pc:#x} x{n}", if w { "W" } else { "R" });
++        }
++    }
++    if std::env::var("HOT").is_ok() {
++        sys.hot = Some(Default::default());
++        let _ = sys.run_cycles(400000);
++        let mut h: Vec<_> = sys.hot.take().unwrap().into_iter().collect();
++        h.sort_by_key(|x| std::cmp::Reverse(x.1));
++        println!("hot: {:x?}", &h[..h.len().min(40)]);
++    }
++}
+diff --git a/clicky-core/src/devices/generic/ide/mod.rs b/clicky-core/src/devices/generic/ide/mod.rs
+index 654ac29..5940c1a 100644
+--- a/clicky-core/src/devices/generic/ide/mod.rs
++++ b/clicky-core/src/devices/generic/ide/mod.rs
+@@ -89,6 +89,7 @@ enum IdeCmd {
+     WriteDMANoRetry = 0xcb,
+     ReadNativeMax = 0xf8,
+ 
++    ExecuteDiagnostics = 0x90,
+     InitializeDriveParameters = 0x91,
+ 
+     Smart = 0xb0,
+@@ -521,6 +522,18 @@ impl IdeDrive {
+ 
+         use IdeCmd::*;
+         match IdeCmd::try_from(cmd) {
++            Ok(ExecuteDiagnostics) => {
++                // no error detected, plus the ATA device signature
++                self.reg.error = 0x01;
++                self.reg.sector_count = 1;
++                self.reg.lba0_sector_no = 1;
++                self.reg.lba1_cyl_lo = 0;
++                self.reg.lba2_cyl_hi = 0;
++                self.reg.lba3_dev_head = 0;
++                self.reg.status.set_bit(reg::STATUS::BSY, false);
++                self.assert_intrq();
++                Ok(())
++            }
+             Ok(IdentifyDevice) => {
+                 let len = self.blockdev.len();
+ 
+@@ -631,6 +644,7 @@ impl IdeDrive {
+                 }
+ 
+                 (self.reg.status).set_bit(reg::STATUS::BSY, false);
++                self.assert_intrq();
+                 Ok(())
+             }
+ 
+diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
+new file mode 100644
+index 0000000..ba2a4b0
+--- /dev/null
++++ b/clicky-core/src/sys/ipod3g/mod.rs
+@@ -0,0 +1,915 @@
++//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
++//!
++//! Time is derived from the number of executed instructions rather than the host
++//! clock, so runs are reproducible.
++
++use std::collections::BTreeMap;
++use std::io::{Read, Seek, SeekFrom};
++
++use armv4t_emu::{Cpu, Exception, Mode, reg};
++use thiserror::Error;
++
++use crate::block::BlockDev;
++use crate::devices::display::{LcdPanel, hd66753::Hd66753};
++use crate::devices::generic::ide::{IdeController, IdeIdx, IdeReg};
++use crate::devices::i2c::I2CDevice;
++use crate::devices::i2c::devices::{Pcf5060x, Wm8731};
++use crate::devices::platform::pp::MonoLcdBridge;
++use crate::error::*;
++use crate::gui::{AudioCallback, IpodBinds, IpodKey, RenderCallback, TakeControls};
++use crate::memory::{Memory, armv4t_adaptor::MemoryAdapter};
++use crate::signal::{drq, irq};
++use crate::sys::{BootKind, System};
++
++const RAM_SIZE: usize = 32 << 20;
++const IRAM_SIZE: usize = 96 << 10;
++/// Roughly how many instructions execute per emulated microsecond.
++const INSNS_PER_USEC: u32 = 40;
++
++const IRQ_IDE: u32 = 1;
++const IRQ_SER1: u32 = 7;
++const IRQ_TIMER1: u32 = 11;
++const IRQ_TIMER2: u32 = 12;
++const IRQ_GPIO: u32 = 14;
++
++#[derive(Error, Debug)]
++pub enum Ipod3gBuildError {
++    #[error("the 3g only supports HLE boot")]
++    HleOnly,
++    #[error("error reading firmware: {0}")]
++    Io(#[from] std::io::Error),
++    #[error("no osos image in firmware")]
++    MissingOs,
++}
++
++#[derive(Debug, Default, Clone, Copy)]
++struct Timer {
++    cfg: u32,
++    next: u32,
++    pending: bool,
++}
++
++impl Timer {
++    fn write_cfg(&mut self, val: u32, now: u32) {
++        self.cfg = val;
++        self.pending = false;
++        self.next = now.wrapping_add((val & 0x1fff_ffff) + 1);
++    }
++    fn tick(&mut self, now: u32) {
++        if self.cfg >> 31 == 1 && now.wrapping_sub(self.next) < 0x8000_0000 {
++            self.pending = true;
++            if self.cfg >> 30 & 1 == 1 {
++                self.next = self.next.wrapping_add((self.cfg & 0x1fff_ffff) + 1);
++            } else {
++                self.cfg &= !(1 << 31);
++            }
++        }
++    }
++    fn val(&self, now: u32) -> u32 {
++        self.next.wrapping_sub(now) & 0x1fff_ffff
++    }
++}
++
++#[derive(Default, Clone, Copy, Debug)]
++struct Gpio {
++    enable: u8,
++    out_en: u8,
++    out_val: u8,
++    input: u8,
++    stat: u8,
++    int_en: u8,
++    int_lev: u8,
++}
++
++impl Gpio {
++    fn update(&mut self) {
++        // a line raises its status bit while it sits at the armed level
++        self.stat |= !(self.input ^ self.int_lev) & self.int_en;
++    }
++}
++
++#[derive(Default, Clone, Copy, Debug)]
++struct CoreIrq {
++    en: u32,
++    fiq: u32,
++}
++
++pub struct Board {
++    ram: Vec<u8>,
++    iram: Vec<u8>,
++    lcd: MonoLcdBridge,
++    pub lcd_writes: u64,
++    ide: IdeController,
++    ide_irq: irq::Receiver,
++    ide_cfg: u32,
++    ide_tf: [u8; 8],
++    pub log: bool,
++    i2c_ctl: u8,
++    i2c_addr: u8,
++    i2c_data: [u8; 4],
++    i2c_devs: BTreeMap<u8, Box<dyn I2CDevice>>,
++    gpio: [Gpio; 4],
++    now: u32,
++    timers: [Timer; 2],
++    forced: u32,
++    core_irq: [CoreIrq; 2],
++    asleep: [bool; 2],
++    cur: usize,
++    /// external 1394 link/PHY chip on an 8-bit bus; nothing is ever connected
++    firewire: [u8; 256],
++    /// second UART, used by the OS as a square wave generator
++    uart_lcr: u8,
++    uart_div: u32,
++    uart_until: u32,
++    uart_ier: u8,
++    uart_thre_irq: bool,
++    /// (time, hz, usec) of each tone sent to the piezo
++    pub tones: Vec<(u32, u32, u32)>,
++    misc: BTreeMap<u32, u32>,
++    pc: u32,
++    seen: BTreeMap<(u32, bool), (u32, u64)>,
++    /// [start, end) RAM window for which writes are counted
++    pub watch: (u32, u32),
++    pub watch_hits: Vec<(u32, u32, u32)>,
++}
++
++impl std::fmt::Debug for Board {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str("Ipod3g Board")
++    }
++}
++
++impl Board {
++    fn raw_irqs(&self) -> u32 {
++        let mut s = self.forced;
++        if self.ide_irq.asserted() {
++            s |= 1 << IRQ_IDE;
++        }
++        if self.uart_thre_irq && self.uart_ier & 2 != 0 {
++            s |= 1 << IRQ_SER1;
++        }
++        if self.timers[0].pending {
++            s |= 1 << IRQ_TIMER1;
++        }
++        if self.timers[1].pending {
++            s |= 1 << IRQ_TIMER2;
++        }
++        if self.gpio.iter().any(|g| g.stat & g.int_en != 0) {
++            s |= 1 << IRQ_GPIO;
++        }
++        s
++    }
++
++    fn ram_off(addr: u32) -> Option<usize> {
++        if addr & 0x3a00_0000 == 0 && addr < 0x0800_0000 {
++            Some((addr & 0x01ff_ffff) as usize)
++        } else if (0x2800_0000..0x2800_0000 + RAM_SIZE as u32).contains(&addr) {
++            Some((addr - 0x2800_0000) as usize)
++        } else {
++            None
++        }
++    }
++
++    fn mem(&mut self, addr: u32) -> Option<(&mut Vec<u8>, usize)> {
++        if let Some(off) = Self::ram_off(addr) {
++            return Some((&mut self.ram, off));
++        }
++        if (0x4000_0000..0x4000_0000 + IRAM_SIZE as u32).contains(&addr) {
++            return Some((&mut self.iram, (addr - 0x4000_0000) as usize));
++        }
++        None
++    }
++
++    fn note(&mut self, addr: u32, write: bool) {
++        let pc = self.pc;
++        self.seen.entry((addr, write)).or_insert((pc, 0)).1 += 1;
++    }
++
++    fn ide_reg(off: u32) -> Option<IdeReg> {
++        Some(match off {
++            0x1e0 => IdeReg::Data,
++            0x1e4 => IdeReg::Error,
++            0x1e8 => IdeReg::SectorCount,
++            0x1ec => IdeReg::SectorNo,
++            0x1f0 => IdeReg::CylinderLo,
++            0x1f4 => IdeReg::CylinderHi,
++            0x1f8 => IdeReg::DeviceHead,
++            0x1fc => IdeReg::Status,
++            0x3f8 => IdeReg::AltStatus,
++            _ => return None,
++        })
++    }
++
++    fn i2c_go(&mut self) {
++        let len = ((self.i2c_ctl >> 1) & 3) as usize + 1;
++        let read = self.i2c_ctl & 0x20 != 0;
++        let Some(dev) = self.i2c_devs.get_mut(&(self.i2c_addr >> 1)) else {
++            self.i2c_data = [0; 4];
++            let a = 0xffff_0000 | (self.i2c_addr >> 1) as u32;
++            return self.note(a, !read);
++        };
++        for b in self.i2c_data.iter_mut().take(len) {
++            if read {
++                *b = match dev.read() {
++                    Ok(v) => v,
++                    Err(MemException::StubRead(_, v)) => v as u8,
++                    Err(_) => 0,
++                };
++            } else {
++                let _ = dev.write(*b);
++            }
++        }
++        if !read {
++            let _ = dev.write_done();
++        }
++    }
++
++    fn io_r(&mut self, addr: u32) -> MemResult<u32> {
++        let c = self.cur;
++        Ok(match addr {
++            0x3000_0000..=0x3000_01ff => self.firewire[(addr as usize & 0x1ff) / 2] as u32,
++            0xc000_1000..=0xc000_1010 => return self.lcd.r32(addr - 0xc000_1000),
++            0xc000_3024 => (self.ide_cfg & !0x18) | if self.ide_irq.asserted() { 0x18 } else { 0 },
++            0xc000_31e0 => return self.ide.read16(IdeReg::Data).map(u32::from),
++            0xc000_31e4..=0xc000_33f8 if Self::ide_reg(addr - 0xc000_3000).is_some() => {
++                let r = Self::ide_reg(addr - 0xc000_3000).unwrap();
++                return self.ide.read8(r).map(u32::from);
++            }
++            0xc000_8000 => (self.i2c_ctl & 0x7f) as u32,
++            0xc000_8004 => self.i2c_addr as u32,
++            0xc000_800c..=0xc000_8018 => self.i2c_data[(addr as usize - 0xc000_800c) / 4] as u32,
++            0xc000_801c => 0, // never busy
++            0xc000_604c => self.uart_lcr as u32,
++            0xc000_6044 => self.uart_ier as u32,
++            // interrupt identification; reading it acknowledges "transmitter empty"
++            0xc000_6048 => {
++                if std::mem::take(&mut self.uart_thre_irq) {
++                    2
++                } else {
++                    1
++                }
++            }
++            // transmitter ready while less than one character is queued
++            0xc000_6054 => {
++                let left = self.uart_until.wrapping_sub(self.now) as i32;
++                if left <= (self.uart_div * 20 / 3) as i32 {
++                    0x60
++                } else {
++                    0
++                }
++            }
++            // audio fifo: always drained
++            0xc000_251c => {
++                (self.misc.get(&addr).copied().unwrap_or(0) & 0xff00) | (0xf << 23) | 0x7
++            }
++            0xc400_0000 => [0x5555_5555, 0xaaaa_aaaa][c],
++            0xcf00_0000..=0xcf00_007f => {
++                let g = &self.gpio[(addr as usize >> 2) & 3];
++                (match (addr >> 4) & 7 {
++                    0 => g.enable,
++                    1 => g.out_en,
++                    2 => g.out_val,
++                    3 => (g.input & !g.out_en) | (g.out_val & g.out_en),
++                    4 => g.stat,
++                    5 => g.int_en,
++                    6 => g.int_lev,
++                    _ => 0,
++                }) as u32
++            }
++            0xcf00_1000 | 0xcf00_1004 => {
++                let k = (addr as usize >> 2) & 1;
++                self.raw_irqs() & self.core_irq[k].en & !self.core_irq[k].fiq
++            }
++            0xcf00_1008 | 0xcf00_100c => {
++                let k = (addr as usize >> 2) & 1;
++                self.raw_irqs() & self.core_irq[k].en & self.core_irq[k].fiq
++            }
++            0xcf00_1010 => self.raw_irqs(),
++            0xcf00_1014 => self.forced,
++            0xcf00_1020 | 0xcf00_1024 => self.core_irq[0].en,
++            0xcf00_102c => self.core_irq[0].fiq,
++            0xcf00_1030 | 0xcf00_1034 => self.core_irq[1].en,
++            0xcf00_103c => self.core_irq[1].fiq,
++            0xcf00_1100 => self.timers[0].cfg,
++            0xcf00_1108 => self.timers[1].cfg,
++            0xcf00_1104 | 0xcf00_110c => {
++                let k = (addr as usize >> 3) & 1;
++                let v = self.timers[k].val(self.now);
++                self.timers[k].pending = false;
++                v
++            }
++            0xcf00_1110 => self.now,
++            // "PP5002D ", two characters per register, last pair first
++            0xcf00_4030 => u32::from_be_bytes(*b"\0\0D "),
++            0xcf00_4034 => u32::from_be_bytes(*b"\0\0\x302"),
++            0xcf00_4038 => u32::from_be_bytes(*b"\0\0\x35\x30"),
++            0xcf00_403c => u32::from_be_bytes(*b"\0\0PP"),
++            0xcf00_4050 => {
++                (self.misc.get(&addr).copied().unwrap_or(0) & !0xc000)
++                    | if self.asleep[0] { 0x8000 } else { 0 }
++                    | if self.asleep[1] { 0x4000 } else { 0 }
++            }
++            0xcf00_5038 => 1 << 31, // PLL locked
++            _ => {
++                self.note(addr, false);
++                self.misc.get(&(addr & !3)).copied().unwrap_or(0)
++            }
++        })
++    }
++
++    fn io_w(&mut self, addr: u32, val: u32) -> MemResult<()> {
++        match addr {
++            0x3000_0000..=0x3000_01ff => {
++                let r = (addr as usize & 0x1ff) / 2;
++                match r {
++                    // interrupt status: write 1 to clear
++                    0x0c..=0x0f => self.firewire[r] &= !(val as u8),
++                    // PHY access: completes at once
++                    0x23 => {
++                        self.firewire[r] = val as u8 & 0x3f;
++                        self.firewire[0x20] = 0;
++                        self.firewire[0x0e] |= 0x40;
++                    }
++                    _ => self.firewire[r] = val as u8,
++                }
++            }
++            0xc000_1000 => {
++                self.misc.insert(addr, val);
++            }
++            0xc000_1004..=0xc000_1010 => {
++                self.lcd_writes += 1;
++                return self.lcd.w32(addr - 0xc000_1000, val);
++            }
++            0xc000_3024 => self.ide_cfg = val,
++            0xc000_31e0 => return self.ide.write16(IdeReg::Data, val as u16),
++            0xc000_31e4..=0xc000_33f8 if Self::ide_reg(addr - 0xc000_3000).is_some() => {
++                let r = Self::ide_reg(addr - 0xc000_3000).unwrap();
++                self.ide_tf[((addr >> 2) & 7) as usize] = val as u8;
++                if addr == 0xc000_31fc && self.log {
++                    println!(
++                        "[{}us] ide cmd {:02x?} pc={:#x}",
++                        self.now, self.ide_tf, self.pc
++                    );
++                }
++                return self.ide.write8(r, val as u8);
++            }
++            0xc000_604c => self.uart_lcr = val as u8,
++            0xc000_6040 if self.uart_lcr & 0x80 != 0 => {
++                self.uart_div = (self.uart_div & 0xff00 | val & 0xff).max(1)
++            }
++            0xc000_6044 if self.uart_lcr & 0x80 != 0 => {
++                self.uart_div = (self.uart_div & 0xff | (val & 0xff) << 8).max(1)
++            }
++            0xc000_6044 => {
++                self.uart_ier = val as u8;
++                self.uart_thre_irq = true;
++            }
++            0xc000_6048 => {}
++            0xc000_6040 => {
++                self.uart_thre_irq = false;
++                // ten bits per character at 24 MHz / 16 / divisor
++                let len = self.uart_div * 20 / 3;
++                let idle = self.uart_until.wrapping_sub(self.now) as i32 <= 0;
++                let start = if idle { self.now } else { self.uart_until };
++                self.uart_until = start.wrapping_add(len);
++                let hz = 750_000 / self.uart_div;
++                match self.tones.last_mut() {
++                    Some(t) if t.1 == hz && start.wrapping_sub(t.0 + t.2) < 3000 => {
++                        t.2 = self.uart_until.wrapping_sub(t.0)
++                    }
++                    _ => self.tones.push((start, hz, len)),
++                }
++            }
++            0xc000_8000 => {
++                self.i2c_ctl = val as u8;
++                if val & 0x80 != 0 {
++                    self.i2c_go();
++                }
++            }
++            0xc000_8004 => self.i2c_addr = val as u8,
++            0xc000_800c..=0xc000_8018 => {
++                self.i2c_data[(addr as usize - 0xc000_800c) / 4] = val as u8
++            }
++            0xcf00_0000..=0xcf00_007f => {
++                let g = &mut self.gpio[(addr as usize >> 2) & 3];
++                let v = val as u8;
++                match (addr >> 4) & 7 {
++                    0 => g.enable = v,
++                    1 => g.out_en = v,
++                    2 => g.out_val = v,
++                    5 => g.int_en = v,
++                    6 => g.int_lev = v,
++                    7 => g.stat &= !v,
++                    _ => {}
++                }
++                g.update();
++            }
++            // cache tags & cache/MMU control
++            0xf000_0000..=0xf000_ffff => {}
++            0xcf00_1018 => self.forced |= val,
++            0xcf00_101c => self.forced &= !val,
++            0xcf00_1024 => self.core_irq[0].en |= val,
++            0xcf00_1028 => self.core_irq[0].en &= !val,
++            0xcf00_102c => self.core_irq[0].fiq = val,
++            0xcf00_1034 => self.core_irq[1].en |= val,
++            0xcf00_1038 => self.core_irq[1].en &= !val,
++            0xcf00_103c => self.core_irq[1].fiq = val,
++            0xcf00_1100 => self.timers[0].write_cfg(val, self.now),
++            0xcf00_1108 => self.timers[1].write_cfg(val, self.now),
++            0xcf00_4054 | 0xcf00_4058 => {
++                let k = (addr as usize - 0xcf00_4054) / 4;
++                match val as u8 {
++                    0xca => self.asleep[k] = true,
++                    0xce => self.asleep[k] = false,
++                    _ => self.note(addr, true),
++                }
++            }
++            _ => {
++                self.note(addr, true);
++                self.misc.insert(addr & !3, val);
++            }
++        }
++        Ok(())
++    }
++}
++
++macro_rules! board_rw {
++    ($r:ident, $w:ident, $t:ty) => {
++        fn $r(&mut self, addr: u32) -> MemResult<$t> {
++            const N: usize = std::mem::size_of::<$t>();
++            if let Some((m, o)) = self.mem(addr) {
++                return Ok(<$t>::from_le_bytes(m[o..o + N].try_into().unwrap()));
++            }
++            self.io_r(addr).map(|v| v as $t)
++        }
++        fn $w(&mut self, addr: u32, val: $t) -> MemResult<()> {
++            const N: usize = std::mem::size_of::<$t>();
++            if let Some(off) = Self::ram_off(addr) {
++                let off = off as u32;
++                if off >= self.watch.0 && off < self.watch.1 && self.watch_hits.len() < 64 {
++                    self.watch_hits.push((off, val as u32, self.pc));
++                }
++            }
++            if let Some((m, o)) = self.mem(addr) {
++                m[o..o + N].copy_from_slice(&val.to_le_bytes());
++                return Ok(());
++            }
++            self.io_w(addr, val as u32)
++        }
++    };
++}
++
++impl Memory for Board {
++    board_rw!(r8, w8, u8);
++    board_rw!(r16, w16, u16);
++    board_rw!(r32, w32, u32);
++}
++
++/// iPod 3g system
++#[derive(Debug)]
++pub struct Ipod3g {
++    cores: [Cpu; 2],
++    pub board: Box<Board>,
++    insns: u32,
++    pub cycles: u64,
++    frozen: bool,
++    keys: std::sync::Arc<std::sync::atomic::AtomicU8>,
++    wheel: std::sync::Arc<std::sync::atomic::AtomicI32>,
++    wheel_phase: usize,
++    wheel_at: u32,
++    tone_hz: std::sync::Arc<std::sync::atomic::AtomicU32>,
++    pub hot: Option<BTreeMap<u32, u64>>,
++    /// ring buffer of recent CPU branches: (from, to)
++    pub trail: std::collections::VecDeque<(u32, u32)>,
++    last_pc: u32,
++    /// print registers whenever the CPU reaches one of these addresses
++    pub trace: Vec<u32>,
++    /// (address, r0) of the last hit when tracing quietly
++    pub probe: Option<(u32, u32)>,
++    board_trace: bool,
++    last_raw: u32,
++    /// stop as soon as the CPU reaches this address
++    pub stop_at: Option<u32>,
++}
++
++impl Ipod3g {
++    pub fn new<F: Read + Seek>(
++        hdd: Box<dyn BlockDev>,
++        boot: BootKind<F>,
++    ) -> Result<Ipod3g, Ipod3gBuildError> {
++        let BootKind::HLEBoot { mut fw_file } = boot else {
++            return Err(Ipod3gBuildError::HleOnly);
++        };
++
++        let (ide_tx, ide_rx) = irq::new(irq::Pending::new(), "IDE");
++        let (drq_tx, _) = drq::new("IDE DMARQ");
++        let mut ide = IdeController::new(ide_tx, drq_tx);
++        ide.attach(IdeIdx::IDE0, hdd);
++
++        let mut lcd = MonoLcdBridge::new();
++        lcd.attach(Box::new(Hd66753::new(LcdPanel {
++            width: 160,
++            height: 128,
++            reverse_hor: false,
++        })));
++
++        let mut i2c_devs: BTreeMap<u8, Box<dyn I2CDevice>> = BTreeMap::new();
++        i2c_devs.insert(0x08, Box::new(Pcf5060x::new()));
++        i2c_devs.insert(0x1a, Box::new(Wm8731::new()));
++
++        let mut board = Box::new(Board {
++            ram: vec![0; RAM_SIZE + 4],
++            iram: vec![0; IRAM_SIZE + 4],
++            lcd,
++            lcd_writes: 0,
++            ide,
++            ide_irq: ide_rx,
++            ide_cfg: 0,
++            ide_tf: [0; 8],
++            log: std::env::var("LOG").is_ok(),
++            i2c_ctl: 0,
++            i2c_addr: 0,
++            i2c_data: [0; 4],
++            i2c_devs,
++            gpio: [Gpio {
++                input: 0xff,
++                ..Default::default()
++            }; 4],
++            now: 0,
++            timers: Default::default(),
++            forced: 0,
++            core_irq: Default::default(),
++            asleep: [false; 2],
++            cur: 0,
++            firewire: [0; 256],
++            uart_lcr: 0,
++            uart_div: 1,
++            uart_until: 0,
++            uart_ier: 0,
++            uart_thre_irq: false,
++            tones: vec![],
++            // clock setup left behind by the bootloader: 24 MHz * 10 / 3
++            misc: BTreeMap::from([
++                (0xcf00_5008, 0x22),
++                (0xcf00_500c, 0xa8),
++                (0xcf00_5018, 3),
++                (0xcf00_501c, 10),
++            ]),
++            pc: 0,
++            seen: BTreeMap::new(),
++            watch: (0, 0),
++            watch_hits: vec![],
++        });
++
++        // locate the osos entry in the (v2) firmware directory
++        fw_file.seek(SeekFrom::Start(0x4200))?;
++        let mut dir = [0u8; 400];
++        fw_file.read_exact(&mut dir)?;
++        let w = |b: &[u8], i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
++        let ent =
++            (dir.chunks(40).find(|e| &e[4..8] == b"soso")).ok_or(Ipod3gBuildError::MissingOs)?;
++        fw_file.seek(SeekFrom::Start(w(ent, 12) as u64))?;
++        fw_file.read_exact(&mut board.ram[..w(ent, 16) as usize])?;
++
++        // The bootloader leaves "IsyS" + a pointer to the sysinfo struct
++        const SYSINFO: u32 = 0x4001_7d00;
++        let _ = board.w32(0x4001_7f18, u32::from_le_bytes(*b"IsyS"));
++        let _ = board.w32(0x4001_7f1c, SYSINFO);
++        let _ = board.w32(SYSINFO, u32::from_le_bytes(*b"IsyS"));
++        let _ = board.w32(SYSINFO + 4, 0x184);
++        for (i, b) in b"000000000000".iter().enumerate() {
++            let _ = board.w8(SYSINFO + 0x18 + i as u32, *b);
++        }
++        let _ = board.w32(SYSINFO + 0x48, 0x0003_0001);
++        let _ = board.w32(SYSINFO + 0x128, 0x0003_0001);
++
++        let mut cpu = Cpu::new();
++        cpu.reg_set(Mode::User, reg::PC, 0x2800_0000 + w(ent, 24));
++        cpu.reg_set(Mode::User, reg::CPSR, 0xd3);
++
++        Ok(Ipod3g {
++            cores: [cpu, cpu],
++            board,
++            insns: 0,
++            cycles: 0,
++            frozen: false,
++            keys: Default::default(),
++            wheel: Default::default(),
++            wheel_phase: 0,
++            wheel_at: 0,
++            tone_hz: Default::default(),
++            hot: None,
++            trail: Default::default(),
++            last_pc: 0,
++            probe: None,
++            trace: std::env::var("TRACE").map_or(vec![], |t| {
++                t.split(',')
++                    .map(|x| u32::from_str_radix(x, 16).unwrap())
++                    .collect()
++            }),
++            board_trace: std::env::var("IRQ").is_ok(),
++            last_raw: 0,
++            stop_at: None,
++        })
++    }
++
++    fn key_bit(key: IpodKey) -> u8 {
++        match key {
++            IpodKey::Right => 1,
++            IpodKey::Action => 2,
++            IpodKey::Down => 4,
++            IpodKey::Left => 8,
++            IpodKey::Up => 16,
++            IpodKey::Hold => 32,
++        }
++    }
++
++    pub fn set_key(&mut self, key: IpodKey, down: bool) {
++        use std::sync::atomic::Ordering::SeqCst;
++        let bit = Self::key_bit(key);
++        if down {
++            self.keys.fetch_or(bit, SeqCst);
++        } else {
++            self.keys.fetch_and(!bit, SeqCst);
++        }
++    }
++
++    pub fn turn_wheel(&mut self, steps: i32) {
++        self.wheel
++            .fetch_add(steps, std::sync::atomic::Ordering::SeqCst);
++    }
++
++    pub fn frozen(&self) -> bool {
++        self.frozen
++    }
++
++    pub fn usec(&self) -> u32 {
++        self.board.now
++    }
++
++    pub fn pcs(&self) -> [(u32, u32, u32, bool); 2] {
++        [0, 1].map(|i| {
++            let c = &self.cores[i];
++            let m = c.mode();
++            (
++                c.reg_get(m, reg::PC),
++                c.reg_get(m, reg::LR),
++                c.reg_get(m, reg::CPSR),
++                self.board.asleep[i],
++            )
++        })
++    }
++
++    pub fn regs(&self, core: usize) -> Vec<u32> {
++        let c = &self.cores[core];
++        (0..16).map(|r| c.reg_get(c.mode(), r)).collect()
++    }
++
++    pub fn peek(&mut self, addr: u32, len: usize) -> Vec<u8> {
++        let (m, o) = self.board.mem(addr).expect("peek outside of memory");
++        m[o..o + len].to_vec()
++    }
++
++    pub fn irq_debug(&self) -> String {
++        let b = &self.board;
++        format!(
++            "raw={:#x} {:?} gpio={:x?} timers={:x?} ide_cfg={:#x} lcd_writes={}",
++            b.raw_irqs(),
++            b.core_irq,
++            b.gpio,
++            b.timers,
++            b.ide_cfg,
++            b.lcd_writes
++        )
++    }
++
++    pub fn report(&self) -> Vec<(u32, bool, u32, u64)> {
++        (self.board.seen.iter())
++            .map(|(&(a, w), &(pc, n))| (a, w, pc, n))
++            .collect()
++    }
++
++    /// Slow-path work done once per emulated microsecond.
++    fn tick_usec(&mut self) {
++        use std::sync::atomic::Ordering::SeqCst;
++        let b = &mut self.board;
++        b.now = b.now.wrapping_add(1);
++        let now = b.now;
++        // the holding register empties one character before the line goes idle
++        if b.uart_until.wrapping_sub(now) == b.uart_div * 20 / 3 {
++            b.uart_thre_irq = true;
++        }
++        b.timers.iter_mut().for_each(|t| t.tick(now));
++
++        if now.wrapping_sub(self.wheel_at) > 2000 {
++            let w = self.wheel.load(SeqCst);
++            if w != 0 {
++                self.wheel_at = now;
++                self.wheel.fetch_sub(w.signum(), SeqCst);
++                self.wheel_phase = (self.wheel_phase as i32 - w.signum()) as usize & 3;
++            }
++        }
++        if self.board_trace {
++            let r = self.board.raw_irqs();
++            if r != self.last_raw {
++                println!(
++                    "[{}us] irq raw {:#x} cpu_en {:#x}",
++                    now, r, self.board.core_irq[0].en
++                );
++                self.last_raw = r;
++            }
++        }
++        const QUAD: [u8; 4] = [0b11, 0b10, 0b00, 0b01];
++        let b = &mut self.board;
++        b.gpio[0].input = (!self.keys.load(SeqCst) & 0x3f) | QUAD[self.wheel_phase] << 6;
++        b.gpio[0].update();
++
++        let raw = b.raw_irqs();
++        for i in 0..2 {
++            let CoreIrq { en, fiq } = b.core_irq[i];
++            for (hit, exc) in [
++                (raw & en & fiq, Exception::FastInterrupt),
++                (raw & en & !fiq, Exception::Interrupt),
++            ] {
++                if hit != 0 {
++                    b.asleep[i] = false;
++                    self.cores[i].exception(exc);
++                }
++            }
++        }
++    }
++
++    fn step(&mut self) -> FatalMemResult<()> {
++        if self.frozen {
++            return Ok(());
++        }
++        for i in 0..2 {
++            if self.board.asleep[i] {
++                continue;
++            }
++            let cpu = &mut self.cores[i];
++            let b = &mut *self.board;
++            b.cur = i;
++            b.pc = cpu.reg_get(cpu.mode(), reg::PC);
++            if let Some(hot) = &mut self.hot {
++                *hot.entry(b.pc).or_default() += 1;
++            }
++            if i == 0 {
++                if self.stop_at.is_some() {
++                    if b.pc.wrapping_sub(self.last_pc) > 4 {
++                        if self.trail.len() == 60 {
++                            self.trail.pop_front();
++                        }
++                        self.trail.push_back((self.last_pc, b.pc));
++                    }
++                    if self.stop_at == Some(b.pc) && self.cycles > 1000 {
++                        self.frozen = true;
++                        return Ok(());
++                    }
++                }
++                self.last_pc = b.pc;
++            }
++            if let Some((at, r0)) = &mut self.probe {
++                if i == 0 && *at == b.pc {
++                    *r0 = cpu.reg_get(cpu.mode(), 0);
++                }
++            }
++            if i == 0 && !self.trace.is_empty() && self.trace.contains(&b.pc) {
++                let r: Vec<u32> = (0..15).map(|r| cpu.reg_get(cpu.mode(), r)).collect();
++                let m1 = b.mem(r[1]).map(|(m, o)| {
++                    m[o..o + 24]
++                        .chunks(4)
++                        .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
++                        .collect::<Vec<_>>()
++                });
++                // likely return addresses still on the stack
++                let bt: Vec<u32> = b.mem(r[13]).map_or(vec![], |(m, o)| {
++                    m[o..o + 480]
++                        .chunks(4)
++                        .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
++                        .filter(|v| v % 4 == 0 && (0x4000..0x14d000).contains(v))
++                        .collect()
++                });
++                print!("bt={bt:x?} ");
++                println!(
++                    "@{:x} {:.3}s r0-3={:x?} lr={:x} [r1]={:x?}",
++                    b.pc,
++                    b.now as f64 / 1e6,
++                    &r[..4],
++                    r[14],
++                    m1.unwrap_or_default()
++                );
++            }
++            let mut mem = MemoryAdapter::new(b);
++            cpu.step(&mut mem);
++            if let Some((access, e)) = mem.exception.take() {
++                e.resolve(
++                    "MMIO",
++                    MemExceptionCtx {
++                        pc: self.board.pc,
++                        access,
++                        in_device: format!("core {i}"),
++                    },
++                )?;
++            }
++        }
++        self.cycles += 1;
++        self.board.ide.tick();
++        self.insns += 1;
++        if self.insns == INSNS_PER_USEC {
++            self.insns = 0;
++            self.tick_usec();
++        }
++        Ok(())
++    }
++}
++
++impl System for Ipod3g {
++    fn model_name(&self) -> &'static str {
++        "iPod 3g"
++    }
++    fn screen_size(&self) -> (usize, usize) {
++        (160, 128)
++    }
++    fn render_callback(&self) -> RenderCallback {
++        self.board.lcd.render_callback().unwrap()
++    }
++    fn set_hold_keys(&mut self, keys: Vec<IpodKey>) {
++        keys.into_iter().for_each(|k| self.set_key(k, true));
++    }
++    fn audio_callback(&self) -> AudioCallback {
++        let hz = self.tone_hz.clone();
++        let mut phase = 0f32;
++        Box::new(move |out: &mut [f32], sample_rate: u32| {
++            let hz = hz.load(std::sync::atomic::Ordering::Relaxed) as f32;
++            for frame in out.chunks_mut(1) {
++                phase = (phase + hz / sample_rate as f32).fract();
++                let level = if hz == 0.0 {
++                    0.0
++                } else if phase < 0.5 {
++                    0.1
++                } else {
++                    -0.1
++                };
++                frame.fill(level);
++            }
++        })
++    }
++    /// Emulated time comes from the instruction count, so hold it to real time.
++    fn run(&mut self) -> FatalMemResult<()> {
++        use std::sync::atomic::Ordering::Relaxed;
++        use std::time::{Duration, Instant};
++        let (mut wall, mut emu) = (Instant::now(), self.board.now);
++        loop {
++            self.run_cycles(INSNS_PER_USEC as usize * 1000)?;
++            let b = &self.board;
++            let playing = b.uart_until.wrapping_sub(b.now) as i32 > 0;
++            (self.tone_hz).store(if playing { 750_000 / b.uart_div } else { 0 }, Relaxed);
++            let ahead = Duration::from_micros(b.now.wrapping_sub(emu) as u64);
++            match ahead.checked_sub(wall.elapsed()) {
++                Some(d) => std::thread::sleep(d),
++                // fell behind: don't try to catch up later
++                None => (wall, emu) = (Instant::now(), b.now),
++            }
++        }
++    }
++    fn run_cycles(&mut self, cycles: usize) -> FatalMemResult<()> {
++        (0..cycles).try_for_each(|_| self.step())
++    }
++    fn freeze(&mut self) {
++        self.frozen = true;
++    }
++}
++
++impl TakeControls for Ipod3g {
++    fn take_controls(&mut self) -> Option<IpodBinds> {
++        use std::sync::atomic::Ordering::SeqCst;
++        let mut binds = IpodBinds::default();
++        for key in [
++            IpodKey::Right,
++            IpodKey::Action,
++            IpodKey::Down,
++            IpodKey::Left,
++            IpodKey::Up,
++            IpodKey::Hold,
++        ] {
++            let (keys, bit) = (self.keys.clone(), Self::key_bit(key));
++            binds.keys.insert(
++                key,
++                Box::new(move |down| {
++                    match (key, down) {
++                        (IpodKey::Hold, true) => keys.fetch_xor(bit, SeqCst),
++                        (IpodKey::Hold, false) => 0,
++                        (_, true) => keys.fetch_or(bit, SeqCst),
++                        (_, false) => keys.fetch_and(!bit, SeqCst),
++                    };
++                }),
++            );
++        }
++        let wheel = self.wheel.clone();
++        binds.wheel = Some(Box::new(move |(_, dy)| {
++            wheel.fetch_add((-dy * 6.0) as i32, SeqCst);
++        }));
++        Some(binds)
++    }
++}
+diff --git a/clicky-core/src/sys/mod.rs b/clicky-core/src/sys/mod.rs
+index bc4ca94..ce12602 100644
+--- a/clicky-core/src/sys/mod.rs
++++ b/clicky-core/src/sys/mod.rs
+@@ -3,6 +3,7 @@
+ use crate::error::FatalMemResult;
+ use crate::gui::{AudioCallback, IpodKey, RenderCallback, TakeControls};
+ 
++pub mod ipod3g;
+ pub mod ipod4g;
+ pub mod ipodmini1g;
+ pub mod ipodnano1g;
+diff --git a/clicky-desktop/src/main.rs b/clicky-desktop/src/main.rs
+index 63acccd..4bea1bf 100644
+--- a/clicky-desktop/src/main.rs
++++ b/clicky-desktop/src/main.rs
+@@ -11,6 +11,7 @@ use clap::Parser;
+ 
+ use clicky_core::block::{self, BlockDev};
+ use clicky_core::gui::IpodKey;
++use clicky_core::sys::ipod3g::Ipod3g;
+ use clicky_core::sys::ipod4g::{Ipod4g, Ipod4gGdb};
+ use clicky_core::sys::ipodmini1g::IpodMini1g;
+ use clicky_core::sys::ipodnano1g::IpodNano1g;
+@@ -196,6 +197,7 @@ fn main() -> DynResult<()> {
+                 None => System::Bare(Box::new(system)),
+             }
+         }
++        Some(PMPModel::Ipod3g) => System::Bare(Box::new(Ipod3g::new(hdd, boot_kind)?)),
+         Some(PMPModel::IpodMini1g) => {
+             System::Bare(Box::new(IpodMini1g::new(hdd, flash_rom, boot_kind)?))
+         }
