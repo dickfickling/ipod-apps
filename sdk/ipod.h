@@ -42,7 +42,7 @@ typedef struct {
     /* ---- anywhere ---- */
     void (*redraw)(void);                               /* have draw() called soon */
     void (*title)(const char *left, const char *right); /* title bar; copied; 0 leaves a side as it is */
-    void (*tone)(int hz, int ms);                       /* returns at once; tones queue up */
+    void (*tone)(int hz, int ms);                       /* returns at once; tones queue up; silent if Clicker is off */
     u32 (*millis)(void);                                /* since the app opened */
     int (*random)(int n);                               /* 0 to n - 1 */
     int (*format)(char *out, const char *fmt, ...);     /* sprintf with %d %u %x %s %c %% and widths */

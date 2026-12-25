@@ -175,6 +175,8 @@ static void sys_title(const char *left, const char *right) {
 }
 
 static void sys_tone(int hz, int ms) {
+    if (!(CLICKER & 1))
+        return;
     if (hz < 20)
         hz = 20;
     if (ms > 0)

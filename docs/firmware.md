@@ -134,6 +134,9 @@ firmware**. Don't format a card bigger than that for an unpatched OS or use it i
 
 `os_tone(divisor, microseconds)`: a square wave at 750000 / divisor Hz, on the second serial port's clock. Tones queue.
 
+The Clicker setting is at 0x420a34: bit 0 plays Apple's click, `os_tone(100, 100)`, at 0xf461c and 0xa2a3c;
+bit 1 is a separate switch, probably the headphones (*read*). 0xd85cc sets it, and 0xc3a98 loads it at boot. Apps' tones need bit 0.
+
 ## Music player and headphones
 
 - State: 0 stopped, 1 playing, 2 paused (0x764b4). Play/pause is 0xe9ad0, which goes to 0xb8488 to pause and

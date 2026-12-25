@@ -11,8 +11,7 @@ Notes for a coding agent (or person) starting cold. Read this first, then as nee
 
 ## Where things stand (25 December 2026)
 
-Everything works in the emulator, except that the Spanish menu names have only been checked
-byte by byte. On 25 December 2026 `flash.sh` ran on the owner's Mac and put this on their
+Everything works in the emulator. On 25 December 2026 `flash.sh` ran on the owner's Mac and put this on their
 real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Still unproven:
 
 - that the memory it uses is always free on hardware: nothing has gone wrong so far

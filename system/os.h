@@ -42,6 +42,7 @@ typedef u8 View;
 
 /* sound: a square wave of 750000 / divisor Hz */
 #define os_tone        OS(0x0b692c, int, u32 divisor, u32 usec)
+#define CLICKER        (*(volatile u32 *)0x420a34)   /* the setting; bit 0 is clicks from the speaker */
 
 /* the music player */
 #define player        (*(void **)(*(u8 **)0x43580c + 0x1c))

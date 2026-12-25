@@ -26,7 +26,7 @@ Needs git, Python 3, Rust, and your own copy of `iPod_2.2.3.ipsw`.
 | Esc | quit |
 
 Apps is under Extras, where Notes was, and can be put on the main menu in Settings.
-All of Apple's games are still there. Music also
+All of Apple's games are still there. Apps are silent when Clicker is off in Settings. Music also
 pauses when headphones are unplugged. `setup.sh` makes a new disk, without old saves.
 
 - **MAC-MAN:** a laptop eats the dots while iPods hunt it. Next and previous turn right and
