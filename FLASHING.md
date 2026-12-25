@@ -12,8 +12,39 @@ ready to restore.
 - Have your own `iPod_2.2.3.ipsw`, and python3 (`xcode-select --install`).
 - A FireWire charger is needed if the iPod has another software version or a blank
   firmware partition.
-- A blank SD card (in place of the hard drive) must be partitioned first:
-  see [this guide](https://gist.github.com/VinDuv/7aaf08e41b8b6f09ab1d2b7466731569).
+- A blank SD card (in place of the hard drive) must be partitioned first: see below.
+
+## A new SD card
+
+**`partition.sh` erases the whole card. There is no undo and it takes no backup. It has
+never run on a real Mac or iPod**: only on disk image files, on Linux.
+
+It is a scripted version of
+[VinDuv's partitioning guide](https://gist.github.com/VinDuv/7aaf08e41b8b6f09ab1d2b7466731569).
+Put the card (or flash drive) in a reader, or connect the iPod in disk mode with the card
+already in it, then:
+
+    ./partition.sh
+
+1. Lists external disks and removable cards, never the startup disk. You pick one by
+   number. It must be 1 GB to 137 GB: a 3G is widely reported to reach no further, so use
+   128 GB or less.
+2. Warns you if the disk is already laid out as an iPod's, and writes only if you type
+   `erase diskN`, with that disk's number.
+3. Writes an Apple partition map and a blank 40 MB firmware partition, and compares every
+   byte written.
+4. If macOS doesn't notice the new partitions, asks you to reconnect. With the card in the
+   iPod, unplug it and get it back into disk mode.
+5. Formats the rest as HFS+ (not journaled), named `iPod`, and ejects.
+
+The card then has no software on it. Run `flash.sh`, below, which writes the whole firmware.
+If `partition.sh` stops part way, run it again; it may then warn that the disk is already
+laid out as an iPod's, because of the first run.
+
+It differs from the guide in using no `pdisk` (the bytes come from `firmware/blankdisk.py`,
+following [Apple's pdisk source](https://github.com/apple-oss-distributions/pdisk)), in a
+40 MB firmware partition rather than one the size of the firmware file, and in leaving the
+firmware to `flash.sh`.
 
 ## Running it
 
@@ -62,6 +93,8 @@ don't restart the iPod; run the command it prints first.
 - Any real iPod or Mac, including macOS's bash, `diskutil` and raw disk access.
 - Whether the changed firmware boots on real hardware, or Apple's updater runs after a
   whole-firmware write.
-- SD card replacements for the hard drive.
+- SD card replacements for the hard drive: whether a 3G starts from a card set up this
+  way, or gets into disk mode with a blank one.
 
-The tests: `tests/flash_test.sh iPod_2.2.3.ipsw windows.img mac.img`.
+The tests: `tests/flash_test.sh iPod_2.2.3.ipsw windows.img mac.img` and
+`tests/partition_test.sh iPod_2.2.3.ipsw` (needs `mkfs.hfsplus` and `fsck.hfsplus`).

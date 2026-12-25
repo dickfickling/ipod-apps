@@ -34,7 +34,8 @@ pauses when headphones are unplugged. `setup.sh` makes a new disk, without old s
 ## On a real iPod
 
 `./flash.sh` backs up your iPod's firmware, installs this and checks it, from a Mac. It has
-not been run on a real iPod or Mac yet: read [FLASHING.md](FLASHING.md) first.
+not been run on a real iPod or Mac yet: read [FLASHING.md](FLASHING.md) first. For an SD card
+in place of the hard drive, `./partition.sh` sets the card up, erasing all of it.
 
 ## Writing an app
 
