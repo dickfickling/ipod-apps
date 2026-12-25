@@ -774,7 +774,7 @@ OUT=$(printf '1\nflash\n' | bash "$COPY/flash.sh" "$IPSW" 2>&1); STATUS=$?
 check "flash exit 0" [ "$STATUS" -eq 0 ]
 check "sees a blank firmware partition" has "firmware partition is blank"
 check "verified" has "every byte matches"
-check "apps on the volume" cmp -s "$COPY/ipod/Apps/Snake.app" "$FAKE/Volumes/iPod/Apps/Snake.app"
+check "apps on the volume" cmp -s "$COPY/ipod/Apps/Games/Snake.app" "$FAKE/Volumes/iPod/Apps/Games/Snake.app"
 check "firmware is patch.py's, rest of disk as partition.sh left it" \
     python3 - "$FAKE/rdisk4" "$T/partitioned" "$PATCHED" <<'END_PY'
 import sys

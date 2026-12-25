@@ -4,7 +4,7 @@ Needs: pip install ziglang pyelftools"""
 import glob, os, sys, tempfile, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE); sys.path.insert(0, 'sdk')
 import build as kit
-os.makedirs('ipod/Apps/System', exist_ok=True)
+os.makedirs('ipod/Apps/System', exist_ok=True); os.makedirs('ipod/Apps/Games', exist_ok=True)
 with tempfile.TemporaryDirectory() as t:
     o = lambda n: os.path.join(t, n)
     kit.compile_c('firmware/loader.c', o('l.o'))
@@ -18,4 +18,5 @@ with tempfile.TemporaryDirectory() as t:
     print('system: %d bytes' % len(data))
 for c in sorted(glob.glob('apps/*.c')):
     n = os.path.splitext(os.path.basename(c))[0]
-    kit.build([c], 'ipod/Apps/%s.app' % (n[:1].upper() + n[1:]))
+    folder = '' if n == 'notes' else 'Games/'
+    kit.build([c], 'ipod/Apps/%s%s.app' % (folder, n[:1].upper() + n[1:]))

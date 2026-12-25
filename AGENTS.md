@@ -38,15 +38,16 @@ needs a display.
 ## Work on an app
 
     python3 make.py                                     # rebuilds everything
-    tools/emu.py --syms snake 22 @apps 8.6:shot 9:wheel:21 9.8:key:sel:120 11:shot \
-                 11.5:key:sel:120 11.7:snake:7 21:peek:len:4 21.5:shot
+    tools/emu.py --syms snake 22 @apps 8.6:key:sel:120 9.6:wheel:12 10.4:shot \
+                 10.6:key:sel:120 11.6:key:sel:120 11.8:snake:7 21:peek:len:4 21.5:shot
 
 `emu.py` runs in about real time and leaves the pictures in `work/sheet.png`: **look at
 it**. Run it with no arguments for everything it can do. Runs are repeatable: the same
 events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
-  since the OS absorbs some. The list is alphabetical: MAC-MAN, Notes, Simon, Snake, Sudoku.
+  since the OS absorbs some. Lists are alphabetical: Games, Notes, and in Games
+  MAC-MAN, Simon, Snake, Sudoku. `make.py` puts everything but Notes in Games.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a

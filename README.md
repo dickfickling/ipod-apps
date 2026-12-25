@@ -57,8 +57,8 @@ See [sdk/README.md](sdk/README.md). In short:
 
 The iPod's disk gets this folder (`ipod/Apps` here):
 
-    Apps/Snake.app ...         the apps
-    Apps/Games/Maze.app ...    folders of them show up as folders, up to 8 deep
+    Apps/Notes.app ...         the apps
+    Apps/Games/Snake.app ...   folders of them show up as folders, up to 8 deep
     Apps/System/apps.sys       the menu, and the interface apps use
     Apps/Data/Snake/best       what an app saved
 

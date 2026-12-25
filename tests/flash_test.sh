@@ -359,7 +359,7 @@ setup "$WIN"; FAULT=fail-nothing; install
 check "non-zero" [ "$STATUS" -ne 0 ]
 check "as before" has "exactly as before"
 check "disk identical" same "$FAKE/rdisk4" "$WIN"
-check "apps not copied" [ ! -d "$VOL/Apps/Snake.app" ]
+check "apps not copied" [ ! -e "$VOL/Apps/Games/Snake.app" ]
 done_t
 
 for fault in fail-half corrupt; do
