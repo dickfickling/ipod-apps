@@ -91,7 +91,14 @@ A side effect: the notes-only ("museum") mode no longer works.
   of its `kUp ` 0, which has no command, in the `key_class` hook. `kHld` doesn't go through that hook, so we stop
   the timer that sends it, 0x380468, with 0xae074, as the OS does when a button comes up.
 
+- **Slides:** 0xe3a9c slides between two screens: about 0.3 s, a step every 31 ms, by 5, 17, 36, 60, 85, 110, 132, 148 and 158
+  pixels, everything from row 19 down. The title changes first. Folders and apps are all one screen to the OS, so `system.c`
+  slides them itself, in whole bytes, on the timer.
+
 ## Drawing (seen)
+
+- The picture is at 0x3835a0: 128 rows of 40 bytes, 2 bits a pixel, leftmost on top. 0xd2db4(unused, rect) sends part of it to
+  the display. After drawing, the OS calls that itself.
 
 - `port_init`, `port_attach`, `port_clip`, draw, `port_free`. Rectangles are top, left, bottom, right.
 - Mode 0 copies, 1 only adds black, 3 draws white on top.

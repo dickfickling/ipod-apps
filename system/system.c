@@ -113,6 +113,66 @@ static void sys_image(const u8 *bits, int x, int y, int w, int h, int shade) {
 
 static void sys_redraw(void) { view_redraw(view); }
 
+/* ---- sliding from one picture to the next, as the OS does between its screens ----
+ * All of Apps is one screen to the OS, so it doesn't do it for us. Everything below the title
+ * moves. The title changes at once. */
+enum { SLIDE_TOP = 19, SLIDE_ROWS = PICTURE_H - SLIDE_TOP, SLIDE_US = 31000 };
+enum { STILL, WAITING, SLIDING };                /* waiting for the new picture to be drawn */
+static const u8 SLID[] = { 0, 1, 4, 9, 15, 21, 27, 33, 37, 39, PICTURE_W };   /* bytes; the OS's own pace */
+static u8 other[SLIDE_ROWS][PICTURE_W];          /* the old picture, and once that's back on the screen, the new one */
+static int slide, forward, slid, wheel_waiting;
+static u32 slide_began;
+
+static void start_slide(int is_forward) {
+    for (int i = 0; i < SLIDE_ROWS * PICTURE_W; i++)
+        other[0][i] = PICTURE[SLIDE_TOP * PICTURE_W + i];
+    forward = is_forward;
+    slide = WAITING;
+}
+
+/* The new picture has just been drawn: put the old one back, to move it away bit by bit */
+static void new_picture(void) {
+    if (slide == WAITING) {
+        for (int i = 0; i < SLIDE_ROWS * PICTURE_W; i++) {
+            u8 *p = PICTURE + SLIDE_TOP * PICTURE_W + i, was = other[0][i];
+            other[0][i] = *p;
+            *p = was;
+        }
+        slide = SLIDING;
+        slid = 0;
+        slide_began = USEC;
+    } else {
+        slide = STILL;
+    }
+}
+
+static void slide_to(int to) {
+    int by = to - slid, rest = PICTURE_W - by;
+    for (int y = 0; y < SLIDE_ROWS; y++) {
+        u8 *row = PICTURE + (SLIDE_TOP + y) * PICTURE_W;
+        if (forward) {
+            for (int i = 0; i < rest; i++)
+                row[i] = row[i + by];
+            for (int i = 0; i < by; i++)
+                row[rest + i] = other[y][slid + i];
+        } else {
+            for (int i = rest - 1; i >= 0; i--)
+                row[i + by] = row[i];
+            for (int i = 0; i < by; i++)
+                row[i] = other[y][PICTURE_W - to + i];
+        }
+    }
+    slid = to;
+    Rect all = { SLIDE_TOP, 0, PICTURE_H - 1, SCREEN_W };
+    show_picture(0, &all);
+}
+
+static void end_slide(void) {
+    if (slide == SLIDING)
+        slide_to(PICTURE_W);
+    slide = STILL;
+}
+
 /* Titles go in the label Brick shows its lives in, which is small and to the left. While
  * Apps is open it gets the layout of an ordinary screen's title: centred, between x = 34
  * and 126. */
@@ -434,6 +494,7 @@ static void open_folder(void) {
         show_message("Too many folders");
         return;
     }
+    start_slide(1);
     above[depth].chosen = chosen;
     above[depth].top = top;
     above[depth++].cut = n;
@@ -444,6 +505,7 @@ static void open_folder(void) {
 }
 
 static void leave_folder(void) {
+    start_slide(0);
     depth--;
     folder[above[depth].cut] = 0;
     chosen = above[depth].chosen;
@@ -453,6 +515,7 @@ static void leave_folder(void) {
 }
 
 static void close_app(void) {
+    start_slide(0);
     if (app && app->stop)
         app->stop();
     show_list();
@@ -494,6 +557,7 @@ static void after_app(void) {
 }
 
 static void open_app(void) {
+    start_slide(1);
     const char *problem = load_app();
     sys_title(names[chosen], "");
     if (problem) {
@@ -585,6 +649,7 @@ static void on_draw(View *v) {
         app->draw();
     port = 0;
     port_free(&p, 0);
+    new_picture();
 }
 
 static int press(int k) {
@@ -616,11 +681,39 @@ static int press(int k) {
     return 0;
 }
 
+static void on_wheel(int d) {
+    if (mode == LIST)
+        scroll(d);
+    else if (mode == RUNNING && app->wheel)
+        app->wheel(d);
+    after_app();
+}
+
+/* Apps stand still meanwhile, and so does their clock */
+static void on_slide(void) {
+    u32 step = (USEC - slide_began) / SLIDE_US;
+    if (step >= sizeof SLID)
+        step = sizeof SLID - 1;
+    if (SLID[step] != slid)
+        slide_to(SLID[step]);
+    clock_at = USEC;
+    if (slid == PICTURE_W) {
+        slide = STILL;
+        if (wheel_waiting)
+            on_wheel(wheel_waiting);
+        wheel_waiting = 0;
+    }
+}
+
 static int on_event(View *v, Msg *m) {
+    if (m->what == M_KEY || m->what == M_PLAY || m->what == M_LEAVE)
+        end_slide();
     switch (m->what) {
     case M_TICK:
         if (V_VISIBLE(v)) {
-            if (mode == RUNNING) {
+            if (slide == SLIDING) {
+                on_slide();
+            } else if (mode == RUNNING) {
                 run_clock();
                 if (app->tick)
                     app->tick();
@@ -632,11 +725,10 @@ static int on_event(View *v, Msg *m) {
         return 1;
     case M_WHEEL: {
         int d = wheel_delta(m);
-        if (mode == LIST)
-            scroll(d);
-        else if (mode == RUNNING && app->wheel)
-            app->wheel(d);
-        after_app();
+        if (slide == SLIDING)
+            wheel_waiting += d;
+        else
+            on_wheel(d);
         return 1;
     }
     case M_PLAY:
@@ -648,6 +740,7 @@ static int on_event(View *v, Msg *m) {
     case M_LEAVE:
         if (mode == RUNNING)
             close_app();
+        slide = STILL;
         return_label();
         break;
     case M_KEY:

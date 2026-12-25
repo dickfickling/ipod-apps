@@ -31,6 +31,11 @@ typedef u8 View;
 #define FONT_CHICAGO  ((const void *)0x1c389c)
 #define MAP_CHICAGO   ((const void *)0x1c372c)
 
+/* the screen's memory: 128 rows of 160 pixels, 2 bits each. Drawing goes here, and then to the display */
+#define PICTURE       ((u8 *)0x3835a0)
+enum { PICTURE_W = 40, PICTURE_H = 128 };            /* bytes, rows */
+#define show_picture  OS(0x0d2db4, void, int unused, const Rect *)
+
 /* events and timing */
 #define view_event    OS(0x08ccb8, int, View *, Msg *)
 #define wheel_delta   OS(0x09b3d8, int, Msg *)

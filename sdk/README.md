@@ -17,6 +17,8 @@ app can provide, and what it can call. A few things to know:
   `ipod->redraw()` when something has changed; don't draw from `tick()`.
 - **The screen** is 160 by 107 below the title bar, in four shades.
 - **The title** is centred, with room on the right for something short like a score.
+- **Opening and leaving:** the system slides the app in and out. Until it's in, about 0.3 s, `tick()` isn't called and
+  `millis()` stands still.
 - **Time:** the CPU manages tens of millions of simple steps a second and has no divide or
   floating point. Division works, slowly; floats don't link.
 - **Buttons** control the music unless the app uses them. A game should call
