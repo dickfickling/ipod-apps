@@ -1,5 +1,5 @@
-"""mkdisk.py FIRMWARE OUT [hostfile:/Path/On/Ipod ...]  -> MBR + firmware partition + FAT32"""
-import struct,sys
+"""mkdisk.py FIRMWARE OUT [folder | hostfile:/Path/On/Ipod ...]  -> MBR + firmware partition + FAT32"""
+import os,struct,sys
 S=512;SPC=8;FWS=63;FWN=32*2048;DATA=FWS+FWN;TOT=300*2048;RES=32
 n=TOT; fatsz=((n-RES)//SPC*4+S-1)//S+1
 img=bytearray((DATA+TOT)*S)
@@ -35,7 +35,12 @@ def lfn(name,s):
     return o
 de=lambda s,a,c,l: s+bytes([a,0,0])+struct.pack('<HHHHHHHI',0,0x3521,0x3521,c>>16,0,0x3521,c&0xffff,l)
 tree={k:{} for k in ('iPod_Control','Notes','Contacts','Calendars')}; tree['iPod_Control']={'iTunes':{},'Device':{},'Music':{'F00':{}}}
+args=[]
 for a in sys.argv[3:]:
+    if not os.path.isdir(a): args.append(a); continue
+    a=a.rstrip('/'); top=os.path.dirname(a)
+    args+=[os.path.join(r,f)+':/'+os.path.relpath(os.path.join(r,f),top or '.') for r,_,fs in sorted(os.walk(a)) for f in sorted(fs)]
+for a in args:
     h,_,p=a.partition(':'); *d,f=p.strip('/').split('/'); t=tree
     for x in d: t=t.setdefault(x,{})
     t[f]=open(h,'rb').read() if h else b''

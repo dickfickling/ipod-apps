@@ -1,9 +1,9 @@
-# iPod 3G games
+# Apps for the iPod 3G
 
-Replaces two games inside Apple's own software (version 2.3) for the third-generation
-iPod: **Snake** instead of Brick, and **Simon** instead of Parachute. Both fit in the
-code space the originals leave behind. Includes an iPod 3G system for the
-[clicky](https://github.com/daniel5151/clicky) emulator to run them in.
+Adds an **Apps** menu to Apple's own software (version 2.3) for the third-generation iPod.
+It lists the apps in a folder on the iPod's disk, so adding one is copying a file. Comes
+with **Snake**, **Simon** and **Notes**, a kit for writing more in C, and an iPod 3G system
+for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in.
 
 **Emulator only so far: this has not been tried on a real iPod.**
 
@@ -22,18 +22,47 @@ Needs git, Python 3, Rust, and your own copy of `iPod_2.2.3.ipsw`.
 | H | hold switch |
 | Esc | quit |
 
-The games are under Extras > Games.
+Apps is under Extras, where Notes was, and can be put on the main menu in Settings.
+All of Apple's games are still there. `setup.sh` makes a new disk, without old saves.
 
-- **Snake:** press next to turn right, previous to turn left.
+- **Snake:** next turns right, previous turns left.
 - **Simon:** the four buttons are the four squares. Menu exits except during your turn.
+- **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as
+  plain text.
+
+## Writing an app
+
+See [sdk/README.md](sdk/README.md). In short:
+
+    pip install ziglang pyelftools
+    python3 sdk/build.py mygame.c        # makes Mygame.app; copy it to ipod/Apps
+
+## How it works
+
+The iPod's disk gets this folder (`ipod/Apps` here):
+
+    Apps/Snake.app ...         the apps
+    Apps/System/apps.sys       the menu, and the interface apps use
+    Apps/Data/Snake/best       what an app saved
+
+The firmware change is about 1.3 KB (`firmware/loader.c`), and only loads `apps.sys` and
+hands it the screen, so the menu and the interface can be updated without flashing again.
+It borrows Brick's screen, and lives where the code for the Notes screen was.
+
+- Apps run at 0x34c000, above the OS, in memory nothing else was seen to use: 80 KB each.
+- Nothing protects the iPod from an app: one that crashes or never returns hangs it until
+  it's reset (hold Menu and Play).
+- The iPod setting that starts it in a notes-only mode no longer works.
+- Menus say Apps in English only; in other languages the item still says Notes.
 
 ## What's here
 
-- `games/`: the games, and `patch.py`, which applies them to the firmware. After editing,
-  `pip install ziglang pyelftools`, run `games/build.sh`, then `./setup.sh` again.
-- `games/os.h`: the OS functions they call.
+- `apps/`: the apps' source. `system/`: the menu and interface. `system/os.h` lists the OS
+  functions used. `firmware/`: the loader, and `patch.py`, which adds it to a firmware file.
+- `make.py`: rebuilds all of that; then run `./setup.sh` again.
+- `tests/check.c`: an app that tries everything in the interface and says what failed.
+- `mkdisk.py FIRMWARE OUT [folder | file:/Path/On/iPod ...]`: makes a disk image.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
-- `mkdisk.py FIRMWARE OUT [file:/Path/On/iPod ...]`: makes a disk image.
 
 There is no Apple code here. The patcher works on your own firmware file, refuses
 anything but an unmodified 2.3, and never changes the input.

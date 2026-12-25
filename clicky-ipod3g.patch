@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..5526265
+index 0000000..5b21b9a
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,236 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS]...
 +use clicky_core::{
@@ -25,9 +25,19 @@ index 0000000..5526265
 +}
 +fn main() {
 +    let a: Vec<String> = std::env::args().collect();
-+    let hdd = Box::new(backend::Mem::new(
-+        std::fs::read(&a[2]).unwrap().into_boxed_slice(),
-+    ));
++    // KEEP: let the iPod change the disk image. SYMS: name=hex,... (from sdk/build.py --symbols)
++    let hdd: Box<dyn clicky_core::block::BlockDev> = if std::env::var("KEEP").is_ok() {
++        let f = std::fs::OpenOptions::new().read(true).write(true).open(&a[2]);
++        Box::new(backend::Raw::new(f.unwrap()).unwrap())
++    } else {
++        Box::new(backend::Mem::new(std::fs::read(&a[2]).unwrap().into_boxed_slice()))
++    };
++    let syms = std::env::var("SYMS").unwrap_or_default();
++    let syms: std::collections::HashMap<&str, u32> = syms
++        .split(',')
++        .filter_map(|s| s.split_once('='))
++        .map(|(n, a)| (n, u32::from_str_radix(a, 16).unwrap()))
++        .collect();
 +    let fw = std::io::Cursor::new(std::fs::read(&a[1]).unwrap());
 +    let mut sys = Ipod3g::new(hdd, BootKind::HLEBoot { fw_file: fw }).unwrap();
 +    sys.board.watch = (0x346368, 0x36fc00);
@@ -52,7 +62,6 @@ index 0000000..5526265
 +    ev.sort();
 +    let mut ev = ev.into_iter().peekable();
 +    // bot: plays Simon by reading its state, then presses a wrong pad at level `bot`
-+    sys.probe = Some((0x8b26c, 0));
 +    let (mut bot, mut held, mut idle) = (0usize, None::<(IpodKey, u32)>, 0u32);
 +    let pads = [IpodKey::Left, IpodKey::Up, IpodKey::Down, IpodKey::Right];
 +    let t0 = std::time::Instant::now();
@@ -71,28 +80,34 @@ index 0000000..5526265
 +            println!();
 +            break;
 +        }
-+        let view = sys.probe.unwrap().1;
++        let word = |sys: &mut Ipod3g, name: &str, i: u32| {
++            let b = sys.peek(syms[name] + 4 * i, 4);
++            i32::from_le_bytes([b[0], b[1], b[2], b[3]])
++        };
 +        if let Some((k, t)) = held {
 +            if sys.usec() > t {
 +                sys.set_key(k, false);
 +                held = None;
 +                idle = sys.usec() + if snake > 0 { 0 } else { 60_000 };
 +            }
-+        } else if snake > 0 && view != 0 {
-+            let g = sys.peek(view + 0x80, 20 + 442 * 2);
-+            let half = |o: usize| i16::from_le_bytes([g[o], g[o + 1]]) as i32;
-+            let (head, len) = (half(6), half(8));
-+            if g[0] == 2 {
++        } else if snake > 0 {
++            let (head, len) = (word(&mut sys, "head", 0), word(&mut sys, "len", 0));
++            let state = word(&mut sys, "state", 0);
++            let dir = word(&mut sys, "dir", 0);
++            let turn = word(&mut sys, "turns", 0);
++            let food = sys.peek(syms["food.0"], 2);
++            let body = sys.peek(syms["body"], 442 * 2);
++            if state == 2 {
 +                println!(
 +                    "[{:.1}s] snake died at length {len}",
 +                    sys.usec() as f64 / 1e6
 +                );
 +                snake = 0;
-+            } else if g[0] == 1 && g[2] == 0 && head != decided && len < snake {
++            } else if state == 1 && turn == 0 && head != decided && len < snake {
 +                decided = head;
 +                let cell = |i: i32| {
-+                    let k = 20 + 2 * (head - i).rem_euclid(442) as usize;
-+                    (g[k] as i32, g[k + 1] as i32)
++                    let k = 2 * (head - i).rem_euclid(442) as usize;
++                    (body[k] as i32, body[k + 1] as i32)
 +                };
 +                let mut wall = vec![false; 442];
 +                (0..len - 1).for_each(|i| wall[(cell(i).1 * 26 + cell(i).0) as usize] = true);
@@ -103,7 +118,7 @@ index 0000000..5526265
 +                let best = [0i32, 1, -1]
 +                    .into_iter()
 +                    .filter_map(|t| {
-+                        let d = D[((g[1] as i32 + t) & 3) as usize];
++                        let d = D[((dir + t) & 3) as usize];
 +                        let (x, y) = (cell(0).0 + d.0, cell(0).1 + d.1);
 +                        if !open(x, y, &wall) {
 +                            return None;
@@ -120,7 +135,7 @@ index 0000000..5526265
 +                                }
 +                            }
 +                        }
-+                        let far = (x - g[4] as i32).abs() + (y - g[5] as i32).abs();
++                        let far = (x - food[0] as i32).abs() + (y - food[1] as i32).abs();
 +                        Some(((room < len) as i32 * (1000 - room), far, t))
 +                    })
 +                    .min();
@@ -130,15 +145,15 @@ index 0000000..5526265
 +                    held = Some((k, sys.usec() + 35_000));
 +                }
 +            }
-+        } else if bot > 0 && view != 0 && sys.usec() > idle {
-+            let g = sys.peek(view + 0x7a8, 117);
-+            if g[0] == 2 && g[3] == 4 {
-+                let mut pad = g[17 + g[2] as usize] as usize;
-+                if g[1] as usize == bot {
++        } else if bot > 0 && sys.usec() > idle {
++            if word(&mut sys, "state", 0) == 2 && word(&mut sys, "lit", 0) == 4 {
++                let seq = sys.peek(syms["seq"], 100);
++                let mut pad = seq[word(&mut sys, "pos", 0) as usize] as usize;
++                if word(&mut sys, "len", 0) as usize == bot {
 +                    println!(
 +                        "[{:.1}s] level {bot}, pressing a wrong pad; seq {:?}",
 +                        sys.usec() as f64 / 1e6,
-+                        &g[17..17 + bot]
++                        &seq[..bot]
 +                    );
 +                    pad ^= 1;
 +                    bot = 0;
@@ -164,7 +179,6 @@ index 0000000..5526265
 +                "snake" => {
 +                    snake = e[1].parse().unwrap();
 +                    decided = -1;
-+                    sys.probe = Some((0x8af40, 0));
 +                }
 +                "wheel" => sys.turn_wheel(e[1].parse().unwrap()),
 +                "cov" => {
@@ -267,10 +281,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..ba2a4b0
+index 0000000..e078048
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,915 @@
+@@ -0,0 +1,947 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -757,6 +771,8 @@ index 0000000..ba2a4b0
 +    last_pc: u32,
 +    /// print registers whenever the CPU reaches one of these addresses
 +    pub trace: Vec<u32>,
++    /// report calls that are passed a pointer to this text
++    pub find: Option<(Vec<u8>, std::collections::BTreeSet<(u32, usize)>)>,
 +    /// (address, r0) of the last hit when tracing quietly
 +    pub probe: Option<(u32, u32)>,
 +    board_trace: bool,
@@ -874,6 +890,7 @@ index 0000000..ba2a4b0
 +            hot: None,
 +            trail: Default::default(),
 +            last_pc: 0,
++            find: std::env::var("FIND").ok().map(|t| (t.into_bytes(), Default::default())),
 +            probe: None,
 +            trace: std::env::var("TRACE").map_or(vec![], |t| {
 +                t.split(',')
@@ -1027,6 +1044,7 @@ index 0000000..ba2a4b0
 +            if let Some(hot) = &mut self.hot {
 +                *hot.entry(b.pc).or_default() += 1;
 +            }
++            let prev = self.last_pc;
 +            if i == 0 {
 +                if self.stop_at.is_some() {
 +                    if b.pc.wrapping_sub(self.last_pc) > 4 {
@@ -1041,6 +1059,30 @@ index 0000000..ba2a4b0
 +                    }
 +                }
 +                self.last_pc = b.pc;
++            }
++            if let Some((want, seen)) = &mut self.find {
++                let lr = cpu.reg_get(cpu.mode(), reg::LR);
++                if i == 0
++                    && b.pc.wrapping_sub(prev) > 4
++                    && lr.wrapping_sub(prev) < 0x40
++                    && b.pc != lr
++                {
++                    let r: Vec<u32> = (0..4).map(|r| cpu.reg_get(cpu.mode(), r)).collect();
++                    for (n, v) in r.iter().enumerate() {
++                        let len = want.len();
++                        // =1f9e,2880 looks for numbers instead of text
++                        let hit = if want[0] == b'=' {
++                            std::str::from_utf8(&want[1..]).unwrap().split(',').any(|h| u32::from_str_radix(h, 16) == Ok(*v))
++                        } else {
++                            b.mem(*v).is_some_and(|(m, o)| {
++                                o + len <= m.len() && m[o..o + len] == want[..]
++                            })
++                        };
++                        if hit && seen.insert((b.pc, n)) {
++                            println!("CALL {:x} r{n} from {:x} r={r:x?} {:.3}s", b.pc, lr, b.now as f64 / 1e6);
++                        }
++                    }
++                }
 +            }
 +            if let Some((at, r0)) = &mut self.probe {
 +                if i == 0 && *at == b.pc {
@@ -1063,7 +1105,11 @@ index 0000000..ba2a4b0
 +                        .filter(|v| v % 4 == 0 && (0x4000..0x14d000).contains(v))
 +                        .collect()
 +                });
-+                print!("bt={bt:x?} ");
++                let m0 = b.mem(r[0]).map_or(vec![], |(m, o)| {
++                    let word = |c: &[u8]| u32::from_le_bytes(c.try_into().unwrap());
++                    m[o..o + 68].chunks(4).map(word).collect::<Vec<_>>()
++                });
++                print!("bt={bt:x?} [r0]={m0:x?} ");
 +                println!(
 +                    "@{:x} {:.3}s r0-3={:x?} lr={:x} [r1]={:x?}",
 +                    b.pc,

@@ -1,0 +1,76 @@
+/* Everything an iPod app can use. See sdk/README.md for a walkthrough.
+ *
+ * An app is one or more C files ending in APP(...), which lists its functions.
+ * All of them are optional except draw:
+ *
+ *   start()    once, when the app opens. Variables start out zeroed.
+ *   draw()     draws the whole screen, which is white beforehand. Drawing calls
+ *              only work in here.
+ *   tick()     about 50 times a second.
+ *   button(b)  a button went down. Return 1 if you used it; if you return 0 the
+ *              iPod does its usual thing (play/pause controls the music).
+ *   wheel(n)   the wheel turned n steps, clockwise positive; 96 steps to a turn.
+ *   stop()     the app is closing.
+ *
+ * Menu closes the app, unless the app has called ipod->use_menu(1).
+ */
+#pragma once
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+enum { SCREEN_W = 160, SCREEN_H = 107 };
+enum { BLACK, DARK, LIGHT, WHITE };
+enum { PREVIOUS, MENU, PLAY, NEXT, SELECT };           /* left to right, then the centre */
+enum { FONT_MENU, FONT_SMALL, FONT_TINY, FONT_BIG };   /* 15, 13, 11 and 19 pixels high */
+enum { LEFT, CENTER, RIGHT };
+
+/* Entries are only ever added at the end, so an app keeps working on newer systems. */
+typedef struct {
+    int version;
+
+    /* ---- drawing, in draw() only ---- */
+    void (*fill)(int x, int y, int w, int h, int shade);
+    /* y is the top of the text; align says which part of the text x marks.
+       shade is BLACK or WHITE. Text is UTF-8. */
+    void (*text)(const char *s, int x, int y, int font, int align, int shade);
+    /* one bit per pixel, leftmost pixel in the top bit, rows padded to whole bytes;
+       draws the 1 bits */
+    void (*image)(const u8 *bits, int x, int y, int w, int h, int shade);
+
+    /* ---- anywhere ---- */
+    void (*redraw)(void);                               /* have draw() called soon */
+    void (*title)(const char *left, const char *right); /* title bar; copied; 0 leaves a side as it is */
+    void (*tone)(int hz, int ms);                       /* returns at once; tones queue up */
+    u32 (*millis)(void);                                /* since the app opened */
+    int (*random)(int n);                               /* 0 to n - 1 */
+    int (*format)(char *out, const char *fmt, ...);     /* sprintf with %d %u %x %s %c %% and widths */
+    void (*use_menu)(int on);                           /* 1: button(MENU) instead of closing */
+    void (*quit)(void);                                 /* back to the list, once this call returns */
+
+    /* ---- storage: each app has its own, in Apps/Data/<app> ---- */
+    int (*save)(const char *name, const void *data, int size);  /* 1 if it worked */
+    int (*load)(const char *name, void *data, int size);        /* 1 if it was there, intact and this size */
+
+    /* ---- reading files: paths are from the top of the iPod, like "Notes/todo.txt" ---- */
+    int (*read_file)(const char *path, int offset, void *data, int size);  /* bytes read; -1 if there's no such file */
+    /* the index-th name in a folder: 1 if it's a file, 2 a folder, 0 if there are no more */
+    int (*list_folder)(const char *path, int index, char *name, int size);
+
+    /* ---- text again ---- */
+    int (*text_width)(const char *s, int font);         /* in pixels; works anywhere */
+} iPod;
+
+typedef struct {
+    const iPod **ipod;
+    void (*start)(void);
+    void (*draw)(void);
+    void (*tick)(void);
+    int (*button)(int b);
+    void (*wheel)(int steps);
+    void (*stop)(void);
+} App;
+
+extern const iPod *ipod;
+#define APP(...) const App app_main = { &ipod, __VA_ARGS__ }
