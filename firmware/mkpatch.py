@@ -2,7 +2,9 @@
 import json, struct, sys
 from elftools.elf.elffile import ELFFile
 e = ELFFile(open(sys.argv[1], 'rb'))
-MENU_NAMES = 0x18fe70, 0x1918b4, 0x19172a    # main menu, Extras, and the main menu's settings
+# main menu, Extras, and the main menu's settings
+MENU_NAMES = (0x18fe70, 0x1918b4, 0x19172a,    # English
+              0x15c424, 0x15dcdc, 0x15db5e)    # Spanish
 sym = {s.name: s['st_value'] for s in e.get_section_by_name('.symtab').iter_symbols()}
 P = [[s['sh_addr'], s.data().hex()] for s in e.iter_sections() if s['sh_flags'] & 2 and s['sh_size']]
 def branch(at, to, op): P.append([at, struct.pack('<I', op << 24 | ((sym[to] - at - 8) >> 2) & 0xffffff).hex()])
@@ -20,6 +22,6 @@ word = lambda at, op: P.append([at, struct.pack('<I', op).hex()])
 word(0x1193d4, 0xe3a00030)               # mov r0, #0x30; was: moveq r0, #0x20
 word(0x13b91c, 0xe3a00000)               # keep telling the remote control task there are none
 branch(0x8ddd4, 'headphones_out', 0xeb)  # was: bl tell_everyone
-for at in MENU_NAMES: P.append([at, b'Apps\0'.hex()])   # was "Notes"
+for at in MENU_NAMES: P.append([at, b'Apps\0'.hex()])   # was "Notes" or "Notas"
 json.dump(P, open(sys.argv[2], 'w'))
 print('loader: %d bytes' % sum(len(d) // 2 for _, d in P))

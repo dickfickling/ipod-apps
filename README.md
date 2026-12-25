@@ -72,7 +72,7 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 - Nothing protects the iPod from an app: one that crashes or never returns hangs it until
   it's reset (hold Menu and Play).
 - The iPod setting that starts it in a notes-only mode no longer works.
-- Menus say Apps in English only; in other languages the item still says Notes.
+- Menus say Apps in English and Spanish only; in other languages the item still says Notes.
 
 ## What's here
 

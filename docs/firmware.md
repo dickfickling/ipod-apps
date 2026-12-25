@@ -53,7 +53,8 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0xf937c | call 0x49838, reset Brick, while making the screen | also clears the flag |
 | 0xbe8b8 | call 0xab574, "what sort of key is this" | lets an app have Menu |
 | 0xd6cac-0xd72c8 | the Notes screen's open and back code | the loader. Entries 0xd6f40 and 0xd7194 can still be reached, so they return at once |
-| 0x18fe70, 0x1918b4, 0x19172a | "Notes" | "Apps", in English only |
+| 0x18fe70, 0x1918b4, 0x19172a | "Notes" | "Apps", in English |
+| 0x15c424, 0x15dcdc, 0x15db5e | "Notas" | "Apps", in Spanish |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
 
 The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
