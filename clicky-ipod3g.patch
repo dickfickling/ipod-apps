@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..47f17a8
+index 0000000..280193c
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,241 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out]...
 +use clicky_core::{
@@ -180,6 +180,10 @@ index 0000000..47f17a8
 +                    snake = e[1].parse().unwrap();
 +                    decided = -1;
 +                }
++                "poke" => {
++                    let h = |s: &str| u32::from_str_radix(s, 16).unwrap();
++                    sys.poke(h(&e[1]), h(&e[2]))
++                }
 +                "phones" => sys.set_headphones(e[1] == "in"),
 +                "wheel" => sys.turn_wheel(e[1].parse().unwrap()),
 +                "cov" => {
@@ -282,10 +286,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..4470346
+index 0000000..6d5f17d
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,954 @@
+@@ -0,0 +1,959 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -961,6 +965,11 @@ index 0000000..4470346
 +    pub fn regs(&self, core: usize) -> Vec<u32> {
 +        let c = &self.cores[core];
 +        (0..16).map(|r| c.reg_get(c.mode(), r)).collect()
++    }
++
++    pub fn poke(&mut self, addr: u32, val: u32) {
++        let (m, o) = self.board.mem(addr).expect("not memory");
++        m[o..o + 4].copy_from_slice(&val.to_le_bytes());
 +    }
 +
 +    pub fn peek(&mut self, addr: u32, len: usize) -> Vec<u8> {

@@ -23,7 +23,8 @@ Needs git, Python 3, Rust, and your own copy of `iPod_2.2.3.ipsw`.
 | Esc | quit |
 
 Apps is under Extras, where Notes was, and can be put on the main menu in Settings.
-All of Apple's games are still there. `setup.sh` makes a new disk, without old saves.
+All of Apple's games are still there. Music also
+pauses when headphones are unplugged. `setup.sh` makes a new disk, without old saves.
 
 - **Snake:** next turns right, previous turns left.
 - **Simon:** the four buttons are the four squares. Menu exits except during your turn.
@@ -45,10 +46,12 @@ The iPod's disk gets this folder (`ipod/Apps` here):
     Apps/System/apps.sys       the menu, and the interface apps use
     Apps/Data/Snake/best       what an app saved
 
-The firmware change is about 1.3 KB (`firmware/loader.c`), and only loads `apps.sys` and
+The firmware change is about 1.4 KB (`firmware/loader.c`), and only loads `apps.sys` and
 hands it the screen, so the menu and the interface can be updated without flashing again.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
 
+- Pausing uses headphone detection that Apple wrote for the 2G and turned off on the 3G.
+  The emulator can't play music, so only the decision to pause has been tested there.
 - Apps run at 0x34c000, above the OS, in memory nothing else was seen to use: 80 KB each.
 - Nothing protects the iPod from an app: one that crashes or never returns hangs it until
   it's reset (hold Menu and Play).

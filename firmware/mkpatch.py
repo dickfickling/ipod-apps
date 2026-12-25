@@ -14,6 +14,12 @@ branch(0x9d8b0, 'apps_command', 0xeb)  # was: bl <do what a menu item says>
 branch(0x9d868, 'apps_command', 0xeb)  # the same
 branch(0xbe8b8, 'apps_key', 0xeb)      # was: bl key_class
 for at in 0xd6f40, 0xd7194: P.append([at, struct.pack('<I', 0xe1a0f00e).hex()])   # return
+# Apple's headphone detection was written for the 2G and turns itself off on other models.
+# It names its pin as port and bit: 0x20 is B0, where the 2G has the switch; the 3G's is C0.
+word = lambda at, op: P.append([at, struct.pack('<I', op).hex()])
+word(0x1193d4, 0xe3a00030)               # mov r0, #0x30; was: moveq r0, #0x20
+word(0x13b91c, 0xe3a00000)               # keep telling the remote control task there are none
+branch(0x8ddd4, 'headphones_out', 0xeb)  # was: bl tell_everyone
 for at in MENU_NAMES: P.append([at, b'Apps\0'.hex()])   # was "Notes"
 json.dump(P, open(sys.argv[2], 'w'))
 print('loader: %d bytes' % sum(len(d) // 2 for _, d in P))

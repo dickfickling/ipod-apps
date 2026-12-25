@@ -1,4 +1,5 @@
-/* The only new code in the firmware.
+/* The only new code in the firmware: the Apps menu, and pausing when headphones are
+ * unplugged.
  *
  * Choosing Notes in a menu now opens the screen that belongs to Brick, in a mode where
  * everything that happens to it is passed on to Apps\System\apps.sys, loaded from the
@@ -114,4 +115,14 @@ IN(".c") int apps_key(void *self, Msg *m) {
     if (c <= 5 && MODE == APPS && ready() && v && *(u32 *)v == BRICK_VT)
         c = SYS->key(v, c, m);
     return c;
+}
+
+/* Headphones were unplugged. This runs on the player's own thread, in place of a call that
+ * only passed the message on. The OS pauses the same way when an accessory is removed. */
+IN(".a") void headphones_out(u32 message) {
+    if (player_state(player) == 1) {
+        player_toggle(player);
+        show_paused(1);
+    }
+    tell_everyone(message);
 }

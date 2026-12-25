@@ -43,6 +43,13 @@ typedef u8 View;
 /* sound: a square wave of 750000 / divisor Hz */
 #define os_tone        OS(0x0b692c, int, u32 divisor, u32 usec)
 
+/* the music player */
+#define player        (*(void **)(*(u8 **)0x43580c + 0x1c))
+#define player_state  OS(0x0764b4, int, void *)      /* 0 stopped, 1 playing, 2 paused */
+#define player_toggle OS(0x0e9ad0, int, void *)      /* what play/pause does */
+#define show_paused   OS(0x0a756c, void, int)        /* update the screen after pausing */
+#define tell_everyone OS(0x0d7988, void, u32 message)
+
 /* files; paths look like Apps\Snake.app, and results below 0 are errors */
 #define main_volume   OS(0x0b1d50, u32, void)
 #define fs_open       OS(0x0b2630, int, u32 vol, const char *path, int mode)  /* 1 read, 2 write */
