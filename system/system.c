@@ -9,7 +9,7 @@
 #define LOADED   ((AppHeader *)APP_BASE)
 #define PROGRAM  ((u8 *)(APP_BASE + sizeof(AppHeader)))
 
-enum { ROW = 18, ROWS = 6, NOTCH = 6, MAX_APPS = 64, NAME = 40 };
+enum { ROW = 18, ROWS = 6, NOTCH = 6, MAX_APPS = 64, NAME = 40, PATH = 200, DEPTH = 8 };
 enum { LIST, RUNNING, MESSAGE };
 
 extern char bss_start[], bss_end[];
@@ -20,7 +20,11 @@ static int menu_used, menu_held, quitting;
 static u32 clock_at, clock_us, clock_ms, rng;
 static const App *app;
 static const char *message;
-static char names[MAX_APPS][NAME];
+static char names[MAX_APPS][NAME];       /* what's in the folder being shown */
+static u8 is_folder[MAX_APPS];
+static char folder[PATH];                /* its path, like Apps\\Games */
+static int depth;                        /* 0 is Apps itself */
+static struct { u8 chosen, top, cut; } above[DEPTH];   /* cut: how long the path was */
 static char titles[2][32];
 
 /* ---- small helpers ---- */
@@ -360,21 +364,35 @@ static const iPod interface = {
 };
 
 /* ---- the menu ---- */
+static int is_dir(const char *name) {
+    char path[PATH + NAME + 1];
+    u32 info[STAT_SIZE / 4 + 1];
+    sys_format(path, "%s\\%s", folder, name);
+    return !fs_stat(main_volume(), path, (u8 *)info) && STAT_FOLDER((u8 *)info);
+}
+
 static void find_apps(void) {
     char entry[256];
     count = 0;
-    int d = dir_open(main_volume(), "Apps", 0);
+    int d = dir_open(main_volume(), folder, 0);
     if (d < 0)
         return;
     while (count < MAX_APPS && dir_read(d, entry, sizeof entry) >= 0) {
-        int n = length(entry) - 4, i;
+        int n = length(entry), i;
+        int program = n > 4 && !compare(entry + n - 4, ".app");
+        if (program)
+            entry[n -= 4] = 0;
         /* a Mac leaves files like ._Snake.app beside the real ones */
-        if (entry[0] == '.' || n < 1 || n >= NAME || compare(entry + n, ".app"))
+        if (entry[0] == '.' || n >= NAME)
             continue;
-        entry[n] = 0;
-        for (i = count++; i > 0 && compare(names[i - 1], entry) > 0; i--)
+        if (!program && ((!depth && (!compare(entry, "System") || !compare(entry, "Data"))) || !is_dir(entry)))
+            continue;
+        for (i = count++; i > 0 && compare(names[i - 1], entry) > 0; i--) {
             copy(names[i], names[i - 1], NAME);
+            is_folder[i] = is_folder[i - 1];
+        }
         copy(names[i], entry, NAME);
+        is_folder[i] = !program;
     }
     dir_close(d);
 }
@@ -383,8 +401,38 @@ static void show_list(void) {
     mode = LIST;
     app = 0;
     wheel_left = 0;
-    sys_title("Apps", "");
+    sys_title(depth ? folder + above[depth - 1].cut + 1 : folder, "");
     sys_redraw();
+}
+
+static void show_message(const char *s) {
+    message = s;
+    mode = MESSAGE;
+    sys_redraw();
+}
+
+static void open_folder(void) {
+    int n = length(folder);
+    if (depth == DEPTH || n + length(names[chosen]) + 2 > PATH) {
+        show_message("Too many folders");
+        return;
+    }
+    above[depth].chosen = chosen;
+    above[depth].top = top;
+    above[depth++].cut = n;
+    sys_format(folder + n, "\\%s", names[chosen]);
+    chosen = top = 0;
+    find_apps();
+    show_list();
+}
+
+static void leave_folder(void) {
+    depth--;
+    folder[above[depth].cut] = 0;
+    chosen = above[depth].chosen;
+    top = above[depth].top;
+    find_apps();
+    show_list();
 }
 
 static void close_app(void) {
@@ -394,10 +442,8 @@ static void close_app(void) {
 }
 
 static const char *load_app(void) {
-    char path[64];
-    copy(path, "Apps\\", sizeof path);
-    copy(path + 5, names[chosen], sizeof path - 5);
-    copy(path + length(path), ".app", sizeof path - length(path));
+    char path[PATH + NAME + 5];
+    sys_format(path, "%s\\%s.app", folder, names[chosen]);
     int f = fs_open(main_volume(), path, 1);
     if (f < 0)
         return "Can't open this app";
@@ -431,12 +477,12 @@ static void after_app(void) {
 }
 
 static void open_app(void) {
-    if (!count)
-        return;
-    message = load_app();
-    mode = message ? MESSAGE : RUNNING;
+    const char *problem = load_app();
     sys_title(names[chosen], "");
-    if (!message) {
+    if (problem) {
+        show_message(problem);
+    } else {
+        mode = RUNNING;
         menu_used = quitting = 0;
         clock_at = USEC;
         clock_us = clock_ms = 0;
@@ -464,6 +510,10 @@ static void scroll(int delta) {
 }
 
 static void draw_list(void) {
+    if (!count && depth) {
+        sys_text("Nothing in here", 80, 44, FONT_MENU, CENTER, BLACK);
+        return;
+    }
     if (!count) {
         sys_text("No apps yet", 80, 36, FONT_MENU, CENTER, BLACK);
         sys_text("Copy some into the Apps folder", 80, 56, FONT_SMALL, CENTER, BLACK);
@@ -497,6 +547,7 @@ static void on_open(View *v) {
     view = v;
     rng = USEC;
     find_label();
+    copy(folder, "Apps", PATH);
     find_apps();
     show_list();
 }
@@ -535,7 +586,14 @@ static int press(int k) {
         return 1;
     }
     if (mode == LIST && b == SELECT) {
-        open_app();
+        if (count && is_folder[chosen])
+            open_folder();
+        else if (count)
+            open_app();
+        return 1;
+    }
+    if (mode == LIST && b == MENU && depth) {
+        leave_folder();
         return 1;
     }
     return 0;
@@ -584,11 +642,11 @@ static int on_event(View *v, Msg *m) {
 
 static const char *on_title(int right) { return titles[right != 0]; }
 
-/* Menu leaves Apps only from the list. Elsewhere it is passed on as an ordinary key,
+/* Menu leaves Apps only from the top of the list. Elsewhere it is passed on as an ordinary key,
  * and its release renamed, because a later stage looks for Menu's release by code. */
 static int on_key(View *v, int c, Msg *m) {
     if (c == 0)
-        menu_held = mode != LIST;
+        menu_held = mode != LIST || depth;
     if (!menu_held || c == 2 || c == 3 || c == 5)
         return c;
     if (c)

@@ -110,6 +110,24 @@ Paths look like `Apps\System\apps.sys`. Below 0 is an error.
 - Open mode 2 creates the file, or empties it. Seek mode -1 is from the start. Reading at the end is an error.
 - On FAT the OS updates only the first copy of the table. It does that unmodified too.
 
+## The disk driver, and the 137 GB limit
+
+Everything above the driver passes sector numbers as full 32-bit words, which reach 2 TB. The limit is where the
+driver builds a command, keeping 28 bits and dropping the rest without an error (*read*, apart from ordinary traffic):
+
+- Command builders, called with (disk, buffer, sector, drive, [sp] count): read several 0xdf014 (0xc4, or 0xc8 with
+  DMA), write several 0xdf138 (0xc5), read 0xdf700 (0x20, or 0xc8), write 0xe012c (0x30). They fill
+  bytes +0x19 (count) to +0x1e (command) of the disk object.
+- 0x1416f0 writes the command byte to the disk. *Seen.*
+- 0x11eaa4 takes the size from words 60 and 61 of the disk's identity, which stop at 28 bits. A bigger disk
+  gives its real size in words 100 to 103. What uses the result (+0x28) hasn't been traced.
+- Disk mode is a separate program in flash ROM. Apple's updater (`aupd`, which writes that ROM) has three copies of
+  a disk driver, at 0xf020, 0x1b614 and 0xe7198 in it, each building 28-bit commands 0x20 and 0x30. So
+  expect disk mode to have the limit whatever is done to the OS. Reflashing the ROM is the one step that could brick an iPod.
+
+A sector past the limit wraps round to the start of the disk, so **a write there would land on the partition map or
+firmware**. Don't format a card bigger than that for an unpatched OS or use it in disk mode.
+
 ## Sound (seen)
 
 `os_tone(divisor, microseconds)`: a square wave at 750000 / divisor Hz, on the second serial port's clock. Tones queue.

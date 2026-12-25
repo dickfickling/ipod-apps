@@ -21,6 +21,8 @@ app can provide, and what it can call. A few things to know:
   floating point. Division works, slowly; floats don't link.
 - **Memory:** 80 KB for code and variables together. There's no `malloc`; use static arrays.
   Keep big arrays off the stack, which is small.
+- **Folders:** an app works from any folder inside `Apps`. Its saves go by its name alone, so
+  moving it keeps them, and two apps with the same name share them.
 - **Saving:** `ipod->save("best", &best, sizeof best)`. `load` returns 0, and leaves your
   variable alone or zeroed, if there's nothing saved or the size has changed. Saving
   wakes the hard disk, so save when a game ends, not while it's moving.

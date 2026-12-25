@@ -14,17 +14,17 @@ def alloc(data):
     k=max(1,-(-len(data)//(SPC*S))); c=len(fat)
     fat.extend([c+i+1 for i in range(k-1)]+[0x0fffffff]); blobs[c]=data; return c
 def sfn(name,used):
-    b,_,e=name.upper().partition('.'); b=b.replace(' ',''); 
-    if name==name.upper() and len(b)<=8 and len(e)<=3: r=b.ljust(8)+e.ljust(3)
+    b,_,e=''.join(c if c.isascii() else '_' for c in name.upper()).partition('.'); b=b.replace(' ',''); 
+    if name==name.upper() and name.isascii() and len(b)<=8 and len(e)<=3: r=b.ljust(8)+e.ljust(3)
     else:
         i=1
         while True:
             r=b[:6].ljust(6,'_')[:6]+'~%d'%i+e[:3].ljust(3)
             if r not in used: break
             i+=1
-    used.add(r); return r.encode()
+    used.add(r); return r.encode('ascii')
 def lfn(name,s):
-    if name==name.upper() and len(name)<=12: return b''
+    if name==name.upper() and name.isascii() and len(name)<=12: return b''
     c=0
     for x in s: c=((c&1)<<7)+(c>>1)+x&255
     u=name.encode('utf-16le'); 
