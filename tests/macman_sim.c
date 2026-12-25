@@ -23,7 +23,8 @@ int main(int c,char**v){
  int maxl=0,games=atoi(v[1]),use_turns=0; long tot=0,lev=0; int hist[12]={0};
  for(int seed=1;seed<=games;seed++){ srand(seed); T=seed*7; memset(&mac,0,sizeof mac);best=0;state=READY; then=T; now=T; app_main.start();
   int D[H][W]; int plans=0; u32 limit=T+1000*1800, last=T; int lastleft=left;
-  while(state!=OVER&&T<limit){ T+=20; app_main.tick();
+  while(state!=OVER&&T<limit){ int was=state==PLAYING&&!turn,dir=mac.dir; T+=20; app_main.tick();
+   if(was&&state==PLAYING)CHECK(mac.dir==dir);
    if(state==READY){ CHECK(bfs(0,0,D,0)==W*H); for(int y=0;y<H;y++)for(int x=0;x<W;x++){CHECK(exits(x,y)>=2);CHECK(open_to(x,y,1)==open_to(W-1-x,y,3));}
      app_main.button(SELECT); last=T; continue; }
    if(left!=lastleft){lastleft=left;last=T;}

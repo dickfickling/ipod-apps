@@ -1,7 +1,7 @@
 /* MAC-MAN. A laptop clears a maze of dots, hunted by three spooky iPods.
  *
- * Next and previous turn right and left at the next opening on that side; the laptop
- * follows bends by itself. Select turns it round. A battery overloads the iPods: their
+ * Next and previous turn right and left at the next opening on that side; at a wall the
+ * laptop stops until it's told. Select turns it round. A battery overloads the iPods: their
  * screens go dark and they stumble about for a while, and a dark one can be bumped back
  * to the start. Every
  * level is a new maze. */
@@ -174,20 +174,11 @@ static void eat(void) {
 
 /* The laptop is exactly in a cell: which way now? */
 static void steer(void) {
-    int d = mac.dir, x = mac.x, y = mac.y;
-    if (turn && open_to(x, y, d + turn)) {
-        d += turn;
+    if (turn && open_to(mac.x, mac.y, mac.dir + turn)) {
+        mac.dir = (mac.dir + turn) & 3;
         turn = 0;
-    } else if (!open_to(x, y, d)) {
-        int l = open_to(x, y, d - 1), r = open_to(x, y, d + 1);
-        if (l == r) {                       /* a T: wait to be told */
-            mac.moving = 0;
-            return;
-        }
-        d += r ? 1 : -1;                    /* a bend */
     }
-    mac.dir = d & 3;
-    mac.moving = 1;
+    mac.moving = open_to(mac.x, mac.y, mac.dir);
 }
 
 /* Is this one's screen dark? */

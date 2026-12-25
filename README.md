@@ -30,8 +30,8 @@ All of Apple's games are still there. Apps are silent when Clicker is off in Set
 pauses when headphones are unplugged. `setup.sh` makes a new disk, without old saves.
 
 - **MAC-MAN:** a laptop eats the dots while iPods hunt it. Next and previous turn right and
-  left at the next opening, Select turns round, and batteries knock the iPods out for a
-  while. A new maze every level.
+  left at the next opening, and at a wall it stops until you press something. Select turns
+  round, and batteries knock the iPods out for a while. A new maze every level.
 - **Snake:** next turns right, previous turns left.
 - **Simon:** the four buttons are the four squares. Menu exits except during your turn.
 - **Sudoku:** the wheel moves between squares, previous and next go up and down a row, and Select
