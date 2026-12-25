@@ -46,7 +46,7 @@ it**. Run it with no arguments for everything it can do. Runs are repeatable: th
 events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
-  since the OS absorbs some. The list is alphabetical: MAC-MAN, Notes, Simon, Snake.
+  since the OS absorbs some. The list is alphabetical: MAC-MAN, Notes, Simon, Snake, Sudoku.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
@@ -60,7 +60,7 @@ events give the same result.
 | Changed | Run |
 | --- | --- |
 | an app | `tools/emu.py`, and look at the pictures |
-| MAC-MAN | the command at the top of `tests/macman_sim.c` |
+| MAC-MAN, Sudoku | the command at the top of `tests/macman_sim.c` or `tests/sudoku_sim.c` |
 | `system/` or `sdk/` | build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
 | `firmware/` | all of that; Brick still plays, pauses, and resumes after a visit to Apps; Solitaire and Contacts still open; both flash tests |
 | `flash.sh`, `partition.sh`, `ondisk.py`, `blankdisk.py` | `tests/flash_test.sh IPSW windows.img mac.img` (30 checks), `tests/partition_test.sh IPSW` (39 checks). windows.img: `mkdisk.py` with the unpatched `work/Firmware-2.2.3`; mac.img: `tools/mkdisk_hfs.py` with the same |
