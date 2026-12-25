@@ -9,3 +9,5 @@ clicky/
 *.o
 *.elf
 __pycache__/
+# firmware backups made by flash.sh
+ipod-backups/

@@ -31,6 +31,11 @@ pauses when headphones are unplugged. `setup.sh` makes a new disk, without old s
 - **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as
   plain text.
 
+## On a real iPod
+
+`./flash.sh` backs up your iPod's firmware, installs this and checks it, from a Mac. It has
+not been run on a real iPod or Mac yet: read [FLASHING.md](FLASHING.md) first.
+
 ## Writing an app
 
 See [sdk/README.md](sdk/README.md). In short:
