@@ -2,6 +2,11 @@
 
 First: try it on a real iPod. Everything else rests on that. Nothing below is promised or started.
 
+## Small things
+
+- **Accents on Mac disks:** a Mac stores ñ as n and a separate ~, which the font lacks, so Niños shows as Ninos in
+  the Apps menu. It opens fine. `system.c` could join the common ones.
+
 ## Apps that need nothing new
 
 - **Book reader:** Notes stops at 20 KB. `read_file` takes an offset, so any size works, with the place saved.

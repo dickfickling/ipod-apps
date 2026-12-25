@@ -1,7 +1,8 @@
 # iPodApps
 
 Adds an **Apps** menu to Apple's own software (version 2.3) for the third-generation iPod.
-It lists the apps in a folder on the iPod's disk, so adding one is copying a file. Comes
+It lists the apps in a folder on the iPod's disk, so adding one is copying a file.
+Folders inside it work too. Comes
 with **MAC-MAN**, **Snake**, **Simon** and **Notes**, a kit for writing more in C, and an iPod 3G system
 for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in.
 
@@ -52,6 +53,7 @@ See [sdk/README.md](sdk/README.md). In short:
 The iPod's disk gets this folder (`ipod/Apps` here):
 
     Apps/Snake.app ...         the apps
+    Apps/Games/Maze.app ...    folders of them show up as folders, up to 8 deep
     Apps/System/apps.sys       the menu, and the interface apps use
     Apps/Data/Snake/best       what an app saved
 

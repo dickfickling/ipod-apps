@@ -2,7 +2,7 @@
 """tools/mkdisk_hfs.py FIRMWARE OUT [FOLDER]: a Mac-formatted disk image, like mkdisk.py's Windows one.
 
 FOLDER (default ipod/) goes to the top of the iPod's disk. Test file code on both kinds: they
-behave differently. Linux only. Needs:
+behave differently. The hfsplus tool garbles accents in names. Linux only. Needs:
     apt install hfsprogs                       for mkfs.hfsplus
     https://github.com/mozilla/libdmg-hfsplus  built with cmake; point $HFSPLUS at hfs/hfsplus
 """

@@ -54,7 +54,10 @@ static void start(void) {
     check(ipod->read_file("nope", 0, s, 5) == -1, "read missing");
     int n = 0, seen = 0, kind;
     while ((kind = ipod->list_folder("Apps", n, s, sizeof s))) {
-        seen += kind == (same(s, "System") || same(s, "Data") ? 2 : 1);
+        int dot = 0;                  /* in Apps, only files have one in their name */
+        for (int i = 0; s[i]; i++)
+            dot |= s[i] == '.';
+        seen += kind == (dot ? 1 : 2);
         n++;
     }
     check(n >= 5 && seen == n, "list_folder");
