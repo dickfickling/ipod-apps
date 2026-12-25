@@ -188,7 +188,7 @@ EOF
 backup_matches() { # backup original
     local n
     n=$(($(wc -c <"$1/start-of-disk.img")))
-    [ "$n" -eq "$(firmware_end "$2")" ] && cmp -s -n "$n" "$1/start-of-disk.img" "$2"
+    [ "$n" -eq "$(firmware_end "$2")" ] && head -c "$n" "$2" | cmp -s "$1/start-of-disk.img" -
 }
 apps_copied() {
     (cd "$COPY/ipod" && find Apps -type f | while IFS= read -r f; do cmp -s "$f" "$VOL/$f" || exit 1; done)

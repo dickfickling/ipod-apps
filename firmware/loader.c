@@ -4,7 +4,10 @@
  * Choosing Notes in a menu now opens the screen that belongs to Brick, in a mode where
  * everything that happens to it is passed on to Apps\System\apps.sys, loaded from the
  * main partition. Opened from the Games menu, that screen is still Brick. This code sits
- * where the Notes screen's own code was. */
+ * where the Notes screen's own code was.
+ *
+ * apps.sys is loaded when the iPod starts, because it also changes the music player: a few hooks
+ * there ask it what to do. Holding Menu then leaves it out, in case it's what stops the iPod starting. */
 #include "../system/os.h"
 #define IN(s) __attribute__((section(s), noinline))
 #define SYS   ((System *)SYSTEM_BASE)
@@ -29,15 +32,20 @@ IN(".b") static int ready(void) {
     return SYS->magic == SYSTEM_MAGIC;
 }
 
-IN(".c") static void load(void) {
+static inline void unload(void) {
     SYS->magic = 0;
+    EXTRAS->magic = 0;
+}
+
+IN(".c") static void load(void) {
+    unload();
     int f = fs_open(main_volume(), "Apps\\System\\apps.sys", 1);
     if (f < 0)
         return;
     int n = fs_read(f, SYS, SYSTEM_ROOM);
     fs_close(f);
     if (n < (int)sizeof(System) || SYS->file_size != (u32)n)
-        SYS->magic = 0;
+        unload();
 }
 
 /* A menu item was chosen; id says what it does. */
@@ -54,6 +62,9 @@ IN(".c") int apps_command(u32 id, void *b, void *c, void *d) {
 /* The screen is created once, when the iPod starts, and kept. */
 IN(".c") void apps_create(View *v) {
     MODE = BRICK;
+    unload();
+    if (MENU_IS_UP)
+        load();
     OS(0x049838, void, View *)(v);
 }
 
@@ -88,7 +99,8 @@ IN(".b") int apps_event(View *v, Msg *m) {
         /* a paused game of Brick stays paused */
         PAUSED = V_RUN(v) == 1;
         V_RUN(v) = 0;
-        load();
+        if (!ready())
+            load();
         if (ready())
             SYS->open(v);
     } else {
@@ -126,3 +138,29 @@ IN(".a") void headphones_out(u32 message) {
     }
     tell_everyone(message);
 }
+
+/* ---- the music player ---- */
+IN(".b") int extra(int value, void *what, int which) {
+    return EXTRAS->magic == EXTRAS_MAGIC ? EXTRAS->call[which](value, what) : value;
+}
+
+/* Each replaces one instruction, and does what that did as well. */
+#define HOOK(in, name, code) __asm__(".section " in ",\"ax\",%progbits\n .global " #name "\n" #name ":\n" code)
+HOOK(".c", list_rolls, "push {r0-r3, r12, lr}\n mov r0, r4\n mov r1, r5\n mov r2, #0\n bl extra\n"
+                 "mov r4, r0\n pop {r0-r3, r12, lr}\n cmp r4, #0\n bx lr\n");
+HOOK(".c", song_loads, "push {r1-r3, r12, lr}\n ldr r0, [sp, #580]\n mov r1, r6\n mov r2, #1\n bl extra\n"
+                 "pop {r1-r3, r12, pc}\n");
+HOOK(".c", song_starts, "push {r1-r3, r12, lr}\n mov r1, r5\n mov r2, #2\n bl extra\n"
+                  "str r0, [r4, #0x164]\n pop {r1-r3, r12, pc}\n");
+HOOK(".b", song_left, "push {r1-r3, r12, lr}\n mov r1, r6\n mov r2, #3\n bl extra\n"
+                "str r0, [r6, #0x60]\n pop {r1-r3, r12, pc}\n");
+HOOK(".b", counts_saved, "push {r0-r3, r12, lr}\n mov r2, #4\n bl extra\n pop {r0-r3, r12, lr}\n"
+                   "push {r4-r11, lr}\n ldr pc, =0xf4d70\n .ltorg\n");
+
+/* The songs are loaded before apps.sys, so this one is all here. r4 is the song and [sp, #0x414] says
+ * which of its texts comes next: 4 the artist, 22 the album artist, which the OS doesn't know. An album
+ * artist is read as the artist, and an artist (kept at 0x28) isn't read if there already is one. */
+HOOK(".e", song_text, "ldr r0, [sp, #0x414]\n cmp r0, #22\n moveq r0, #4\n beq 1f\n"
+                      "cmp r0, #4\n ldreq r1, [r4, #0x28]\n cmpeq r1, #0\n bxeq lr\n"
+                      "cmp r0, #4\n moveq r0, #0\n"
+                      "1: str r0, [sp, #0x414]\n bx lr\n");

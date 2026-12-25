@@ -18,6 +18,7 @@ real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Still unproven:
 - pausing when headphones are unplugged works there; not reported yet is whether undocking,
   which Apple pauses for itself, could start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
+- jump by letter, long songs, album artists and loading `apps.sys` at startup: only in the emulator so far
 - `partition.sh` on a real Mac or card, and `flash.sh --restore` on a real iPod
 
 The owner has a 3G (four touch buttons above a touch wheel) and a 5G. Only the 3G is
@@ -51,6 +52,9 @@ events give the same result.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
   variable breaks them, and the compiler may itself rename one (`food` to `food.0`).
+- Test with music on the disk too: `--add FILE:/iPod_Control/iTunes/iTunesDB`. An empty iPod lays out its memory
+  differently, which hid off-centre titles. Playing starts but the clock doesn't move, and a second song hangs, in
+  Apple's own firmware as well.
 - For game rules, compile the app for this machine with a fake `ipod` table and press
   random buttons thousands of times: see `tests/macman_sim.c`. It found a bug that the
   bot, playing sensibly, never would have.
@@ -70,7 +74,7 @@ events give the same result.
 - **No Apple code or data in the repo, its history, or anything sent to anyone**: no ipsw,
   firmware, `osos.bin`, disk image, or long disassembly. `.gitignore` covers the usual
   names, and `work/` is for scratch.
-- **The `System` struct in `system/os.h` never changes.** Flashed firmware depends on it.
+- **The `System` struct in `system/os.h` never changes, and `Extras` only grows at its end.** Flashed firmware depends on them.
 - **The table in `sdk/ipod.h` only grows, at its end**, and `API_VERSION` in `sdk/appfile.h`
   goes up when it does (also `API` in `sdk/build.py`). Old apps must keep working.
 - **Prefer changing `apps.sys` to changing the firmware.** A new `apps.sys` is a file copy;
@@ -98,9 +102,11 @@ events give the same result.
    own screens pixel by pixel (rows are 18 px, the first starts 1 px down).
 7. **Setting up the app when its screen is created.** The screen is made once, at boot. The
    message `M_NEW` is what arrives each time it opens.
-8. **Running out of room in the loader.** Its three holes are nearly full. If the linker
-   complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`).
-9. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
+8. **Running out of room in the loader.** Its first three holes are full, and the fourth has about 90 bytes. If the
+   linker complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`, `.e`).
+9. **Branching to a plain address in the loader's assembly.** `b 0xf4d70` goes somewhere else without a warning. Use
+   `ldr pc, =0xf4d70`.
+10. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
    commands. Write such files with an editor tool.
 
 ## Working with the owner

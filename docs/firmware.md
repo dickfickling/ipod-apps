@@ -56,6 +56,10 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0xd6cac-0xd72c8 | the Notes screen's open and back code | the loader. Entries 0xd6f40 and 0xd7194 can still be reached, so they return at once |
 | 0x18fe70, 0x1918b4, 0x19172a | "Notes" | "Apps", in English |
 | 0x15c424, 0x15dcdc, 0x15db5e | "Notas" | "Apps", in Spanish |
+| 0x9106c | the wheel moves a list by r4 rows | asks `on_roll`, for jumping by letter |
+| 0xb9354, 0xb9550, 0xb903c, 0xf4d6c | loading, starting and leaving a song, and saving the play counts | ask `system/music.c`, for long songs |
+| 0xc4e64 | what kind of text comes next, loading the songs | album artist (22) becomes artist (4) |
+| 0x190dbc-0x190e50 | the text of Notes' Instructions, in English | code for the line above |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
 
 The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
@@ -107,6 +111,20 @@ One resource database at 0x181d20, with types such as `Str `, `Menu` and `TCmd`;
 `tools/fw.py` reads it. A menu item has a string id and a command id. Commands are little
 scripts, base about 0x191dcc. Ids: Notes 0x2136, Brick 0x1f9e, Parachute 0x1fbe, Solitaire 0x1fe6, Games
 0x1c36, Contacts 0x2032, Calendar 0x2076, Clock 0x2322. Text can be changed in place if it isn't longer.
+
+## The music library (seen)
+
+- Startup: the songs load at about 0.9 s and the screens are made at 1.2 s, which is when `apps.sys` is loaded. So what
+  happens while songs load can't be in `apps.sys`.
+- `[0x43580c] + 0x1c` is the library: +0x40 the playlist showing (0 for none), +0x86c the level (1 artists, 3 albums or an
+  album's songs, 4 songs), and the counts +0x884, +0x894, +0x89c. Artists and Albums have one more row, All.
+- 0x7998c(ui, 'Str ', list, row, &text) gives a row's text. Lists: songs 0x335f, albums 0x3362, artists 0x3364. A
+  playlist's songs are 0x335f too, but aren't in alphabetical order.
+- **Sorting:** accents and punctuation don't count, numbers come first. Artists also skips articles, in all of Apple's
+  languages at once (their strings are 0x334b to 0x335a); Songs and Albums don't.
+- **Audiobooks:** 0x40 in the player's flags (+0x2380) makes the OS keep a song's place, at +0x60 in the song and in the
+  Play Counts file. It sets that for .m4b files; we set it for long songs too.
+- With songs on the disk, screens are near the top of memory, not below 0x600000. **Test with a library as well.**
 
 ## Files (seen)
 

@@ -15,6 +15,12 @@ branch(0xf937c, 'apps_create', 0xeb)   # was: bl <new game>, while creating the 
 branch(0x9d8b0, 'apps_command', 0xeb)  # was: bl <do what a menu item says>
 branch(0x9d868, 'apps_command', 0xeb)  # the same
 branch(0xbe8b8, 'apps_key', 0xeb)      # was: bl key_class
+branch(0x9106c, 'list_rolls', 0xeb)    # was: cmp r4, #0; the wheel moves a list by r4 rows
+branch(0xb9354, 'song_loads', 0xeb)    # was: ldr r0, [sp, #0x230]; flags for the song in r6
+branch(0xb9550, 'song_starts', 0xeb)   # was: str r0, [r4, #0x164]; where it starts, in ms
+branch(0xb903c, 'song_left', 0xeb)     # was: str r0, [r6, #0x60]; where it was left
+branch(0xf4d6c, 'counts_saved', 0xea)  # was: push {r4-r11, lr}; writing the play counts
+branch(0xc4e64, 'song_text', 0xeb)     # was: ldr r0, [sp, #0x414]; loading a song's texts
 for at in 0xd6f40, 0xd7194: P.append([at, struct.pack('<I', 0xe1a0f00e).hex()])   # return
 # Apple's headphone detection was written for the 2G and turns itself off on other models.
 # It names its pin as port and bit: 0x20 is B0, where the 2G has the switch; the 3G's is C0.

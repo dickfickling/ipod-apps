@@ -1,5 +1,5 @@
 /* Apps\System\apps.sys: the Apps menu, and the interface apps are given.
- * Loaded by firmware/loader.c each time Apps is opened. */
+ * Loaded by firmware/loader.c when the iPod starts, and kept. */
 #include "os.h"
 #include "../sdk/appfile.h"
 #include "../sdk/ipod.h"
@@ -13,6 +13,8 @@ enum { ROW = 18, ROWS = 6, NOTCH = 6, MAX_APPS = 64, NAME = 40, PATH = 200, DEPT
 enum { LIST, RUNNING, MESSAGE };
 
 extern char bss_start[], bss_end[];
+/* on_open clears ordinary variables; these last until the iPod restarts */
+#define KEEP __attribute__((section(".data.keep")))
 static View *view;
 static Port *port;                       /* set while drawing */
 static int mode, count, chosen, top, wheel_left;
@@ -117,16 +119,27 @@ static void sys_redraw(void) { view_redraw(view); }
 static Label *label;
 #define LIVES_WIDTH (*(int *)(SYSTEM_BASE - 12))    /* survives the system being loaded again */
 
+static int is_label(const Label *l) {
+    return l->vt == LABEL_VT && l->model == V_TITLE(view) && (l->id & 0xffff) == LIVES_ID;
+}
+
+/* It's low in memory if there's no music, and otherwise near the top */
 static void find_label(void) {
-    for (u32 *p = (u32 *)0x37c000; p < (u32 *)0x600000; p++) {
-        Label *l = (Label *)p;
-        if (l->vt == LABEL_VT && l->model == V_TITLE(view) && (l->id & 0xffff) == LIVES_ID) {
-            label = l;
-            if (l->left.how == 0x400)
-                LIVES_WIDTH = l->right.by;
+    static Label *found KEEP = 0;
+    u32 *p = (u32 *)0x37c000, *q = (u32 *)(0x2000000 - sizeof(Label));
+    if (!found || !is_label(found)) {
+        while (p < (u32 *)0x600000 && !is_label((Label *)p))
+            p++;
+        if (p == (u32 *)0x600000)
+            for (p = q; p > (u32 *)0x600000 && !is_label((Label *)p); p--)
+                ;
+        if (p == (u32 *)0x600000)
             return;
-        }
+        found = (Label *)p;
     }
+    label = found;
+    if (label->left.how == 0x400)
+        LIVES_WIDTH = label->right.by;
 }
 
 static void return_label(void) {
@@ -668,3 +681,5 @@ extern char file_size[];
 __attribute__((section(".header"), used)) const System header = {
     SYSTEM_MAGIC, (u32)file_size, on_open, on_draw, on_event, on_title, on_key,
 };
+
+#include "music.c"
