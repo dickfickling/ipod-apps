@@ -346,11 +346,9 @@ static int sys_list_folder(const char *path, int index, char *name, int size) {
     if (found && n + length(entry) + 1 < (int)sizeof p) {
         p[n] = '\\';
         copy(p + n + !!n, entry, sizeof p - n - 1);
-        d = dir_open(main_volume(), p, 0);
-        if (d >= 0) {
-            dir_close(d);
+        u32 info[STAT_SIZE / 4 + 1];
+        if (!fs_stat(main_volume(), p, (u8 *)info) && STAT_FOLDER((u8 *)info))
             found = 2;
-        }
     }
     return found;
 }

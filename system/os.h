@@ -59,6 +59,9 @@ typedef u8 View;
 #define fs_flush      OS(0x0b1bc4, int, int fd)
 #define fs_close      OS(0x0b1358, int, int fd)
 #define fs_mkdir      OS(0x0b23b0, int, u32 vol, const char *path, int)
+#define fs_stat       OS(0x0b2048, int, u32 vol, const char *path, u8 *info) /* 0 if it exists */
+#define STAT_SIZE     0x11c
+#define STAT_FOLDER(info) ((info)[0x11b] & 2)
 #define dir_open      OS(0x0b2bf0, int, u32 vol, const char *path, int)
 #define dir_read      OS(0x0b1b04, int, int dir, char *name, int size)       /* UTF-8 */
 #define dir_close     OS(0x0b1c4c, int, int dir)
