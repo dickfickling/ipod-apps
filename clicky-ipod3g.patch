@@ -1,11 +1,11 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..5b21b9a
+index 0000000..47f17a8
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,237 @@
 +//! Scripted, windowless iPod 3g runner.
-+//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS]...
++//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out]...
 +use clicky_core::{
 +    block::backend,
 +    gui::IpodKey,
@@ -180,6 +180,7 @@ index 0000000..5b21b9a
 +                    snake = e[1].parse().unwrap();
 +                    decided = -1;
 +                }
++                "phones" => sys.set_headphones(e[1] == "in"),
 +                "wheel" => sys.turn_wheel(e[1].parse().unwrap()),
 +                "cov" => {
 +                    if e[1] == "start" {
@@ -281,10 +282,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..e078048
+index 0000000..4470346
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,947 @@
+@@ -0,0 +1,954 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -922,6 +923,13 @@ index 0000000..e078048
 +        } else {
 +            self.keys.fetch_and(!bit, SeqCst);
 +        }
++    }
++
++    /// the jack's switch is on port C, bit 0; high with a plug in
++    pub fn set_headphones(&mut self, plugged_in: bool) {
++        let g = &mut self.board.gpio[2];
++        g.input = g.input & !1 | plugged_in as u8;
++        g.update();
 +    }
 +
 +    pub fn turn_wheel(&mut self, steps: i32) {
