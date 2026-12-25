@@ -1,0 +1,146 @@
+# Apple's iPod 3G software 2.3, as far as we know it
+
+Everything here was worked out from the owner's `iPod_2.2.3.ipsw` by disassembly and by
+tracing it in the emulator. Addresses are for this version only. The ones the project calls
+are named in [system/os.h](../system/os.h) with their arguments; this explains them and adds the rest.
+
+**Seen** means watched running in the emulator. **Read** means only read in the disassembly,
+or inferred. Nothing has been checked on hardware.
+
+## The file and the disk
+
+- `iPod_2.2.3.ipsw` is a zip: family 2 (3G), version 2.3. Inside, `Firmware-2.2.3`, 4,563,968 bytes.
+- A directory at 0x4200, entries starting `!ATAsoso` (the OS) and `!ATAdpua` (Apple's flash-ROM
+  updater), each with offset +12, length +16, address, entry point, checksum +28, version +32.
+- The OS is at 0x4400, 0x346368 bytes, not encrypted or signed. The checksum is the plain
+  32-bit sum of its bytes. `firmware/patch.py` puts it right.
+- It runs at address 0. The same RAM also appears at 0x28000000 and 0x04000000. Code is
+  below 0x14d000, then data and resources.
+- Windows iPods: an MBR, firmware in a type 0 partition at sector 63, FAT32. Mac iPods: an Apple
+  partition map, firmware in an `Apple_MDFW` partition, HFS+. On some, the OS's offset may count from the
+  partition's second sector; `ondisk.py` tries both.
+- Writing the whole of Apple's file makes the iPod run its updater at the next start (from guides, not
+  tried). Changing the OS in place doesn't touch that, so `flash.sh` prefers it.
+
+## Machine
+
+PP5002: two ARM7TDMI cores, no divide or floating point. 32 MB of RAM. A 160x128 screen, 2 bits a pixel;
+160x107 of it is below the title bar. The OS is a kernel called RTXC 3.2 under a UI toolkit from Pixo.
+
+| Address | What |
+| --- | --- |
+| 0xcf001110 | microseconds since power-on |
+| 0x43580c | pointer to a struct whose +0x1c is the music player |
+| 0x346368-0x360000 | nothing seen writing here, in any run: ours |
+| 0x360000-0x36fc00 | used by code the OS copies in |
+| 0x37c000-0x600000 | heap; screens and labels are in here |
+
+Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34c000 (0x14000, of which the first 32 are the
+header). Just below 0x347000: 0x346ffc which mode Brick's screen is in, 0x346ff8 whether Brick was
+paused, 0x346ff4 the title label's old width.
+
+## How Apps gets on the screen
+
+Notes supplied the menu item and the space for code; Brick supplied a working screen. A flag
+says which of Brick and Apps the screen is at the moment. Every change is in `firmware/mkpatch.py`:
+
+| At | Was | Now |
+| --- | --- | --- |
+| 0x9d8b0, 0x9d868 | call 0xab774, "do this menu command" | notes which of Notes (0x2136) or Brick (0x1f9e) was picked, opens Brick's screen for both |
+| 0x61a70 | Brick: draw | to us in Apps mode |
+| 0x8af40 | Brick: handle a message | same |
+| 0x7d560 | Brick: text for the title bar | same |
+| 0xf937c | call 0x49838, reset Brick, while making the screen | also clears the flag |
+| 0xbe8b8 | call 0xab574, "what sort of key is this" | lets an app have Menu |
+| 0xd6cac-0xd72c8 | the Notes screen's open and back code | the loader. Entries 0xd6f40 and 0xd7194 can still be reached, so they return at once |
+| 0x18fe70, 0x1918b4, 0x19172a | "Notes" | "Apps", in English only |
+| 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
+
+The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
+back, and a paused game of Brick must stay paused. A screen of our own would avoid both, but means
+learning how the OS makes and registers screens, and nobody would see a difference.
+
+A side effect: the notes-only ("museum") mode no longer works.
+
+## Screens (seen)
+
+- A screen is an object that starts with a pointer to its table of functions. **Those tables hold offsets from
+  each entry's own address, not addresses**, so searching for a function's address doesn't find them. Event
+  is at +0x24, draw at +0x64. Brick's table is 0x27300, Parachute's 0x27ad0.
+- The current screen is `*(app_object() + 0x28)`.
+- Brick's screen: flags +0x20 (visible if `& 0x1800` is `0x800`), +0x68 0 new, 1 paused, 2 playing;
+  timer +0x694; title +0x6c4. It is made once, at boot, and kept.
+- Messages, in order: `M_NEW` each time it opens, `M_PLAY` at the first Select (instead of a key),
+  `M_LEAVE`. Others are `time`, `Weel`, `kDwn`.
+- **The title bar** asks for string 0x4781 (right side) and for the left 0x2882 for Brick, 0x4782 for
+  Parachute. Using Parachute's by mistake gives an empty title. To say it changed, call entry +0x48 of
+  the title object's table with (object, 'Str ', id).
+- **The left title label** (table 0x2eb24, id 0x2882 at +0x1c) has rules for where each edge goes, from
+  +0x28: what it's relative to, how, and by how much. Apple's own centred title is 34 px in from
+  both sides (34 to 126), with +0xad = 1 for centred and +0xb4 = 4 to end in "..." if too long. `system.c`
+  finds the label by scanning the heap when Apps opens.
+- **Menu:** `key_class` returns 0, 1, 4 for Menu down, up, held, and 2, 3, 5 for the same of other keys.
+  An app that wants Menu gets it by returning the second set. The release must also have its key code changed,
+  because a later stage recognises Menu by code.
+
+## Drawing (seen)
+
+- `port_init`, `port_attach`, `port_clip`, draw, `port_free`. Rectangles are top, left, bottom, right.
+- Mode 0 copies, 1 only adds black, 3 draws white on top.
+- `draw_text` aligns inside a box of the width given, so for centred or right-aligned text pass a wide
+  box around the point wanted. y is the baseline.
+- `0xa9bb4` is the width of a string. `0xa9b68` gives a *height* for a wrapping width.
+- Fonts come in pairs, {character map, font}, listed by `tools/fw.py fonts`. A font's ascent and descent are
+  at +0x50 and +0x52. Used here: Chicago (0x315c30, the menus), Espy Sans 10 (0x315d70), and two Pixo
+  fonts, tiny (0x314eb8) and big (0x314ef0). These are places in the table where the font's address is.
+
+## Menus and strings (seen)
+
+One resource database at 0x181d20, with types such as `Str `, `Menu` and `TCmd`; `resources()` in
+`tools/fw.py` reads it. A menu item has a string id and a command id. Commands are little
+scripts, base about 0x191dcc. Ids: Notes 0x2136, Brick 0x1f9e, Parachute 0x1fbe, Solitaire 0x1fe6, Games
+0x1c36, Contacts 0x2032, Calendar 0x2076, Clock 0x2322. Text can be changed in place if it isn't longer.
+
+## Files (seen)
+
+Paths look like `Apps\System\apps.sys`. Below 0 is an error.
+
+- `fs_open` and `dir_open` both succeed on files *and* folders on Mac disks. Ask `fs_stat`:
+  byte +0x11b, bit 1 is a folder, bit 2 hidden; size at +0x11c. Apple does the same at 0xc03c0.
+- Open mode 2 creates the file, or empties it. Seek mode -1 is from the start. Reading at the end is an error.
+- On FAT the OS updates only the first copy of the table. It does that unmodified too.
+
+## Sound (seen)
+
+`os_tone(divisor, microseconds)`: a square wave at 750000 / divisor Hz, on the second serial port's clock. Tones queue.
+
+## Music player and headphones
+
+- State: 0 stopped, 1 playing, 2 paused (0x764b4). Play/pause is 0xe9ad0, which goes to 0xb8488 to pause and
+  0xb8548 to resume; 0xa756c(1) updates the screen. *Read, and called with a faked state; never with music.*
+- Apple's own "if playing, pause" is at 0x8e4ac, for when an accessory is unplugged, and at 0xe47d0. Ours copies the first.
+- `HPhoneDetTask` (loop 0x58e9c, handler 0x8d470) watches a headphone pin, but gives up unless 0x1193c0
+  names one, which it does only for the 2G: 0x20, meaning port B, bit 0. We return 0x30, port C, bit 0,
+  the 3G's according to Rockbox. The task then sends 0x33000013 unplugged, 0x33000012 plugged in.
+- 0x13b91c is where the remote control's task asks if headphones are in. It is forced to "no", which is what a 3G
+  always got, so that nothing else changes.
+- Volume and play buttons on modern earphones: the 3G's socket has no microphone contact, so there's
+  nothing to read. Its remote uses a separate connector beside the socket.
+
+## What the emulator needed (seen)
+
+In `clicky-core/src/sys/ipod3g/mod.rs`. It starts the OS directly, without the boot ROM. Each took a while to find:
+the clock chip must report locked at reset; the FireWire chip at 0x30000000 must say its reset is done; the
+RAM window mask is 0x3a000000; the disk must interrupt after commands 0x90 and 0xc6; the hardware
+id is at sysinfo +0x128; the second serial port must interrupt when empty or sound hangs. No audio output.
+
+## Finding things
+
+    tools/fw.py find 'some text'         then  words ADDRESS  for what uses it
+    tools/fw.py dis 9d8a0-40
+    tools/fw.py callers ab774            direct calls only; see the note on tables above
+    TRACE=ab774 tools/emu.py --stock 9 @games          who calls it, with what
+    FIND=Solitaire tools/emu.py --stock 9 @games       what gets handed a string
+
+To find code that only one feature uses, record what runs with and without it (`T:cov:start`, `T:cov:FILE`)
+and compare with `tools/fw.py only`. That is how the space for the loader was found.

@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..34e8048
+index 0000000..478edbf
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,323 @@
+@@ -0,0 +1,331 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out]...
 +use clicky_core::{
@@ -92,12 +92,15 @@ index 0000000..34e8048
 +    } else {
 +        Box::new(backend::Mem::new(std::fs::read(&a[2]).unwrap().into_boxed_slice()))
 +    };
-+    let syms = std::env::var("SYMS").unwrap_or_default();
-+    let syms: std::collections::HashMap<&str, u32> = syms
-+        .split(',')
-+        .filter_map(|s| s.split_once('='))
-+        .map(|(n, a)| (n, u32::from_str_radix(a, 16).unwrap()))
-+        .collect();
++    let read_syms = |var: &str| -> std::collections::HashMap<String, u32> {
++        std::env::var(var)
++            .unwrap_or_default()
++            .split(',')
++            .filter_map(|s| s.split_once('='))
++            .map(|(n, a)| (n.to_string(), u32::from_str_radix(a, 16).unwrap()))
++            .collect()
++    };
++    let mut syms = read_syms("SYMS");
 +    let fw = std::io::Cursor::new(std::fs::read(&a[1]).unwrap());
 +    let mut sys = Ipod3g::new(hdd, BootKind::HLEBoot { fw_file: fw }).unwrap();
 +    sys.board.watch = (0x346368, 0x36fc00);
@@ -258,6 +261,11 @@ index 0000000..34e8048
 +                "up" => sys.set_key(k(&e[1]), false),
 +                "bot" => bot = e[1].parse().unwrap(),
 +                "macman" => macman = true,
++                // another app is about to open: SYMS_name has its variables. Stops the bots.
++                "syms" => {
++                    syms = read_syms(&format!("SYMS_{}", e[1]));
++                    (macman, bot, snake) = (false, 0, 0);
++                }
 +                "snake" => {
 +                    snake = e[1].parse().unwrap();
 +                    decided = -1;
