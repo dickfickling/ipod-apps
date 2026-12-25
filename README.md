@@ -1,4 +1,4 @@
-# Apps for the iPod 3G
+# iPodApps
 
 Adds an **Apps** menu to Apple's own software (version 2.3) for the third-generation iPod.
 It lists the apps in a folder on the iPod's disk, so adding one is copying a file. Comes
