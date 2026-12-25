@@ -26,6 +26,9 @@ First: try it on a real iPod. Everything else rests on that. Nothing below is pr
 
 - **Podcasts:** a menu for a genre or folder, and remembering the place in long tracks. Means learning how the
   player and its database work. The biggest job here, and the most useful.
-- **Cards over 137 GB:** the disk driver uses 28-bit addresses. Needs hardware to test.
+- **Cards over 137 GB:** looks feasible; see "The disk driver" in firmware.md. Send the 48-bit commands (0x24, 0x29,
+  0x25, 0x34, 0x39) with the high bits written first, and read the size from the right place. It needs a few hundred
+  bytes, which the loader's space doesn't have. clicky needs the same commands, to test on a sparse image with files
+  past the limit. Disk mode stays limited, so the card would be filled in a reader. The adapter must also support 48-bit.
 - **More room for apps:** 80 KB now. The heap could give more, if its allocator is found.
 - **The 5G:** colour, a click wheel, more memory. A new port of everything but the apps.
