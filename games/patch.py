@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Replace Parachute with Simon in iPod 3G software 2.3.
+"""Replace Parachute with Simon and Brick with Snake in iPod 3G software 2.3.
 
-    python3 patch.py iPod_2.2.3.ipsw          -> Firmware-2.2.3-simon.bin
+    python3 patch.py iPod_2.2.3.ipsw          -> Firmware-2.2.3-games.bin
 
 Works only on that exact release and never modifies the input file.
 """
@@ -18,7 +18,7 @@ def patch(fw):
     osimg = fw[off:off + size]
     if hashlib.sha256(osimg).hexdigest() != OS_SHA256:
         sys.exit('This is not an unmodified copy of software 2.3; refusing to patch it.')
-    for addr, data in json.load(open(os.path.join(HERE, 'simon_patch.json'))):
+    for addr, data in json.load(open(os.path.join(HERE, 'games_patch.json'))):
         data = bytes.fromhex(data)
         osimg[addr:addr + len(data)] = data
     assert len(osimg) == size
@@ -33,6 +33,6 @@ if __name__ == '__main__':
     if raw[:2] == b'PK':
         z = zipfile.ZipFile(io.BytesIO(raw))
         raw = z.read(next(n for n in z.namelist() if n.startswith('Firmware')))
-    out = 'Firmware-2.2.3-simon.bin'
+    out = 'Firmware-2.2.3-games.bin'
     open(out, 'wb').write(patch(raw))
     print('Wrote', out)

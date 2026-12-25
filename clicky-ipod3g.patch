@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..070eb22
+index 0000000..582daf4
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,222 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS]...
 +use clicky_core::{
@@ -56,6 +56,8 @@ index 0000000..070eb22
 +    let (mut bot, mut held, mut idle) = (0usize, None::<(IpodKey, u32)>, 0u32);
 +    let pads = [IpodKey::Left, IpodKey::Up, IpodKey::Down, IpodKey::Right];
 +    let t0 = std::time::Instant::now();
++    // bot: steers Snake to the food until it reaches this length, then drives straight
++    let (mut snake, mut decided) = (0i32, -1i32);
 +    while sys.usec() < end {
 +        if let Err(e) = sys.run_cycles(4000) {
 +            println!("FATAL {e:?}");
@@ -74,7 +76,59 @@ index 0000000..070eb22
 +            if sys.usec() > t {
 +                sys.set_key(k, false);
 +                held = None;
-+                idle = sys.usec() + 60_000;
++                idle = sys.usec() + if snake > 0 { 0 } else { 60_000 };
++            }
++        } else if snake > 0 && view != 0 {
++            let g = sys.peek(view + 0x80, 28 + 442 * 2);
++            let half = |o: usize| i16::from_le_bytes([g[o], g[o + 1]]) as i32;
++            let (head, len) = (half(6), half(8));
++            if g[0] == 2 {
++                println!(
++                    "[{:.1}s] snake died at length {len}",
++                    sys.usec() as f64 / 1e6
++                );
++                snake = 0;
++            } else if g[0] == 1 && g[2] == 0 && head != decided && len < snake {
++                decided = head;
++                let cell = |i: i32| {
++                    let k = 28 + 2 * (head - i).rem_euclid(442) as usize;
++                    (g[k] as i32, g[k + 1] as i32)
++                };
++                let mut wall = vec![false; 442];
++                (0..len - 1).for_each(|i| wall[(cell(i).1 * 26 + cell(i).0) as usize] = true);
++                let open = |x: i32, y: i32, w: &[bool]| {
++                    (0..26).contains(&x) && (0..17).contains(&y) && !w[(y * 26 + x) as usize]
++                };
++                const D: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
++                let best = [0i32, 1, -1]
++                    .into_iter()
++                    .filter_map(|t| {
++                        let d = D[((g[1] as i32 + t) & 3) as usize];
++                        let (x, y) = (cell(0).0 + d.0, cell(0).1 + d.1);
++                        if !open(x, y, &wall) {
++                            return None;
++                        }
++                        // room left after the move, then distance to the food
++                        let (mut w, mut todo, mut room) = (wall.clone(), vec![(x, y)], 0);
++                        w[(y * 26 + x) as usize] = true;
++                        while let Some((x, y)) = todo.pop() {
++                            room += 1;
++                            for d in D {
++                                if open(x + d.0, y + d.1, &w) {
++                                    w[((y + d.1) * 26 + x + d.0) as usize] = true;
++                                    todo.push((x + d.0, y + d.1));
++                                }
++                            }
++                        }
++                        let far = (x - g[4] as i32).abs() + (y - g[5] as i32).abs();
++                        Some(((room < len) as i32 * (1000 - room), far, t))
++                    })
++                    .min();
++                if let Some((_, _, t)) = best.filter(|b| b.2 != 0) {
++                    let k = if t > 0 { IpodKey::Right } else { IpodKey::Left };
++                    sys.set_key(k, true);
++                    held = Some((k, sys.usec() + 35_000));
++                }
 +            }
 +        } else if bot > 0 && view != 0 && sys.usec() > idle {
 +            let g = sys.peek(view + 0x7a8, 117);
@@ -107,6 +161,11 @@ index 0000000..070eb22
 +                "down" => sys.set_key(k(&e[1]), true),
 +                "up" => sys.set_key(k(&e[1]), false),
 +                "bot" => bot = e[1].parse().unwrap(),
++                "snake" => {
++                    snake = e[1].parse().unwrap();
++                    decided = -1;
++                    sys.probe = Some((0x8af40, 0));
++                }
 +                "wheel" => sys.turn_wheel(e[1].parse().unwrap()),
 +                "cov" => {
 +                    if e[1] == "start" {

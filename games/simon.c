@@ -3,34 +3,10 @@
  * Pads are the four buttons under the screen: |<<  MENU  >||  >>|
  * Menu only counts as a pad while it is the player's turn, otherwise it exits.
  */
-typedef unsigned char u8;
-typedef unsigned int u32;
-typedef struct { int top, left, bottom, right; } Rect;
-typedef struct { u8 _0[16]; u8 mode, rgb[3]; u8 _14[0x30]; } Port;
-typedef struct { void *vt; u32 what, a, b, code; } Msg;
-typedef u8 View;
+#include "os.h"
 
-/* ---- Apple's code ---- */
-#define OS(addr, ret, ...) ((ret(*)(__VA_ARGS__))(addr))
-#define port_init     OS(0x100304, void, Port *)
-#define port_attach   OS(0x071e04, void, View *, Port *)
-#define view_bounds   OS(0x0a4bc4, void, View *, Rect *)
-#define port_clip     OS(0x06ac70, void, Port *, Rect *)
-#define port_free     OS(0x10a4e4, void, Port *, int)
-#define fill_rect     OS(0x0b40c0, void, Port *, Rect *)
-#define view_redraw   OS(0x09d680, void, View *)
-#define view_event    OS(0x08ccb8, int, View *, Msg *)
-#define timer_period  OS(0x0dca54, void, void *, u32)
-#define timer_start   OS(0x0e3a3c, void, void *)
-#define tone          OS(0x0b692c, int, u32 divisor, u32 usec)
-#define key_class     OS(0x0ab574, int, void *, Msg *)
-#define app           OS(0x0adb8c, u8 *, void)
-#define GAME_VT       0x27ad0
-#define USEC          (*(volatile u32 *)0xcf001110)
-
+#define GAME_VT 0x27ad0
 /* ---- fields of the original game object ---- */
-#define V_FLAGS(v) (*(u32 *)((v) + 0x20))
-#define V_RUN(v)   (*((v) + 0x68))
 #define V_TIMER(v) ((void *)((v) + 0xbf0))
 #define V_SCORE(v) (*(u32 **)((v) + 0xc20))
 
@@ -45,44 +21,43 @@ typedef struct {
 } Game;
 #define G(v) ((Game *)((v) + 0x7a8))   /* was the parachutist array */
 
-#define IN(s) __attribute__((section(s), noinline))
 #define TIMEOUT 5000000u
 
 /* 24 MHz / 16 / 2 / divisor: the original toy's notes, two octaves up */
 static const unsigned short NOTE[4] = { 744, 602, 895, 451 };
 
-IN(".draw") static void set_score(View *v, u32 n) {
-    u32 *s = V_SCORE(v), vt = s[0];
+IN(".simon.draw") void show_score(u32 *s, u32 n) {
+    u32 vt = s[0];
     ((void (*)(u32 *, u32))(vt + *(u32 *)(vt + 0xa0)))(s, n);
 }
 
-IN(".draw") static void light(Game *g, u32 pad, u32 usec) {
+IN(".simon.draw") static void light(Game *g, u32 pad, u32 usec) {
     g->lit = pad;
     g->off = USEC + usec;
     tone(NOTE[pad], usec);
 }
 
-IN(".draw") static void phase(Game *g, u32 state) {
+IN(".simon.draw") static void phase(Game *g, u32 state) {
     g->state = state;
     g->pos = 0;
     g->at = USEC;
 }
 
-IN(".draw") static void grow(View *v) {
+IN(".simon.draw") static void grow(View *v) {
     Game *g = G(v);
     g->rng = (g->rng ^ USEC) * 1664525 + 1013904223;
     g->seq[g->len++] = g->rng >> 30;
     phase(g, SHOW);
 }
 
-IN(".draw") static void lose(Game *g) {
+IN(".simon.draw") static void lose(Game *g) {
     phase(g, OVER);
     g->lit = 5;
     g->off = USEC + 1200000;
     tone(1700, 1200000);
 }
 
-IN(".reset") void simon_reset(View *v) {
+IN(".simon.reset") void simon_reset(View *v) {
     Game *g = G(v);
     *(u32 *)(v + 0x6c) = 0;
     v[0x74] = 0;
@@ -92,7 +67,7 @@ IN(".reset") void simon_reset(View *v) {
     phase(g, TITLE);
 }
 
-IN(".reset") static void tick(View *v) {
+IN(".simon.reset") static void tick(View *v) {
     Game *g = G(v);
     u32 now = USEC;
     if (g->lit != 4 && (int)(now - g->off) >= 0) {
@@ -121,21 +96,21 @@ IN(".reset") static void tick(View *v) {
 }
 
 /* Returns 0 if the key isn't ours, so the OS handles it (Menu = exit) */
-IN(".draw") static int press(View *v, u32 k) {
+IN(".simon.draw") static int press(View *v, u32 k) {
     Game *g = G(v);
     if (V_RUN(v) != 2)
         return 0;
-    if (k == 0x6f) {
+    if (k == K_SELECT) {
         if (g->state == OVER && g->lit == 4) {
             g->len = 0;
-            set_score(v, 0);
+            show_score(V_SCORE(v), 0);
             grow(v);
         }
         return 1;
     }
     if (g->state != TURN)
         return 0;
-    u32 pad = k == 0x59 ? 0 : k == 0x6e ? 1 : k == 0x10 ? 2 : k == 0x5a ? 3 : 4;
+    u32 pad = k == K_PREV ? 0 : k == K_MENU ? 1 : k == K_PLAY ? 2 : k == K_NEXT ? 3 : 4;
     if (pad == 4)
         return 0;
     if (pad != g->seq[g->pos]) {
@@ -144,17 +119,17 @@ IN(".draw") static int press(View *v, u32 k) {
     }
     light(g, pad, 250000);
     if (++g->pos == g->len) {
-        set_score(v, g->len);
+        show_score(V_SCORE(v), g->len);
         g->state = NEXT;
     }
     return 1;
 }
 
-IN(".ev") int simon_event(View *v, Msg *m) {
+IN(".simon.ev") int simon_event(View *v, Msg *m) {
     Game *g = G(v);
     switch (m->what) {
-    case 0x74696d65: /* 'time' */
-        if ((V_FLAGS(v) & 0x1800) == 0x800) {
+    case M_TICK:
+        if (V_VISIBLE(v)) {
             u32 before = *(u32 *)g; /* state, len, pos, lit */
             if (V_RUN(v) == 2)
                 tick(v);
@@ -164,21 +139,21 @@ IN(".ev") int simon_event(View *v, Msg *m) {
                 view_redraw(v);
         }
         return 1;
-    case 0x47800001: /* new game */
+    case M_NEW:
         simon_reset(v);
-        set_score(v, 0);
+        show_score(V_SCORE(v), 0);
         break;
-    case 0x47800002: /* first press of Select, or resuming */
+    case M_PLAY:
         V_RUN(v) = 2;
         if (g->state == TITLE)
             grow(v);
         else
             g->at = USEC;
         break;
-    case 0x47800003: /* leaving */
+    case M_LEAVE:
         V_RUN(v) = 1;
         break;
-    case 0x6b44776e: /* 'kDwn' */
+    case M_KEY:
         if (press(v, m->code >> 16)) {
             view_redraw(v);
             return 1;
@@ -190,7 +165,7 @@ IN(".ev") int simon_event(View *v, Msg *m) {
 /* The OS sorts key events into 0/1/4 = Menu down/up/repeat, 2/3/5 = any other
  * key, and leaves the current screen when it sees 1. This wraps that function so
  * that Menu is just another key while it is being used as a pad. */
-IN(".reset") int simon_classify(void *self, Msg *m) {
+IN(".simon.reset") int simon_classify(void *self, Msg *m) {
     int c = key_class(self, m);
     View *v = *(View **)(app() + 0x28);
     if (c != 2 && c != 3 && c <= 5 && v && *(u32 *)v == GAME_VT) {
@@ -200,7 +175,7 @@ IN(".reset") int simon_classify(void *self, Msg *m) {
         if (g->menu) {
             /* a later stage looks for Menu's release by key code, so rename it */
             if (c)
-                m->code = 0x590000 | (m->code & 0xffff);
+                m->code = K_PREV << 16 | (m->code & 0xffff);
             c = c == 0 ? 2 : c == 1 ? 3 : 5;
         }
     }
@@ -208,11 +183,11 @@ IN(".reset") int simon_classify(void *self, Msg *m) {
 }
 
 /* ---- drawing ---- */
-IN(".draw") static void ink(Port *p, u32 grey) {
+IN(".simon.draw") void ink(Port *p, u32 grey) {
     p->rgb[0] = p->rgb[1] = p->rgb[2] = grey;
 }
 
-IN(".draw") static void box(Port *p, int x, int y, int w, int h) {
+IN(".simon.draw") void box(Port *p, int x, int y, int w, int h) {
     Rect r = { y, x, y + h, x + w };
     fill_rect(p, &r);
 }
@@ -239,7 +214,7 @@ static const u8 FONT[][5] = {
     { 0x07, 0x08, 0x70, 0x08, 0x07 }, /* Y */
 };
 
-IN(".draw2") static void text(Port *p, const char *s, int x, int y, int z) {
+IN(".simon.draw2") void text(Port *p, const char *s, int x, int y, int z) {
     for (; *s; s++, x += 6 * z) {
         const u8 *f = 0;
         for (int i = 0; LETTERS[i]; i++)
@@ -260,7 +235,7 @@ IN(".draw2") static void text(Port *p, const char *s, int x, int y, int z) {
 }
 
 /* hatching inside a 32x32 square: / lines, \\ lines, a grid, diagonal cross */
-IN(".draw2") static void hatch(Port *p, int x0, int y0, int kind) {
+IN(".simon.draw2") static void hatch(Port *p, int x0, int y0, int kind) {
     for (int y = 0; y < 32; y++) {
         int run = 0;
         for (int x = 0; x <= 32; x++) {
@@ -278,7 +253,7 @@ IN(".draw2") static void hatch(Port *p, int x0, int y0, int kind) {
 }
 
 /* points down at the button under the screen; filled when lit */
-IN(".draw2") static void chevron(Port *p, int x, int y, int on) {
+IN(".simon.draw2") static void chevron(Port *p, int x, int y, int on) {
     for (int i = 0; i < 9; i++) {
         int w = 17 - 2 * i;
         if (on || w <= 6) {
@@ -293,15 +268,19 @@ IN(".draw2") static void chevron(Port *p, int x, int y, int on) {
 static const char MSG[5][14] = { "PRESS SELECT", "WATCH", "YOUR TURN", "YOUR TURN", "GAME OVER" };
 static const u8 MSG_X[5] = { 9, 51, 27, 27, 27 };
 
-IN(".draw2") void simon_draw(View *v) {
+IN(".simon.port") void open_port(View *v, Port *p) {
+    Rect r;
+    port_init(p);
+    port_attach(v, p);
+    view_bounds(v, &r);
+    port_clip(p, &r);
+    p->mode = 0;   /* copy; 1 can only add black */
+}
+
+IN(".simon.draw2") void simon_draw(View *v) {
     Game *g = G(v);
     Port port;
-    Rect r;
-    port_init(&port);
-    port_attach(v, &port);
-    view_bounds(v, &r);
-    port_clip(&port, &r);
-    port.mode = 0;
+    open_port(v, &port);
     text(&port, MSG[g->state], MSG_X[g->state], 8, 2);
     for (int i = 0; i < 4; i++) {
         int x = 2 + 40 * i, on = g->lit == i || g->lit == 5;
