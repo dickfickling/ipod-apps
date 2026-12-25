@@ -1,6 +1,6 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..582daf4
+index 0000000..5526265
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
 @@ -0,0 +1,222 @@
@@ -79,7 +79,7 @@ index 0000000..582daf4
 +                idle = sys.usec() + if snake > 0 { 0 } else { 60_000 };
 +            }
 +        } else if snake > 0 && view != 0 {
-+            let g = sys.peek(view + 0x80, 28 + 442 * 2);
++            let g = sys.peek(view + 0x80, 20 + 442 * 2);
 +            let half = |o: usize| i16::from_le_bytes([g[o], g[o + 1]]) as i32;
 +            let (head, len) = (half(6), half(8));
 +            if g[0] == 2 {
@@ -91,7 +91,7 @@ index 0000000..582daf4
 +            } else if g[0] == 1 && g[2] == 0 && head != decided && len < snake {
 +                decided = head;
 +                let cell = |i: i32| {
-+                    let k = 28 + 2 * (head - i).rem_euclid(442) as usize;
++                    let k = 20 + 2 * (head - i).rem_euclid(442) as usize;
 +                    (g[k] as i32, g[k + 1] as i32)
 +                };
 +                let mut wall = vec![false; 442];

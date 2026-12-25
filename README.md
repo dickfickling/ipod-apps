@@ -24,8 +24,7 @@ Needs git, Python 3, Rust, and your own copy of `iPod_2.2.3.ipsw`.
 
 The games are under Extras > Games.
 
-- **Snake:** turn the wheel an eighth of a turn, or press next / previous, to turn
-  right / left.
+- **Snake:** press next to turn right, previous to turn left.
 - **Simon:** the four buttons are the four squares. Menu exits except during your turn.
 
 ## What's here

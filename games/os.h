@@ -21,7 +21,6 @@ typedef u8 View;
 #define timer_period  OS(0x0dca54, void, void *, u32)
 #define timer_start   OS(0x0e3a3c, void, void *)
 #define tone          OS(0x0b692c, int, u32 divisor, u32 usec)
-#define wheel_delta   OS(0x09b3d8, int, Msg *)
 #define key_class     OS(0x0ab574, int, void *, Msg *)
 #define app           OS(0x0adb8c, u8 *, void)
 #define USEC          (*(volatile u32 *)0xcf001110)

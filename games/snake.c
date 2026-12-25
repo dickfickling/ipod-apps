@@ -1,7 +1,7 @@
 /* Snake for the iPod 3G's own OS (software 2.3). Replaces Brick in place.
  *
- * Steering is relative: turn the wheel an eighth of a turn, or press next /
- * previous, to turn right / left. Eating speeds the snake up. The number on
+ * Steering is relative: next turns right, previous turns left. The wheel does
+ * nothing. Eating speeds the snake up. The number on
  * the left of the title bar is the best score since the game was opened.
  */
 #include "os.h"
@@ -12,7 +12,7 @@
 #define left_number OS(0x0d871c, void, u32 *, u32)   /* was lives */
 #define G(v) ((Game *)((v) + 0x80))   /* was the wall of bricks */
 
-enum { W = 26, H = 17, CELLS = W * H, CELL = 6, NOTCH = 12 };
+enum { W = 26, H = 17, CELLS = W * H, CELL = 6 };
 enum { TITLE, PLAY, OVER };
 
 typedef struct { u8 x, y; } Pos;
@@ -21,8 +21,7 @@ typedef struct {
     signed char turn[2];       /* queued turns: -1 left, 1 right, 0 none */
     Pos food;
     short head, len;           /* body[head] is the head; older cells follow it backwards */
-    int wheel;
-    u32 at, wheel_at, rng;
+    u32 at, rng;
     Pos body[CELLS];           /* ring buffer */
 } Game;
 _Static_assert(sizeof(Game) <= 0x5f0, "overlaps the timer and score fields");
@@ -55,7 +54,6 @@ IN(".snake.b") void snake_reset(View *v) {
     g->state = TITLE;
     g->dir = 1;
     g->turn[0] = g->turn[1] = 0;
-    g->wheel = 0;
     g->len = 5;
     g->head = 4;
     for (int i = 0; i < 5; i++)
@@ -87,18 +85,6 @@ IN(".snake.b") static void steer(Game *g, int t) {
         g->turn[0] = t;
     else
         g->turn[1] = t;
-}
-
-IN(".snake.d") static void wheel(Game *g, int delta) {
-    u32 now = USEC;
-    if (now - g->wheel_at > 400000)
-        g->wheel = 0;
-    g->wheel_at = now;
-    g->wheel += delta;
-    if (g->wheel >= NOTCH || g->wheel <= -NOTCH) {
-        steer(g, g->wheel > 0 ? 1 : -1);
-        g->wheel = 0;
-    }
 }
 
 /* returns 1 if the screen changed */
@@ -150,7 +136,6 @@ IN(".snake.ev") int snake_event(View *v, Msg *m) {
         }
         return 1;
     case M_WHEEL:
-        wheel(G(v), wheel_delta(m));
         return 1;
     case M_NEW:
         snake_reset(v);
