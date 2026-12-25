@@ -2,7 +2,7 @@
 
 Adds an **Apps** menu to Apple's own software (version 2.3) for the third-generation iPod.
 It lists the apps in a folder on the iPod's disk, so adding one is copying a file. Comes
-with **Snake**, **Simon** and **Notes**, a kit for writing more in C, and an iPod 3G system
+with **MAC-MAN**, **Snake**, **Simon** and **Notes**, a kit for writing more in C, and an iPod 3G system
 for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in.
 
 **Emulator only so far: this has not been tried on a real iPod.**
@@ -26,6 +26,9 @@ Apps is under Extras, where Notes was, and can be put on the main menu in Settin
 All of Apple's games are still there. Music also
 pauses when headphones are unplugged. `setup.sh` makes a new disk, without old saves.
 
+- **MAC-MAN:** a laptop eats the dots while iPods hunt it. Next and previous turn right and
+  left at the next opening, Select turns round, and batteries knock the iPods out for a
+  while. A new maze every level.
 - **Snake:** next turns right, previous turns left.
 - **Simon:** the four buttons are the four squares. Menu exits except during your turn.
 - **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as

@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..280193c
+index 0000000..34e8048
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,323 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out]...
 +use clicky_core::{
@@ -23,6 +23,66 @@ index 0000000..280193c
 +            .unwrap();
 +    }
 +}
++/// Which key to press now, if any. `word` reads the i-th 32-bit word of a variable.
++fn macman_move(word: &mut dyn FnMut(&str, u32) -> i32) -> Option<IpodKey> {
++    const N: usize = 13 * 8;
++    const D: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
++    let mut bytes = |n: &str| -> Vec<u8> {
++        (0..N as u32 / 4).flat_map(|i| word(n, i).to_le_bytes()).collect()
++    };
++    let (right, below, food) = (bytes("right"), bytes("below"), bytes("food"));
++    let open = |c: usize, d: usize| match d {
++        0 => c >= 13 && below[c - 13] == 0,
++        1 => c % 13 < 12 && right[c] == 0,
++        2 => c + 13 < N && below[c] == 0,
++        _ => c % 13 > 0 && right[c - 1] == 0,
++    };
++    let step = |c: usize, d: usize| (c as i32 + D[d].0 + 13 * D[d].1) as usize;
++    let walk = |from: usize| {
++        let (mut far, mut q) = ([999i32; N], vec![from]);
++        far[from] = 0;
++        let mut i = 0;
++        while i < q.len() {
++            for d in 0..4 {
++                if open(q[i], d) && far[step(q[i], d)] == 999 {
++                    far[step(q[i], d)] = far[q[i]] + 1;
++                    q.push(step(q[i], d));
++                }
++            }
++            i += 1;
++        }
++        far
++    };
++    let mut danger = [99i32; N];
++    if word("dark_until", 0).wrapping_sub(word("now", 0)) < 300 {
++        for i in 0..word("pods_out", 0) as u32 {
++            let far = walk((word("pods", 5 * i) + 13 * word("pods", 5 * i + 1)) as usize);
++            (0..N).for_each(|c| danger[c] = danger[c].min(far[c]));
++        }
++    }
++    let (mut at, dir) = ((word("mac", 0) + 13 * word("mac", 1)) as usize, word("mac", 2) as usize);
++    if word("mac", 3) != 0 {
++        at = step(at, dir);
++    }
++    let best = (0..4).filter(|&d| open(at, d)).max_by_key(|&d| {
++        let far = walk(step(at, d));
++        // they are slower, so it can be bold
++        let safe = |c: &usize| far[*c] * 3 / 5 + 1 < danger[*c];
++        let near = (0..N).filter(safe).filter(|&c| food[c] != 0).map(|c| far[c]).min();
++        let any = (0..N).filter(|&c| food[c] != 0).map(|c| far[c]).min().unwrap_or(0);
++        let room = (0..N).filter(safe).count().min(12) as i32;
++        let close = danger[step(at, d)];
++        20 * room - 10 * near.unwrap_or(30) - 3 * any - if close <= 2 { 1000 - 200 * close } else { 0 }
++            - if d ^ 2 == dir { 6 } else { 0 }
++    })?;
++    match (best + 4 - dir) % 4 {
++        1 => Some(IpodKey::Right),
++        2 => Some(IpodKey::Action),
++        3 => Some(IpodKey::Left),
++        _ => None,
++    }
++}
++
 +fn main() {
 +    let a: Vec<String> = std::env::args().collect();
 +    // KEEP: let the iPod change the disk image. SYMS: name=hex,... (from sdk/build.py --symbols)
@@ -67,6 +127,8 @@ index 0000000..280193c
 +    let t0 = std::time::Instant::now();
 +    // bot: steers Snake to the food until it reaches this length, then drives straight
 +    let (mut snake, mut decided) = (0i32, -1i32);
++    // bot: plays MacMan, going for the nearest dot it can reach before an iPod does
++    let (mut macman, mut ready_at) = (false, 0u32);
 +    while sys.usec() < end {
 +        if let Err(e) = sys.run_cycles(4000) {
 +            println!("FATAL {e:?}");
@@ -145,6 +207,25 @@ index 0000000..280193c
 +                    held = Some((k, sys.usec() + 35_000));
 +                }
 +            }
++        } else if macman && sys.usec() > idle {
++            idle = sys.usec() + 60_000;
++            let state = word(&mut sys, "state", 0);
++            if state == 0 {
++                // read the banner first, as a person would
++                if ready_at == 0 {
++                    ready_at = sys.usec() + 1_100_000;
++                } else if sys.usec() > ready_at {
++                    ready_at = 0;
++                    sys.set_key(IpodKey::Action, true);
++                    held = Some((IpodKey::Action, sys.usec() + 90_000));
++                }
++            } else if state == 1 {
++                let k = macman_move(&mut |n, i| word(&mut sys, n, i));
++                if let Some(k) = k {
++                    sys.set_key(k, true);
++                    held = Some((k, sys.usec() + 40_000));
++                }
++            }
 +        } else if bot > 0 && sys.usec() > idle {
 +            if word(&mut sys, "state", 0) == 2 && word(&mut sys, "lit", 0) == 4 {
 +                let seq = sys.peek(syms["seq"], 100);
@@ -176,6 +257,7 @@ index 0000000..280193c
 +                "down" => sys.set_key(k(&e[1]), true),
 +                "up" => sys.set_key(k(&e[1]), false),
 +                "bot" => bot = e[1].parse().unwrap(),
++                "macman" => macman = true,
 +                "snake" => {
 +                    snake = e[1].parse().unwrap();
 +                    decided = -1;
@@ -286,10 +368,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..6d5f17d
+index 0000000..c1b281e
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,959 @@
+@@ -0,0 +1,965 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -920,6 +1002,9 @@ index 0000000..6d5f17d
 +    }
 +
 +    pub fn set_key(&mut self, key: IpodKey, down: bool) {
++        if std::env::var("TONES").is_ok() {
++            println!("KEY {} {} {key:?}", self.usec(), if down { "down" } else { "up" });
++        }
 +        use std::sync::atomic::Ordering::SeqCst;
 +        let bit = Self::key_bit(key);
 +        if down {
@@ -937,6 +1022,9 @@ index 0000000..6d5f17d
 +    }
 +
 +    pub fn turn_wheel(&mut self, steps: i32) {
++        if std::env::var("TONES").is_ok() {
++            println!("WHEEL {} {steps}", self.usec());
++        }
 +        self.wheel
 +            .fetch_add(steps, std::sync::atomic::Ordering::SeqCst);
 +    }
