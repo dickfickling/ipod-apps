@@ -14,6 +14,10 @@ All in December 2026. Newest last; the commits follow the same order.
    can, because that writes less and doesn't start Apple's updater.
 6. **MAC-MAN.** A laptop that opens and closes like a mouth, hunted by iPods.
 
+7. **Jump by letter and album artists** were added and taken out the same day. Jumping was too aggressive to use, and album
+   artists scattered over the list (see "Stored orders" in firmware.md). Commit 44b447e has both.
+   So did holding Menu at startup to leave out `apps.sys`: it worked in the emulator and not on the iPod.
+
 ## Decided
 
 - **Fix the header, grow the table.** Firmware is flashed rarely and apps get copied around,

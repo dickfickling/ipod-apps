@@ -1,7 +1,7 @@
-/* Changes to the music player: jump by letter, and long songs that start where they were left.
+/* A change to the music player: long songs start where they were left.
  * Loaded when the iPod starts, and called by the hooks in firmware/loader.c.
  *
- * Both are based on Frogger, https://github.com/jrvgr/frogger, under this license:
+ * Based on Frogger, https://github.com/jrvgr/frogger, under this license:
  *
  * MIT License
  *
@@ -27,120 +27,6 @@
  */
 
 #define WORD(base, at) (*(u32 *)((u8 *)(base) + (at)))
-
-/* ---- jump by letter ---- */
-enum { MANY_ROWS = 40, FAST_US = 150000, FAST_MOVES = 3, ROWS_PER_LETTER = 3 };
-static u32 moved_at[FAST_MOVES] KEEP = { 0 };
-static int rows_owed KEEP = 0;
-
-/* What Apple's sorting skips at the start of an artist, in any language */
-static const char ARTICLES[] = "the |el |la |los |las |de |den |det |en |et |die |der |das |le |les |"
-                               "il |lo |i |gli |het |een |o |a |os |as |";
-/* U+00C0 to U+00DF without their accents, and the same 32 further on */
-static const char PLAIN[] = "AAAAAAACEEEEIIIIDNOOOOO OUUUUYTS";
-
-static const char *skip_article(const char *s) {
-    const char *a = ARTICLES;
-    while (*a) {
-        int n = 0;
-        while (a[n] != '|' && lower(s[n]) == a[n])
-            n++;
-        if (a[n] == '|')
-            return s + n;
-        while (*a++ != '|')
-            ;
-    }
-    return s;
-}
-
-/* A to Z; # for numbers, which come first; [ for other alphabets, which come last.
- * Punctuation doesn't count. */
-static int first_letter(const char *s) {
-    for (; *s; s++) {
-        int c = (u8)*s;
-        if (c == 0xc3)
-            c = PLAIN[*++s & 31];
-        else if (c == 0xc2)
-            s++;
-        else if (c >= 0x80)
-            return '[';
-        if (c >= '0' && c <= '9')
-            return '#';
-        c = lower(c);
-        if (c >= 'a' && c <= 'z')
-            return c - 32;
-    }
-    return '#';
-}
-
-static int row_letter(int list, int row) {
-    const char *s = 0;
-    if (list != LIST_SONGS && !row)
-        return '#';                          /* All */
-    list_label(music_ui, 0x53747220, list, row, &s);
-    if (!s)
-        return '#';
-    return first_letter(list == LIST_ARTISTS ? skip_article(s) : s);
-}
-
-/* The first row from lo up to hi with this letter or a later one */
-static int find_letter(int list, int lo, int hi, int letter) {
-    while (lo < hi) {
-        int mid = (lo + hi) / 2;
-        if (row_letter(list, mid) < letter)
-            lo = mid + 1;
-        else
-            hi = mid;
-    }
-    return lo;
-}
-
-/* Which alphabetical list this is, or 0. Playlists and albums are in an order of their own. */
-static int sorted_list(int rows) {
-    u8 *lib = LIBRARY;
-    if (WORD(lib, LIB_PLAYLIST))
-        return 0;
-    switch (WORD(lib, LIB_LEVEL)) {
-    case 1: return rows == (int)WORD(lib, LIB_ARTISTS) + 1 ? LIST_ARTISTS : 0;
-    case 3: return rows == (int)WORD(lib, LIB_ALBUMS) + 1 ? LIST_ALBUMS : 0;
-    case 4: return rows == (int)WORD(lib, LIB_SONGS) ? LIST_SONGS : 0;
-    }
-    return 0;
-}
-
-/* The wheel is about to move a list by step rows; returns how many instead */
-static int on_roll(int step, void *widget) {
-    int rows = WORD(widget, LIST_ROWS), list;
-    if (!step || rows < MANY_ROWS || !(list = sorted_list(rows)))
-        return step;
-    for (int i = 0; i < FAST_MOVES - 1; i++)
-        moved_at[i] = moved_at[i + 1];
-    moved_at[FAST_MOVES - 1] = USEC;
-    if (!moved_at[0] || USEC - moved_at[0] > FAST_US) {
-        rows_owed = 0;
-        return step;
-    }
-    if ((rows_owed ^ step) < 0)
-        rows_owed = 0;
-    rows_owed += step;
-    if (rows_owed > -ROWS_PER_LETTER && rows_owed < ROWS_PER_LETTER)
-        return 0;
-    rows_owed = 0;
-    int row = list_row(widget), to;
-    if (row < 0 || row >= rows)
-        return step;
-    int letter = row_letter(list, row);
-    if (step > 0) {
-        to = find_letter(list, row + 1, rows, letter + 1);
-        if (to == rows)
-            to--;
-    } else {
-        to = find_letter(list, 0, row, letter);
-        if (to == row && row)
-            to = find_letter(list, 0, row, row_letter(list, row - 1));
-    }
-    return to - row;
-}
 
 /* ---- long songs ----
  * Apple keeps the place in audiobooks, and saves it with the play counts. A flag on the song
@@ -187,6 +73,8 @@ static int on_counts(int lib, void *unused) {
     return lib;
 }
 
+static int unused(int value, void *what) { return value; }
+
 __attribute__((section(".header.extras"), used)) const Extras extras = {
-    EXTRAS_MAGIC, { on_roll, on_load, on_start, on_leave, on_counts },
+    EXTRAS_MAGIC, { unused, on_load, on_start, on_leave, on_counts },
 };

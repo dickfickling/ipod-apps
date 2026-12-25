@@ -18,7 +18,7 @@ real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Still unproven:
 - pausing when headphones are unplugged works there; not reported yet is whether undocking,
   which Apple pauses for itself, could start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
-- jump by letter, long songs, album artists and loading `apps.sys` at startup: only in the emulator so far
+- long songs that start where they were left: only in the emulator so far
 - `partition.sh` on a real Mac or card, and `flash.sh --restore` on a real iPod
 
 The owner has a 3G (four touch buttons above a touch wheel) and a 5G. Only the 3G is
@@ -53,7 +53,7 @@ events give the same result.
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
   variable breaks them, and the compiler may itself rename one (`food` to `food.0`).
 - Test with music on the disk too: `--add FILE:/iPod_Control/iTunes/iTunesDB`. An empty iPod lays out its memory
-  differently, which hid off-centre titles. Playing starts but the clock doesn't move, and a second song hangs, in
+  differently, which hid off-centre titles, and a real iTunesDB has sort orders in it (mhod 52) that a made-up one may not. Playing starts but the clock doesn't move, and a second song hangs, in
   Apple's own firmware as well.
 - For game rules, compile the app for this machine with a fake `ipod` table and press
   random buttons thousands of times: see `tests/macman_sim.c`. It found a bug that the
@@ -102,8 +102,8 @@ events give the same result.
    own screens pixel by pixel (rows are 18 px, the first starts 1 px down).
 7. **Setting up the app when its screen is created.** The screen is made once, at boot. The
    message `M_NEW` is what arrives each time it opens.
-8. **Running out of room in the loader.** Its first three holes are full, and the fourth has about 90 bytes. If the
-   linker complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`, `.e`).
+8. **Running out of room in the loader.** Its three holes are nearly full. If the linker
+   complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`). firmware.md has another hole.
 9. **Branching to a plain address in the loader's assembly.** `b 0xf4d70` goes somewhere else without a warning. Use
    `ldr pc, =0xf4d70`.
 10. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as

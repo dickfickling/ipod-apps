@@ -56,10 +56,7 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0xd6cac-0xd72c8 | the Notes screen's open and back code | the loader. Entries 0xd6f40 and 0xd7194 can still be reached, so they return at once |
 | 0x18fe70, 0x1918b4, 0x19172a | "Notes" | "Apps", in English |
 | 0x15c424, 0x15dcdc, 0x15db5e | "Notas" | "Apps", in Spanish |
-| 0x9106c | the wheel moves a list by r4 rows | asks `on_roll`, for jumping by letter |
 | 0xb9354, 0xb9550, 0xb903c, 0xf4d6c | loading, starting and leaving a song, and saving the play counts | ask `system/music.c`, for long songs |
-| 0xc4e64 | what kind of text comes next, loading the songs | album artist (22) becomes artist (4) |
-| 0x190dbc-0x190e50 | the text of Notes' Instructions, in English | code for the line above |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
 
 The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
@@ -122,6 +119,10 @@ scripts, base about 0x191dcc. Ids: Notes 0x2136, Brick 0x1f9e, Parachute 0x1fbe,
   playlist's songs are 0x335f too, but aren't in alphabetical order.
 - **Sorting:** accents and punctuation don't count, numbers come first. Artists also skips articles, in all of Apple's
   languages at once (their strings are 0x334b to 0x335a); Songs and Albums don't.
+- **Stored orders:** syncing apps put the songs in several ready-made orders in the iTunesDB (mhod 52: 3 by title, 4 album,
+  5 artist, 7 genre, 18 composer), and the OS uses them as they are (0xc4938). Reading the album artist (mhod 22) as the
+  artist at 0xc4e64 therefore scattered "Various Artists" all over Artists. Ignoring the orders by artist should fix that; not tried.
+- Notes' Instructions, 0x190dbc-0x190e50, is unused: room for more code.
 - **Audiobooks:** 0x40 in the player's flags (+0x2380) makes the OS keep a song's place, at +0x60 in the song and in the
   Play Counts file. It sets that for .m4b files; we set it for long songs too.
 - With songs on the disk, screens are near the top of memory, not below 0x600000. **Test with a library as well.**

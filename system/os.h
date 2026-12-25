@@ -39,7 +39,6 @@ typedef u8 View;
 #define timer_period  OS(0x0dca54, void, void *, u32)
 #define timer_start   OS(0x0e3a3c, void, void *)
 #define cancel_hold() OS(0x0ae074, void, u32)(0x380468)   /* no kHld for the button that's down */
-#define MENU_IS_UP    (*(volatile u8 *)0xcf000030 & 0x10)
 #define USEC          (*(volatile u32 *)0xcf001110)
 
 /* sound: a square wave of 750000 / divisor Hz */
@@ -53,17 +52,7 @@ typedef u8 View;
 #define show_paused   OS(0x0a756c, void, int)        /* update the screen after pausing */
 #define tell_everyone OS(0x0d7988, void, u32 message)
 
-/* the music library: UI object 0x43580c, which has the library, whose first word is the settings */
-#define music_ui      (*(u8 **)0x43580c)
-#define LIBRARY       (*(u8 **)(music_ui + 0x1c))
-enum { LIB_PLAYLIST = 0x40, LIB_LEVEL = 0x86c, LIB_ARTISTS = 0x884, LIB_ALBUMS = 0x894, LIB_SONGS = 0x89c };
-enum { LIST_SONGS = 0x335f, LIST_ALBUMS = 0x3362, LIST_ARTISTS = 0x3364 };
-#define list_label    OS(0x07998c, int, u8 *ui, u32 type, u32 list, u32 row, const char **)   /* UTF-8 */
-#define LIST_ROWS     0x9c                           /* in a list on the screen */
-static inline int list_row(void *list) {
-    u32 *cursor = *(u32 **)((u8 *)list + 0x90), vt = cursor[0];
-    return ((int (*)(u32 *))(vt + *(u32 *)(vt + 0x11c)))(cursor);
-}
+/* songs, and the player */
 enum { SONG_LENGTH = 0x54, SONG_PLACE = 0x60, ITEM_SONG = 0x20 };              /* ms */
 enum { PLAYER_ITEM = 0x2a8, PLAYER_MS = 0x2164, PLAYER_FLAGS = 0x2380, COUNTS_CHANGED = 0xb41 };
 
@@ -138,7 +127,7 @@ typedef struct {
 /* What the hooks outside Apps call, right after System. value is what the OS was about to use,
  * and the result is used instead. More can be added at the end. */
 #define EXTRAS_MAGIC 0x41525458   /* "XTRA" */
-enum { ON_ROLL, ON_LOAD, ON_START, ON_LEAVE, ON_COUNTS };
+enum { ON_ROLL /* no longer used */, ON_LOAD, ON_START, ON_LEAVE, ON_COUNTS };
 typedef struct {
     u32 magic;
     int (*call[5])(int value, void *what);

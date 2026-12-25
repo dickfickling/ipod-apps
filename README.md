@@ -30,14 +30,8 @@ Apps is under Extras, where Notes was, and can be put on the main menu in Settin
 All of Apple's games are still there. Apps are silent when Clicker is off in Settings. Music also
 pauses when headphones are unplugged. `setup.sh` makes a new disk, without old saves.
 
-It also changes the music player a little:
-
-- **Jump by letter:** spin fast in Songs, Albums or Artists and it moves a letter at a time.
-- **Long songs** of 20 minutes or more start where you left them.
-- **Album artists** are used in place of artists, so a song with a guest stays with the rest of its
-  album. Now Playing shows the album artist too.
-
-The first two are based on [Frogger](https://github.com/jrvgr/frogger), and so was the idea for the third.
+Songs of 20 minutes or more start where you left them, which is based on
+[Frogger](https://github.com/jrvgr/frogger).
 
 The apps:
 
@@ -74,9 +68,9 @@ The iPod's disk gets this folder (`ipod/Apps` here):
     Apps/System/apps.sys       the menu, and the interface apps use
     Apps/Data/Snake/best       what an app saved
 
-The firmware change is about 1.7 KB (`firmware/loader.c`). It loads `apps.sys` when the iPod starts, and hands it
-the screen and a few questions from the music player, so most things can be updated without flashing again: copy
-the file and restart. If a bad `apps.sys` stops the iPod from starting, hold Menu while it starts to leave it out.
+The firmware change is about 1.6 KB (`firmware/loader.c`). It loads `apps.sys` when the iPod starts, and hands it
+the screen and a few questions from the player, so most things can be updated without flashing again: copy
+the file and restart. If a bad `apps.sys` stops the iPod from starting, delete it in disk mode.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
 
 - Apps run at 0x34c000, above the OS, in memory nothing else was seen to use: 80 KB each.
