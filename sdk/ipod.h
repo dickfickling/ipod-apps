@@ -60,6 +60,14 @@ typedef struct {
 
     /* ---- text again ---- */
     int (*text_width)(const char *s, int font);         /* in pixels; works anywhere */
+
+    /* ---- version 2 ---- */
+    /* the memory asked for with MEMORY(bytes), below: where it is, and how much there is */
+    void *(*memory)(int *size);
+    /* in draw() only: the whole screen at once, 40 bytes a row, 107 rows, leftmost pixel in the
+       top two bits; 0 is white and 3 is black */
+    void (*screen)(const u8 *rows);
+    int (*held)(void);                                  /* buttons down now: 1 << PREVIOUS and so on */
 } iPod;
 
 typedef struct {
@@ -71,6 +79,10 @@ typedef struct {
     void (*wheel)(int steps);
     void (*stop)(void);
 } App;
+
+/* Ask for up to about 20 MB, once, outside any function: MEMORY(4 << 20);
+ * It's the iPod's song cache, so the music stops when the app opens. */
+#define MEMORY(bytes) const int app_memory __attribute__((used)) = (bytes)
 
 extern const iPod *ipod;
 #define APP(...) const App app_main = { &ipod, __VA_ARGS__ }

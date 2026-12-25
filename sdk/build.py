@@ -7,13 +7,14 @@
 The file's name is what the iPod shows in its menu.
 Needs: pip install ziglang pyelftools
 """
-import argparse, os, struct, subprocess, sys, tempfile
+import argparse, os, re, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ZIG = [sys.executable, '-m', 'ziglang']
 FLAGS = ('-target arm-freestanding-eabi -mcpu=arm7tdmi -Os -marm -ffreestanding -fno-builtin '
          '-fomit-frame-pointer -fno-sanitize=all -fno-unwind-tables -ffunction-sections '
          '-fdata-sections -std=c11 -Wall').split()
-MAGIC, API, ROOM = 0x31505041, 1, 0x14000 - 32
+MAGIC, ROOM = 0x31505041, 0x14000 - 32
+VERSION_2 = 'memory', 'screen', 'held'     # calls that older systems don't have
 LOAD = 0x34c020     # where the current system happens to put an app; only used by --symbols
 
 def compile_c(src, obj, extra=()):
@@ -29,14 +30,14 @@ def checksum(data):
     for b in data: s = ((s << 5 | s >> 27) + b) & 0xffffffff
     return s
 
-def build(sources, out, symbols=False):
+def build(sources, out, symbols=False, big=False, flags=()):
     from elftools.elf.elffile import ELFFile
     with tempfile.TemporaryDirectory() as t:
         objs = []
         for i, s in enumerate([*sources, os.path.join(HERE, 'runtime.c')]):
-            objs.append(os.path.join(t, '%d.o' % i)); compile_c(s, objs[-1])
+            objs.append(os.path.join(t, '%d.o' % i)); compile_c(s, objs[-1], flags)
         elf = os.path.join(t, 'app.elf')
-        link(objs, os.path.join(HERE, 'app.ld'), elf, ['--gc-sections', '--emit-relocs', '-e', 'app_main'])
+        link(objs, os.path.join(HERE, 'app.ld'), elf, ['--gc-sections', '--emit-relocs', '-e', 'app_main', '-u', 'app_memory'])
         e = ELFFile(open(elf, 'rb'))
         table = e.get_section_by_name('.symtab')
         main = table.get_symbol_by_name('app_main')
@@ -54,9 +55,14 @@ def build(sources, out, symbols=False):
                     sys.exit('Unexpected relocation type %d' % kind)
     zeroed = bss['sh_size'] if bss else 0
     total = max(len(program) + zeroed, len(program) + 4 * len(relocs))
-    if total > ROOM: sys.exit('Too big: %d bytes, and there is room for %d.' % (total, ROOM))
+    # a program too big for the usual place goes into the memory borrowed from the song cache
+    ask = table.get_symbol_by_name('app_memory')
+    memory = struct.unpack_from('<I', program, ask[0]['st_value'])[0] if ask else 0
+    if total > ROOM and not big: sys.exit('Too big: %d bytes, and there is room for %d. --big uses the song cache.' % (total, ROOM))
+    text = ''.join(open(s, encoding='latin1').read() for s in sources)
+    api = 2 if memory or total > ROOM or any(re.search(r'ipod\s*->\s*%s\b' % f, text) for f in VERSION_2) else 1
     body = program + struct.pack('<%dI' % len(relocs), *sorted(set(relocs)))
-    head = struct.pack('<8I', MAGIC, API, len(program), zeroed, len(relocs), main[0]['st_value'], checksum(body), 0)
+    head = struct.pack('<8I', MAGIC, api, len(program), zeroed, len(relocs), main[0]['st_value'], checksum(body), memory)
     with open(out, 'wb') as f: f.write(head + body)
     if symbols:
         for x in table.iter_symbols():
@@ -67,6 +73,7 @@ if __name__ == '__main__':
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('sources', nargs='+'); a.add_argument('-o', '--output')
     a.add_argument('--symbols', action='store_true', help='also list where variables end up, for debugging')
+    a.add_argument('--big', action='store_true', help='allow more than 80 KB, using the song cache')
     a = a.parse_args()
     name = os.path.splitext(os.path.basename(a.sources[0]))[0]
-    build(a.sources, a.output or name[:1].upper() + name[1:] + '.app', a.symbols)
+    build(a.sources, a.output or name[:1].upper() + name[1:] + '.app', a.symbols, a.big)

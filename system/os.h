@@ -50,6 +50,29 @@ typedef u8 View;
 #define show_paused   OS(0x0a756c, void, int)        /* update the screen after pausing */
 #define tell_everyone OS(0x0d7988, void, u32 message)
 
+#define player_list   (*(void **)(*(u8 **)(*(u8 **)player + 4) + 0x2a4))   /* what it's playing from, or 0 */
+#define list_stop     OS(0x0a97bc, void, void *list)   /* if it's playing or paused */
+
+/* The song cache: a pool of 256 KB blocks, taken from the heap at boot until it runs out, about 87
+ * of them. Apple's code takes and returns them holding the lock, after a purge. */
+typedef struct Block { struct Block *next; struct Pool *pool; u32 size, used; } Block;
+typedef struct Pool { u32 magic, stride, size, total, free, in_use; Block *first; } Pool;
+#define POOL_MAGIC    0x4348554e
+#define song_cache    (*(u8 **)0x439bfc)
+#define song_pool     ((Pool *)(song_cache + 0xb60))
+#define pool_lock     OS(0x0ad7b0, void, void *)
+#define pool_unlock   OS(0x0adeac, void, void *)
+#define POOL_LOCK     ((void *)0x439c10)
+#define pool_take     OS(0x0abdc0, Block *, Pool *)         /* one block, or 0 */
+#define pool_return   OS(0x05e5e8, void, Block *)           /* a chain of them */
+#define cache_purge   OS(0x0c998c, void, u8 *cache, int)    /* 0: also mark songs in use to go when done; takes the lock */
+
+/* what's on the screen: 40 bytes a row, 4 pixels a byte */
+#define FRAME         ((u8 *)0x3835a0)
+#define FRAME_TOP     21                                    /* the title bar's height */
+/* the buttons, 0 while pressed: next, select, play, previous, menu */
+#define BUTTONS       (*(volatile u32 *)0xcf000030)
+
 /* files; paths look like Apps\Snake.app, and results below 0 are errors */
 #define main_volume   OS(0x0b1d50, u32, void)
 #define fs_open       OS(0x0b2630, int, u32 vol, const char *path, int mode)  /* 1 read, 2 write */

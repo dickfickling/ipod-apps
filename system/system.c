@@ -10,7 +10,7 @@
 #define PROGRAM  ((u8 *)(APP_BASE + sizeof(AppHeader)))
 
 enum { ROW = 18, ROWS = 6, NOTCH = 6, MAX_APPS = 64, NAME = 40, PATH = 200, DEPTH = 8 };
-enum { LIST, RUNNING, MESSAGE };
+enum { LIST, RUNNING, MESSAGE, STOPPING };
 
 extern char bss_start[], bss_end[];
 static View *view;
@@ -26,6 +26,13 @@ static char folder[PATH];                /* its path, like Apps\\Games */
 static int depth;                        /* 0 is Apps itself */
 static struct { u8 chosen, top, cut; } above[DEPTH];   /* cut: how long the path was */
 static char titles[2][32];
+
+enum { MAX_BLOCKS = 128 };
+static u8 *lent;                         /* memory borrowed from the song cache, while an app has it */
+static int lent_size, blocks;
+static u32 between[MAX_BLOCKS];          /* the heap's own word in front of each block */
+static u8 *spare;                        /* what's left of it for the app */
+static int spare_size, waited;
 
 /* ---- small helpers ---- */
 static int length(const char *s) {
@@ -357,10 +364,100 @@ static int sys_list_folder(const char *path, int index, char *name, int size) {
     return found;
 }
 
+/* ---- borrowing the song cache ---- */
+#define STRIDE (0x40000 + 4)             /* a block and the word in front of it */
+
+static void give_back(void) {
+    if (!lent)
+        return;
+    Pool *p = song_pool;
+    u8 *first = lent - sizeof(Block);
+    Block *chain = 0;
+    for (int i = blocks - 1; i >= 0; i--) {
+        Block *b = (Block *)(first + i * STRIDE);
+        ((u32 *)b)[-1] = between[i];
+        *b = (Block){ chain, p, p->size, p->size };
+        chain = b;
+    }
+    pool_lock(POOL_LOCK);
+    pool_return(chain);
+    pool_unlock(POOL_LOCK);
+    lent = 0;
+}
+
+/* Get the blocks that aren't in use, keep enough of them in a row, and return the others. */
+static int borrow(int size) {
+    static Block *got[MAX_BLOCKS];
+    Pool *p = song_pool;
+    int n = 0, need = (size + sizeof(Block) + STRIDE - 1) / STRIDE, start = -1;
+    if (p->magic != POOL_MAGIC || p->stride + 4 != STRIDE)
+        return 0;
+    cache_purge(song_cache, 0);
+    pool_lock(POOL_LOCK);
+    while (n < MAX_BLOCKS) {
+        Block *b = pool_take(p);
+        if (!b)
+            break;
+        int i = n++;
+        for (; i && got[i - 1] > b; i--)
+            got[i] = got[i - 1];
+        got[i] = b;
+    }
+    for (int i = 0, run = 0; i < n && start < 0; i++) {
+        run = i && (u8 *)got[i] - (u8 *)got[i - 1] == STRIDE ? run + 1 : 1;
+        if (run == need)
+            start = i - need + 1;
+    }
+    Block *chain = 0;
+    for (int i = n - 1; i >= 0; i--)
+        if (start < 0 || i < start || i >= start + need) {
+            got[i]->next = chain;
+            chain = got[i];
+        }
+    pool_return(chain);
+    pool_unlock(POOL_LOCK);
+    if (start < 0)
+        return 0;
+    for (int i = 0; i < need; i++)
+        between[i] = ((u32 *)got[start + i])[-1];
+    blocks = need;
+    lent = (u8 *)(got[start] + 1);
+    lent_size = need * STRIDE - 4 - sizeof(Block);
+    return 1;
+}
+
+static void *sys_memory(int *size) {
+    if (size)
+        *size = spare_size;
+    return spare;
+}
+
+static void sys_screen(const u8 *rows) {
+    if (!port)
+        return;
+    u32 *to = (u32 *)(FRAME + FRAME_TOP * 40), *end = to + SCREEN_H * 10;
+    if ((u32)rows & 3)
+        for (u8 *t = (u8 *)to; t < (u8 *)end;)
+            *t++ = *rows++;
+    else
+        for (const u32 *from = (const u32 *)rows; to < end;)
+            *to++ = *from++;
+}
+
+static int sys_held(void) {
+    static const u8 PIN[] = { 3, 4, 2, 0, 1 };        /* in the order of PREVIOUS, MENU, ... */
+    u32 pins = BUTTONS;
+    int down = 0;
+    for (int i = 0; i < 5; i++)
+        down |= !(pins >> PIN[i] & 1) << i;
+    return down;
+}
+
 static const iPod interface = {
     API_VERSION, sys_fill, sys_text, sys_image, sys_redraw, sys_title, sys_tone, sys_millis,
     sys_random, sys_format, sys_use_menu, sys_quit, sys_save,
     sys_load, sys_read_file, sys_list_folder, sys_text_width,
+    sys_memory, sys_screen, sys_held,
 };
 
 /* ---- the menu ---- */
@@ -438,34 +535,67 @@ static void leave_folder(void) {
 static void close_app(void) {
     if (app && app->stop)
         app->stop();
+    give_back();
     show_list();
 }
 
+static const char STOP_FIRST[] = "";     /* not a problem yet: the music has to stop */
+
 static const char *load_app(void) {
     char path[PATH + NAME + 5];
+    AppHeader head, *h = &head;
+    u8 *to = PROGRAM;
     sys_format(path, "%s\\%s.app", folder, names[chosen]);
     int f = fs_open(main_volume(), path, 1);
     if (f < 0)
         return "Can't open this app";
-    int n = fs_read(f, LOADED, APP_ROOM);
+    const char *problem = 0;
+    if (fs_read(f, h, sizeof *h) != sizeof *h || h->magic != APP_MAGIC)
+        problem = "This isn't an app";
+    else if (h->api > API_VERSION)
+        problem = "Needs a newer system";
+    else if (h->program > 0x1000000 || h->zeroed > 0x1000000 || h->relocs > 0x400000 || h->memory > 0x2000000)
+        problem = "This app is damaged";
+    if (problem) {
+        fs_close(f);
+        return problem;
+    }
+    u32 body = h->program + h->relocs * 4, all = h->program + h->zeroed;
+    all = ((all > body ? all : body) + 31) & ~31;
+    int big = all + sizeof *h > APP_ROOM;
+    if (h->memory || big) {
+        int busy = player_state(player) || song_pool->in_use;
+        if (busy && waited < 150) {
+            if (!waited && player_state(player) && player_list)
+                list_stop(player_list);
+            cache_purge(song_cache, 0);
+            fs_close(f);
+            return STOP_FIRST;
+        }
+        if (!borrow(h->memory + (big ? all : 0))) {
+            fs_close(f);
+            return "Not enough memory";
+        }
+        spare = lent;
+        spare_size = lent_size;
+        if (big) {
+            to = lent;
+            spare += all;
+            spare_size -= all;
+        }
+    }
+    int n = fs_read(f, to, body);
     fs_close(f);
-    AppHeader *h = LOADED;
-    if (n < (int)sizeof *h || h->magic != APP_MAGIC)
-        return "This isn't an app";
-    if (h->api > API_VERSION)
-        return "Needs a newer system";
-    u32 body = n - sizeof *h;
-    if (h->program > APP_ROOM || h->zeroed > APP_ROOM || h->relocs > APP_ROOM / 4 ||
-        h->program + h->zeroed + sizeof *h > APP_ROOM)
-        return "This app is too big";
-    if (h->program + h->relocs * 4 != body || h->main > body || add_up(PROGRAM, body, 1) != h->sum)
+    if (n != (int)body || h->main > body || add_up(to, body, 1) != h->sum) {
+        give_back();
         return "This app is damaged";
-    u32 *at = (u32 *)(PROGRAM + h->program);
+    }
+    u32 *at = (u32 *)(to + h->program);
     for (u32 i = 0; i < h->relocs; i++)
-        *(u32 *)(PROGRAM + at[i]) += (u32)PROGRAM;
+        *(u32 *)(to + at[i]) += (u32)to;
     for (u32 i = 0; i < h->zeroed; i++)
-        PROGRAM[h->program + i] = 0;
-    app = (const App *)(PROGRAM + h->main);
+        to[h->program + i] = 0;
+    app = (const App *)(to + h->main);
     return 0;
 }
 
@@ -479,6 +609,12 @@ static void after_app(void) {
 static void open_app(void) {
     const char *problem = load_app();
     sys_title(names[chosen], "");
+    if (problem == STOP_FIRST) {
+        waited++;
+        mode = STOPPING;
+        return;
+    }
+    waited = 0;
     if (problem) {
         show_message(problem);
     } else {
@@ -564,7 +700,7 @@ static void on_draw(View *v) {
         draw_list();
     else if (mode == MESSAGE)
         sys_text(message, 80, 44, FONT_MENU, CENTER, BLACK);
-    else if (app->draw)
+    else if (mode == RUNNING && app->draw)
         app->draw();
     port = 0;
     port_free(&p, 0);
@@ -603,7 +739,9 @@ static int on_event(View *v, Msg *m) {
     switch (m->what) {
     case M_TICK:
         if (V_VISIBLE(v)) {
-            if (mode == RUNNING) {
+            if (mode == STOPPING) {
+                open_app();
+            } else if (mode == RUNNING) {
                 run_clock();
                 if (app->tick)
                     app->tick();
