@@ -17,6 +17,7 @@ static View *view;
 static Port *port;                       /* set while drawing */
 static int mode, count, chosen, top, wheel_left;
 static int menu_used, menu_held, quitting;
+static int buttons_taken, press_used;
 static u32 clock_at, clock_us, clock_ms, rng;
 static const App *app;
 static const char *message;
@@ -257,6 +258,7 @@ static int sys_format(char *out, const char *f, ...) {
 
 static void sys_use_menu(int on) { menu_used = on; }
 static void sys_quit(void) { quitting = 1; }
+static void sys_take_buttons(int on) { buttons_taken = on; }
 
 /* Apps\Data\<app>\<name>, or 0 if the name is unsuitable */
 static int data_path(char *out, const char *name, int size) {
@@ -362,7 +364,7 @@ static int sys_list_folder(const char *path, int index, char *name, int size) {
 static const iPod interface = {
     API_VERSION, sys_fill, sys_text, sys_image, sys_redraw, sys_title, sys_tone, sys_millis,
     sys_random, sys_format, sys_use_menu, sys_quit, sys_save,
-    sys_load, sys_read_file, sys_list_folder, sys_text_width,
+    sys_load, sys_read_file, sys_list_folder, sys_text_width, sys_take_buttons,
 };
 
 /* ---- the menu ---- */
@@ -485,7 +487,7 @@ static void open_app(void) {
         show_message(problem);
     } else {
         mode = RUNNING;
-        menu_used = quitting = 0;
+        menu_used = quitting = buttons_taken = 0;
         clock_at = USEC;
         clock_us = clock_ms = 0;
         *app->ipod = &interface;
@@ -581,7 +583,7 @@ static int press(int k) {
         int used = b < 5 && (b != MENU || menu_used) && app->button && app->button(b);
         after_app();
         if (used || mode != RUNNING || b != MENU)
-            return used || b == SELECT;
+            return used || b == SELECT || (b < 5 && buttons_taken);
     }
     if (mode != LIST && (b == MENU || (mode == MESSAGE && b == SELECT))) {
         close_app();
@@ -636,23 +638,29 @@ static int on_event(View *v, Msg *m) {
         return_label();
         break;
     case M_KEY:
-        if (press(m->code >> 16))
+        press_used = press(m->code >> 16);
+        if (press_used) {
+            if (m->code >> 16 != K_MENU)
+                cancel_hold();
             return 1;
+        }
     }
     return view_event(v, m);
 }
 
 static const char *on_title(int right) { return titles[right != 0]; }
 
-/* Menu leaves Apps only from the top of the list. Elsewhere it is passed on as an ordinary key,
- * and its release renamed, because a later stage looks for Menu's release by code. */
+/* Menu leaves Apps only from the top of the list. Elsewhere it is passed on as an ordinary key.
+ * The OS looks up what to do by key code when a button is let go: skip a track, pause, or go back
+ * for Menu. If the press was used, the code is blanked so that it finds nothing. */
 static int on_key(View *v, int c, Msg *m) {
     if (c == 0)
         menu_held = mode != LIST || depth;
-    if (!menu_held || c == 2 || c == 3 || c == 5)
+    int is_menu = c == 0 || c == 1 || c == 4, down = c == 0 || c == 2;
+    if (!down && (is_menu ? menu_held : press_used))
+        m->code &= 0xff00ffff;
+    if (!is_menu || !menu_held)
         return c;
-    if (c)
-        m->code = K_PREV << 16 | (m->code & 0xffff);
     return c == 0 ? 2 : c == 1 ? 3 : 5;
 }
 

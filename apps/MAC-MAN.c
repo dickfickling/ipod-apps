@@ -342,6 +342,7 @@ static int button(int b) {
 }
 
 static void start(void) {
+    ipod->take_buttons(1);
     ipod->load("best", &best, sizeof best);
     new_game();
 }

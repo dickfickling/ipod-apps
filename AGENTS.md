@@ -15,9 +15,8 @@ Everything works in the emulator. On 25 December 2026 `flash.sh` ran on the owne
 real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Still unproven:
 
 - that the memory it uses is always free on hardware: nothing has gone wrong so far
-- pausing on unplug: the emulator can't play music, so only the decision was tested, with
-  the player's state faked. On hardware also check that plugging in does nothing, and that
-  undocking, which Apple pauses for itself, doesn't start the music again
+- pausing when headphones are unplugged works there; not reported yet is whether undocking,
+  which Apple pauses for itself, could start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
 - `partition.sh` on a real Mac or card, and `flash.sh --restore` on a real iPod
 

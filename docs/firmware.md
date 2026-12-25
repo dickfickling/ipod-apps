@@ -84,6 +84,11 @@ A side effect: the notes-only ("museum") mode no longer works.
 - **Menu:** `key_class` returns 0, 1, 4 for Menu down, up, held, and 2, 3, 5 for the same of other keys.
   An app that wants Menu gets it by returning the second set. The release must also have its key code changed,
   because a later stage recognises Menu by code.
+- **Music buttons:** right after `key_class`, and before the screen gets the message, the OS looks up a command by
+  message and key code (0xbbf84). Next up `kUp ` skips (0xaca28), previous goes back (0xbcc50), play toggles
+  (0xe9ad0); held `kHld` they seek, and play sleeps. Going down does nothing. For a used press we make the key code
+  of its `kUp ` 0, which has no command, in the `key_class` hook. `kHld` doesn't go through that hook, so we stop
+  the timer that sends it, 0x380468, with 0xae074, as the OS does when a button comes up.
 
 ## Drawing (seen)
 

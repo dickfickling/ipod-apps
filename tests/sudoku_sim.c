@@ -23,7 +23,7 @@ static int answers(u8 *g){                         /* counts up to 2, by plain s
 }
 #define CHECK(c) do{if(!(c)){printf("BROKEN %s\n",#c);exit(1);}}while(0)
 int main(int c,char**v){
-    static iPod I={.version=1,.fill=f0,.text=ft,.image=fi,.redraw=fr,.title=fti,.tone=fto,.millis=fm,.random=frn,.format=ff,.use_menu=fm1,.quit=fq,.save=fsv,.load=fld}; ipod=&I;
+    static iPod I={.version=1,.fill=f0,.text=ft,.image=fi,.redraw=fr,.title=fti,.tone=fto,.millis=fm,.random=frn,.format=ff,.use_menu=fm1,.quit=fq,.save=fsv,.load=fld,.take_buttons=fm1}; ipod=&I;
     int games=atoi(v[1]); app_main.start();
     for(int L=0;L<3;L++){ long clues=0,again=0,gave=0; int lo=81,hi=0;
         for(int s=0;s<games;s++){ make_level=L;make_step=tries=0; while(!make_more()); again+=tries; gave+=tries==30;

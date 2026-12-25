@@ -38,6 +38,7 @@ typedef u8 View;
 #define app_object    OS(0x0adb8c, u8 *, void)
 #define timer_period  OS(0x0dca54, void, void *, u32)
 #define timer_start   OS(0x0e3a3c, void, void *)
+#define cancel_hold() OS(0x0ae074, void, u32)(0x380468)   /* no kHld for the button that's down */
 #define USEC          (*(volatile u32 *)0xcf001110)
 
 /* sound: a square wave of 750000 / divisor Hz */

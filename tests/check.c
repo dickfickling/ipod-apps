@@ -20,6 +20,7 @@ static int same(const char *a, const char *b) {
 
 static void start(void) {
     char s[64];
+    ipod->take_buttons(1);
     volatile int seven = 7, minus = -100;
     for (int i = 0; i < 8; i++)
         check(zero[i] == 0, "zeroed memory");

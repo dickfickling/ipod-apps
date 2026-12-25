@@ -19,6 +19,9 @@ app can provide, and what it can call. A few things to know:
 - **The title** is centred, with room on the right for something short like a score.
 - **Time:** the CPU manages tens of millions of simple steps a second and has no divide or
   floating point. Division works, slowly; floats don't link.
+- **Buttons** control the music unless the app uses them. A game should call
+  `ipod->take_buttons(1)` in `start()`, so that none of them do. Notes doesn't, so you can
+  skip a track while reading.
 - **Memory:** 80 KB for code and variables together. There's no `malloc`; use static arrays.
   Keep big arrays off the stack, which is small.
 - **Folders:** an app works from any folder inside `Apps`. Its saves go by its name alone, so

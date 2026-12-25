@@ -326,6 +326,7 @@ static void place(void) {
 static void start(void) {
     find_units();
     ipod->use_menu(1);
+    ipod->take_buttons(1);
     ipod->load("best", best, sizeof best);
     ipod->load("game", &game, sizeof game);
     then = ipod->millis();

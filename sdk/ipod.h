@@ -12,7 +12,8 @@
  *   wheel(n)   the wheel turned n steps, clockwise positive; 96 steps to a turn.
  *   stop()     the app is closing.
  *
- * Menu closes the app, unless the app has called ipod->use_menu(1).
+ * Menu closes the app, unless the app has called ipod->use_menu(1). A game should call
+ * ipod->take_buttons(1) in start(), so that no button controls the music.
  */
 #pragma once
 
@@ -60,6 +61,9 @@ typedef struct {
 
     /* ---- text again ---- */
     int (*text_width)(const char *s, int font);         /* in pixels; works anywhere */
+
+    /* ---- buttons again ---- */
+    void (*take_buttons)(int on);                       /* 1: none of them control the music, used or not */
 } iPod;
 
 typedef struct {

@@ -45,6 +45,7 @@ static void reset(void) {
 }
 
 static void start(void) {
+    ipod->take_buttons(1);
     ipod->load("best", &best, sizeof best);
     reset();
 }

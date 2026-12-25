@@ -66,8 +66,6 @@ The firmware change is about 1.4 KB (`firmware/loader.c`), and only loads `apps.
 hands it the screen, so the menu and the interface can be updated without flashing again.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
 
-- Pausing uses headphone detection that Apple wrote for the 2G and turned off on the 3G.
-  The emulator can't play music, so only the decision to pause has been tested there.
 - Apps run at 0x34c000, above the OS, in memory nothing else was seen to use: 80 KB each.
 - Nothing protects the iPod from an app: one that crashes or never returns hangs it until
   it's reset (hold Menu and Play).

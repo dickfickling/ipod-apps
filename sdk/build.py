@@ -13,7 +13,7 @@ ZIG = [sys.executable, '-m', 'ziglang']
 FLAGS = ('-target arm-freestanding-eabi -mcpu=arm7tdmi -Os -marm -ffreestanding -fno-builtin '
          '-fomit-frame-pointer -fno-sanitize=all -fno-unwind-tables -ffunction-sections '
          '-fdata-sections -std=c11 -Wall').split()
-MAGIC, API, ROOM = 0x31505041, 1, 0x14000 - 32
+MAGIC, API, ROOM = 0x31505041, 2, 0x14000 - 32
 LOAD = 0x34c020     # where the current system happens to put an app; only used by --symbols
 
 def compile_c(src, obj, extra=()):

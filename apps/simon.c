@@ -52,6 +52,7 @@ static void lose(void) {
 }
 
 static void start(void) {
+    ipod->take_buttons(1);
     lit = NONE;
     ipod->load("best", &best, sizeof best);
     show_score();
