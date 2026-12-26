@@ -11,10 +11,13 @@ Notes for a coding agent (or person) starting cold. Read this first, then as nee
 
 ## Where things stand (25 December 2026)
 
-Everything works in the emulator. **Nothing here has ever run on a real iPod**, and
-`flash.sh` and `partition.sh` have never run on a real Mac. Unproven until then:
+Everything works in the emulator. On 25 December 2026 the owner reported apps opening on what seems to be their real 3G,
+with the screen's contrast dropping in games (nothing in the code sets contrast after startup; probably the old
+screen, and patterns make it worse). Ask what has been tried since. Still unproven on hardware, as far as is known:
 
-- that the patched firmware boots, and that the memory it uses is really free on hardware
+- **music after an app has borrowed the song cache** (`MEMORY`, Doom). The emulator can't play music, so test with
+  `tests/memory.c`: play a song, open it, wait for "0 wrong", close it, play songs for a while
+- Doom's speed and feel, and whether its beeps are pleasant
 - pausing on unplug: the emulator can't play music, so only the decision was tested, with
   the player's state faked. On hardware also check that plugging in does nothing, and that
   undocking, which Apple pauses for itself, doesn't start the music again
@@ -46,7 +49,7 @@ it**. Run it with no arguments for everything it can do. Runs are repeatable: th
 events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
-  since the OS absorbs some. The list is alphabetical: MAC-MAN, Notes, Simon, Snake, Sudoku.
+  since the OS absorbs some. The list is alphabetical: Doom, MAC-MAN, Notes, Simon, Snake, Sudoku.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
@@ -61,7 +64,8 @@ events give the same result.
 | --- | --- |
 | an app | `tools/emu.py`, and look at the pictures |
 | MAC-MAN, Sudoku | the command at the top of `tests/macman_sim.c` or `tests/sudoku_sim.c` |
-| `system/` or `sdk/` | build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
+| `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c020; they're really at 0x5781b4 |
+| `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
 | `firmware/` | all of that; Brick still plays, pauses, and resumes after a visit to Apps; Solitaire and Contacts still open; both flash tests |
 | `flash.sh`, `partition.sh`, `ondisk.py`, `blankdisk.py` | `tests/flash_test.sh IPSW windows.img mac.img` (30 checks), `tests/partition_test.sh IPSW` (39 checks). windows.img: `mkdisk.py` with the unpatched `work/Firmware-2.2.3`; mac.img: `tools/mkdisk_hfs.py` with the same |
 
@@ -102,6 +106,11 @@ events give the same result.
    complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`).
 9. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
    commands. Write such files with an editor tool.
+
+10. **A test that couldn't fail.** The first memory test said "0 wrong" because it had been given no memory. Make tests say
+    what they tested.
+11. **Losing a key press.** An app that polls the buttons can act before the press reaches the OS's queue, and it then goes to
+    whatever is open next. Doom's Quit opened Doom again.
 
 ## Working with the owner
 

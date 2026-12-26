@@ -69,7 +69,7 @@ typedef struct Pool { u32 magic, stride, size, total, free, in_use; Block *first
 
 /* what's on the screen: 40 bytes a row, 4 pixels a byte */
 #define FRAME         ((u8 *)0x3835a0)
-#define FRAME_TOP     21                                    /* the title bar's height */
+#define FRAME_TOP     19                                    /* where a screen starts, below the title bar */
 /* the buttons, 0 while pressed: next, select, play, previous, menu */
 #define BUTTONS       (*(volatile u32 *)0xcf000030)
 

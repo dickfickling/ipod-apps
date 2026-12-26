@@ -33,7 +33,7 @@ PP5002: two ARM7TDMI cores, no divide or floating point. 32 MB of RAM. A 160x128
 | 0x43580c | pointer to a struct whose +0x1c is the music player |
 | 0x346368-0x360000 | nothing seen writing here, in any run: ours |
 | 0x360000-0x36fc00 | used by code the OS copies in |
-| 0x37c000-0x600000 | heap; screens and labels are in here |
+| 0x37c000-0x600000 | screens and labels are in here |
 
 Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34c000 (0x14000, of which the first 32 are the
 header). Just below 0x347000: 0x346ffc which mode Brick's screen is in, 0x346ff8 whether Brick was
@@ -109,6 +109,22 @@ Paths look like `Apps\System\apps.sys`. Below 0 is an error.
   byte +0x11b, bit 1 is a folder, bit 2 hidden; size at +0x11c. Apple does the same at 0xc03c0.
 - Open mode 2 creates the file, or empties it. Seek mode -1 is from the start. Reading at the end is an error.
 - On FAT the OS updates only the first copy of the table. It does that unmodified too.
+
+## The song cache (seen, except with music playing)
+
+- The heap is 0x53e010 to 0x2000000 (first found by the Frogger project, github.com/jrvgr/frogger, whose `docs/` are well
+  worth reading: MIT license, same firmware, runs on a real 3G). Counters at 0x380504: bytes free, bytes used, allocations.
+  Allocate 0xe9a08(bytes, kind), free 0xe9c0c.
+- At boot, 0x52c0c fills it with 256 KB blocks for the song cache until there's no more, 87 here, then frees a 2 MB
+  reserve it had taken first for everything else. The blocks are side by side, 0x40004 apart: 4 bytes of the heap's, then 16 of
+  the pool's.
+- The pool is `*(0x439bfc) + 0xb60`: magic 'NUHC', stride, size, total, free, in use, first free block. Take one with
+  0xabdc0(pool), return a chain with 0x5e5e8(first), holding the lock 0x439c10 (0xad7b0, 0xadeac). 0xc998c(cache, 0) lets go
+  of songs that aren't playing. Apple's own code does it in that order at 0x34648.
+- `borrow` in `system.c` stops the music (0xa97bc on the list being played), waits up to 3 s for every block to be free, takes them
+  all, keeps a run of neighbours, and returns the rest. The heap's word in front of each block is put back afterwards.
+- The picture on the screen is at 0x3835a0: 40 bytes a row, two bits a pixel, left first, 0 white. An app's part starts at row 19.
+- Two files whose names differ only after a space and the extension, like `a.dsg` and `a.dsg size`, can open as each other.
 
 ## The disk driver, and the 137 GB limit
 

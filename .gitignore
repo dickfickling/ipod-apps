@@ -12,3 +12,6 @@ __pycache__/
 # firmware backups made by flash.sh
 ipod-backups/
 work/
+doom/source/
+*.wad
+*.WAD

@@ -13,6 +13,10 @@ All in December 2026. Newest last; the commits follow the same order.
 5. **Flashing scripts.** `dd` of the whole firmware was the usual advice. The script changes the OS in place when it
    can, because that writes less and doesn't start Apple's updater.
 6. **MAC-MAN.** A laptop that opens and closes like a mouth, hunted by iPods.
+7. **Sudoku,** and folders in the Apps menu.
+8. **Doom.** It needed megabytes. The owner's idea, from the Frogger project, was to stop the music and use the song cache.
+   The 3D view is drawn at the iPod's size; the title is Doom's 320 by 200 picture, averaged. Doom's menus, status bar and
+   messages couldn't be read that small, so they are drawn in the iPod's fonts.
 
 ## Decided
 

@@ -14,7 +14,7 @@ First: try it on a real iPod. Everything else rests on that. Nothing below is pr
 - **Bat and ball for two:** one on the wheel, one on the buttons.
 - **Falling blocks:** wheel to move, buttons to turn and drop.
 - **Drawing toy:** wheel draws, buttons switch direction.
-- **Text adventures:** a Z-machine interpreter reading the story from disk. 80 KB is tight, and typing with a
+- **Text adventures:** a Z-machine interpreter reading the story from disk. `MEMORY` gives plenty of room. Typing with a
   wheel needs a good word picker.
 - **Flashcards:** from a text file, with the hard ones coming back sooner.
 - **Metronome.**
@@ -35,5 +35,7 @@ First: try it on a real iPod. Everything else rests on that. Nothing below is pr
   0x25, 0x34, 0x39) with the high bits written first, and read the size from the right place. It needs a few hundred
   bytes, which the loader's space doesn't have. clicky needs the same commands, to test on a sparse image with files
   past the limit. Disk mode stays limited, so the card would be filled in a reader. The adapter must also support 48-bit.
-- **More room for apps:** 80 KB now. The heap could give more, if its allocator is found.
 - **The 5G:** colour, a click wheel, more memory. A new port of everything but the apps.
+- **Other people's work on this software:** Frogger (MIT) starts from a loader that skips its patches if Menu is held, and
+  resets SD cards that stop answering. RainbOS 3G (GPL) loads extensions. Both use some of the memory this does, so
+  they can't be installed together as they are.
