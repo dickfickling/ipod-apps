@@ -3,7 +3,7 @@
  * not care where in memory it ends up. Written by sdk/build.py. */
 #pragma once
 #define APP_MAGIC 0x31505041     /* "APP1" */
-#define API_VERSION 3
+#define API_VERSION 4
 typedef struct {
     unsigned magic;
     unsigned api;        /* the oldest system version it needs */

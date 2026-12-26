@@ -120,6 +120,21 @@ static void sys_image(const u8 *bits, int x, int y, int w, int h, int shade) {
 
 static void sys_redraw(void) { view_redraw(view); }
 
+/* Ours is the part of the screen below the title bar. For the whole screen we draw in the window that
+ * both are in, whatever the OS has marked for drawing, and send the top part to the screen ourselves. */
+static int full;
+static View *window(void) {
+    u32 vt = *(u32 *)view;
+    View *(*f)(View *) = (void *)(vt + *(u32 *)(vt + 0x50));
+    return f(view);
+}
+static void sys_full_screen(int on) {
+    if (full && !on)
+        view_redraw(window());                   /* bring the title bar back */
+    full = on;
+    sys_redraw();
+}
+
 /* ---- sliding from one picture to the next, as the OS does between its screens ----
  * All of Apps is one screen to the OS, so it doesn't do it for us. Everything below the title
  * moves. The title changes at once. */
@@ -170,7 +185,9 @@ static void slide_to(int to) {
         }
     }
     slid = to;
-    Rect all = { SLIDE_TOP, 0, PICTURE_H - 1, SCREEN_W };
+    Rect all = { full ? 0 : SLIDE_TOP, 0, PICTURE_H - 1, SCREEN_W };
+    for (int i = 0; full && i < SLIDE_TOP * PICTURE_W; i++)
+        PICTURE[i] = 0;                         /* or the app's name shows for a moment */
     show_picture(0, &all);
 }
 
@@ -512,7 +529,8 @@ static void *sys_memory(int *size) {
 static void sys_screen(const u8 *rows) {
     if (!port)
         return;
-    u32 *to = (u32 *)(PICTURE + SLIDE_TOP * PICTURE_W), *end = to + SCREEN_H * 10;
+    int top = full ? 0 : SLIDE_TOP;
+    u32 *to = (u32 *)(PICTURE + top * PICTURE_W), *end = to + (full ? FULL_H : SCREEN_H) * 10;
     if ((u32)rows & 3)
         for (u8 *t = (u8 *)to; t < (u8 *)end;)
             *t++ = *rows++;
@@ -534,7 +552,7 @@ static const iPod interface = {
     API_VERSION, sys_fill, sys_text, sys_image, sys_redraw, sys_title, sys_tone, sys_millis,
     sys_random, sys_format, sys_use_menu, sys_quit, sys_save,
     sys_load, sys_read_file, sys_list_folder, sys_text_width, sys_take_buttons,
-    sys_memory, sys_screen, sys_held,
+    sys_memory, sys_screen, sys_held, sys_full_screen,
 };
 
 /* ---- the menu ---- */
@@ -618,6 +636,8 @@ static void close_app(void) {
     if (app && app->stop)
         app->stop();
     give_back();
+    if (full)
+        sys_full_screen(0);
     show_list();
 }
 
@@ -779,6 +799,11 @@ static void on_draw(View *v) {
     port_init(&p);
     port_attach(v, &p);
     view_bounds(v, &r);
+    if (full) {
+        port_attach(window(), &p);
+        r = (Rect){ 0, 0, PICTURE_H, SCREEN_W };
+        port_target(&p, SCREEN_BITS, &r);
+    }
     port_clip(&p, &r);
     port = &p;
     if (mode == LIST || mode == STOPPING)
@@ -789,6 +814,10 @@ static void on_draw(View *v) {
         app->draw();
     port = 0;
     port_free(&p, 0);
+    if (full) {
+        r.bottom = SLIDE_TOP;
+        show_picture(0, &r);
+    }
     new_picture();
 }
 

@@ -21,6 +21,8 @@ typedef u8 View;
 /* drawing */
 #define port_init     OS(0x100304, void, Port *)
 #define port_attach   OS(0x071e04, void, View *, Port *)
+#define port_target   OS(0x0d962c, void, Port *, void *bits, Rect *)     /* where its drawing goes, and how much of that */
+#define SCREEN_BITS   (*(void **)0x383544)
 #define port_clip     OS(0x06ac70, void, Port *, Rect *)
 #define port_free     OS(0x10a4e4, void, Port *, int)
 #define view_bounds   OS(0x0a4bc4, void, View *, Rect *)

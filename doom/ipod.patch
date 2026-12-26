@@ -125,7 +125,7 @@ index b63cac7..776038d 100644
 +    return gamemode == commercial ? HU_TITLE2 : HU_TITLE;
 +}
 diff --git a/doomgeneric/i_video.h b/doomgeneric/i_video.h
-index c8565f4..d1e43fe 100644
+index c8565f4..1e6c8f6 100644
 --- a/doomgeneric/i_video.h
 +++ b/doomgeneric/i_video.h
 @@ -27,6 +27,15 @@
@@ -135,7 +135,7 @@ index c8565f4..d1e43fe 100644
 +// On the iPod the 3D view is drawn at the size it's shown. Menus, the status bar and so on
 +// are still 320 by 200, and are shrunk onto it afterwards. See doom/ipod.c.
 +#define VIEWW 160
-+#define VIEWH 107
++#define VIEWH 128
 +#define BAR_ROWS 16
 +extern unsigned char ipod_view[VIEWW * VIEWH];
 +extern int ipod_dirty_top, ipod_dirty_bottom;    // rows of the 320 by 200 screen drawn on over the view
@@ -1129,7 +1129,7 @@ index 2a60e2f..9776f92 100644
  
  extern fixed_t		rw_distance;
 diff --git a/doomgeneric/r_things.c b/doomgeneric/r_things.c
-index 74e7369..b03a466 100644
+index 74e7369..4d407b5 100644
 --- a/doomgeneric/r_things.c
 +++ b/doomgeneric/r_things.c
 @@ -72,8 +72,8 @@ lighttable_t**	spritelights;
@@ -1152,7 +1152,16 @@ index 74e7369..b03a466 100644
      {
  	negonearray[i] = -1;
      }
-@@ -832,8 +832,8 @@ void R_SortVisSprites (void)
+@@ -685,6 +685,8 @@ void R_DrawPSprite (pspdef_t* psp)
+     vis = &avis;
+     vis->mobjflags = 0;
+     vis->texturemid = (BASEYCENTER<<FRACBITS)+FRACUNIT/2-(psp->sy-spritetopoffset[lump]);
++    if (viewheight/2 > 50)	// a tall view: keep the gun at its bottom
++        vis->texturemid -= (viewheight/2 - 50)*2*FRACUNIT;
+     vis->x1 = x1 < 0 ? 0 : x1;
+     vis->x2 = x2 >= viewwidth ? viewwidth-1 : x2;	
+     vis->scale = pspritescale<<detailshift;
+@@ -832,8 +834,8 @@ void R_SortVisSprites (void)
  //
  // R_DrawSprite
  //

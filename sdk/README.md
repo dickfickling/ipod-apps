@@ -15,7 +15,7 @@ app can provide, and what it can call. A few things to know:
 
 - **Drawing** happens only in `draw()`, which redraws the whole screen. Call
   `ipod->redraw()` when something has changed; don't draw from `tick()`.
-- **The screen** is 160 by 107 below the title bar, in four shades.
+- **The screen** is 160 by 107 below the title bar, or 128 without it, in four shades.
 - **The title** is centred, with room on the right for something short like a score.
 - **Opening and leaving:** the system slides the app in and out. Until it's in, about 0.3 s, `tick()` isn't called and
   `millis()` stands still.
@@ -32,6 +32,8 @@ app can provide, and what it can call. A few things to know:
 - **Fast games:** `ipod->screen(rows)` draws the whole screen from a buffer of your own, and `ipod->held()` says which
   buttons are down now. If you use `held`, wait for all of them to be let go before calling `quit`, or the last press
   lands on the Apps menu. See `doom/ipod.c`.
+- **The whole screen:** `ipod->full_screen(1)` takes the title bar away and gives you 128 rows, `FULL_H`, until you call it
+  with 0 or the app closes. Redraw often: the OS may still draw a battery or play symbol up there now and then.
 - **Needs a newer system:** `build.py` works out the oldest system that an app will run on from what it calls.
 - **Names for saves:** don't use two that are the same but for something on the end, like `game.dat` and
   `game.dat size`. The iPod can take them for one file.

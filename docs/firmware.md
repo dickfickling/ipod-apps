@@ -158,6 +158,9 @@ Paths look like `Apps\System\apps.sys`. Below 0 is an error.
   temporary list; 0xb8eb4(player, 0) is the first half), waits up to 3 s for every block to be free, takes them
   all, keeps a run of neighbours, and returns the rest. The heap's word in front of each block is put back afterwards.
 - The picture on the screen is at 0x3835a0: 40 bytes a row, two bits a pixel, left first, 0 white. An app's part starts at row 19.
+- The window that both our view and the title bar are in comes from the view's method at +0x50. `full_screen` attaches the port
+  to that, then sets what it may draw on with 0xd962c(port, *(0x383544), rect), as attaching limits it to what the OS is
+  redrawing. Redrawing the window itself each time also works, but draws the title too: 39 frames a second, not 50.
 - Two files whose names differ only after a space and the extension, like `a.dsg` and `a.dsg size`, can open as each other.
 
 ## The disk driver, and the 137 GB limit

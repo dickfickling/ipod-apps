@@ -23,6 +23,9 @@ All in December 2026. Newest last; the commits follow the same order.
    artists scattered over the list (see "Stored orders" in firmware.md). Commit 44b447e has both.
    So did holding Menu at startup to leave out `apps.sys`: it worked in the emulator and not on the iPod.
 
+10. **Pinball,** and full screen for it and Doom. Kept to solid black on white with one moving thing, for a slow screen.
+   Pressing late was the worry, so a press can go back in time: the last 0.1 s is played again as if it had been earlier.
+
 ## Decided
 
 - **Fix the header, grow the table.** Firmware is flashed rarely and apps get copied around,

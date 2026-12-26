@@ -38,7 +38,7 @@ static int state, wad_size, wad_got, heap_left;
 static u8 *heap, *wad, *stack;
 static const char *wad_path;
 static char problem[120];
-static u8 frame[107 * 40] __attribute__((aligned(4)));
+static u8 frame[VIEWH * 40] __attribute__((aligned(4)));
 
 /* ---- memory ---- */
 void *ipod_alloc(int n) {
@@ -131,7 +131,7 @@ void I_Sleep(int ms) {
 void I_WaitVBL(int n) {}
 void I_InitTimer(void) {}
 
-/* ---- the screen: a 3D view of 160 by 91 or 107, with a 320 by 200 one shrunk over it ---- */
+/* ---- the screen: a 3D view of 160 by 112 or 128, with a 320 by 200 one shrunk over it ---- */
 enum { CLEAR = 255 };               /* the colour in the big one that lets the view show through */
 byte *I_VideoBuffer;
 byte ipod_view[VIEWW * VIEWH];
@@ -216,13 +216,13 @@ static void shrunk_row(int y, int from, const u8 *under) {
 void I_FinishUpdate(void) {
     if (gamestate != GS_LEVEL || !gametic) {
         memset(frame, 0xff, sizeof frame);
-        for (int y = 0; y < 100; y++)
-            shrunk_row(y + 3, y * 2, 0);
+        for (int y = 0; y < 120; y++)           /* Doom's pixels were taller than wide, by this much */
+            shrunk_row(y + 4, y * 5 / 3, 0);
     } else {
         int bar = automapactive || viewheight != VIEWH;
         for (int y = 0; y < (bar ? VIEWH - BAR_ROWS : VIEWH); y++) {
             if (automapactive)
-                shrunk_row(y, y > 83 ? 166 : y * 2, 0);
+                shrunk_row(y, y * 3 / 2, 0);
             else if (y * 2 + 1 >= ipod_dirty_top && y * 2 < ipod_dirty_bottom && y < (bar ? 84 : 100))
                 shrunk_row(y, y * 2, ipod_view + y * VIEWW);
             else
@@ -522,6 +522,7 @@ static void start(void) {
         state = STOPPED;
     }
 }
+const char *F_Text(void);
 static void tick(void) {
     if (state == LOADING) {
         int n = wad_size - wad_got;
@@ -539,6 +540,12 @@ static void tick(void) {
     } else if (state == PLAYING) {
         call_on(run_frame, stack + STACK);
         I_UpdateSound();
+        /* the menus and scores keep the title bar */
+        static int full;
+        int want = state == PLAYING && !menuactive && !M_Question() && gamestate != GS_INTERMISSION &&
+            !(gamestate == GS_FINALE && F_Text());
+        if (want != full)
+            ipod->full_screen(full = want);
     } else if (state == LEAVING) {
         /* wait for the button to be let go, or its press, still on the way, would open Doom again */
         static int quiet;
@@ -632,7 +639,6 @@ static void draw_menu(void) {
 }
 /* after a level: how it went; after an episode: the story, rolling up the screen */
 const char *HU_LevelName(int episode, int map);
-const char *F_Text(void);
 extern unsigned int finalecount;
 static void draw_between(void) {
     char s[24];

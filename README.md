@@ -44,6 +44,8 @@ The apps:
   picks a number. Play makes small notes instead. New puzzles are made on the iPod, in three
   levels, each with one answer. Menu keeps the game for later.
 - **Doom:** the real one, from its published source. It needs a data file: see [doom/](doom/README.md).
+- **Pinball:** Previous and Next are the flippers, Select pulls the plunger, and a flick of the wheel nudges the
+  table. Its menu has Ball Speed, and Flipper Help, which makes up for the slow screen by counting a press as earlier.
 - **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as
   plain text.
 

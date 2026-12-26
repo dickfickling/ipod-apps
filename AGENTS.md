@@ -15,6 +15,9 @@ Everything works in the emulator, which plays music too. On 25 December 2026 `fl
 this on their real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Doom and borrowing the song cache came on
 the 26th and need only files copied, not flashing. Still unproven:
 
+- Pinball: whether the ball can be seen and the flippers timed. `tests/ball.c` measures both; the numbers to change are at
+  the top of `apps/pinball.c`, and Ball Speed and Flipper Help are in its menu
+- `full_screen`: what the OS draws over the top while an app has it (charging, unplugging)
 - Doom and `tests/memory.c` on hardware: that songs still play after either, and Doom's speed, feel and beeps. The owner
   noticed the screen's contrast drop in games; nothing in the code sets it after startup
 - that the memory it uses is always free on hardware: nothing has gone wrong so far
@@ -50,7 +53,7 @@ events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
   since the OS absorbs some. Lists are alphabetical: Games, Notes, and in Games Doom,
-  MAC-MAN, Simon, Snake, Sudoku. `make.py` puts everything but Notes in Games.
+  MAC-MAN, Pinball, Simon, Snake, Sudoku. `make.py` puts everything but Notes in Games.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
@@ -69,7 +72,7 @@ events give the same result.
 | Changed | Run |
 | --- | --- |
 | an app | `tools/emu.py`, and look at the pictures |
-| MAC-MAN, Sudoku | the command at the top of `tests/macman_sim.c` or `tests/sudoku_sim.c` |
+| MAC-MAN, Sudoku, Pinball | the command at the top of `tests/macman_sim.c`, `sudoku_sim.c` or `pinball_sim.c`. Pinball's says how long a ball lasts for a bot that reacts late: 60 or 120 ms late is nearer a person |
 | `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c020; they're really at the address the memory test shows |
 | `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. Do the memory test and Doom **while a song plays**, and play it again after: a long one starts 5 s before where it was. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
 | `firmware/` | all of that; Brick still plays, pauses, and resumes after a visit to Apps; Solitaire and Contacts still open; both flash tests |

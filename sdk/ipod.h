@@ -21,7 +21,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-enum { SCREEN_W = 160, SCREEN_H = 107 };
+enum { SCREEN_W = 160, SCREEN_H = 107, FULL_H = 128 };
 enum { BLACK, DARK, LIGHT, WHITE };
 enum { PREVIOUS, MENU, PLAY, NEXT, SELECT };           /* left to right, then the centre */
 enum { FONT_MENU, FONT_SMALL, FONT_TINY, FONT_BIG };   /* 15, 13, 11 and 19 pixels high */
@@ -71,6 +71,9 @@ typedef struct {
        top two bits; 0 is white and 3 is black */
     void (*screen)(const u8 *rows);
     int (*held)(void);                                  /* buttons down now: 1 << PREVIOUS and so on */
+    /* ---- since version 4 ---- */
+    void (*full_screen)(int on);                        /* 1: the title bar goes, and the screen has FULL_H rows,
+                                                           in screen() too; best in start() */
 } iPod;
 
 typedef struct {
