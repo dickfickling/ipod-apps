@@ -144,6 +144,20 @@ unmount_disk() {
     diskutil unmountDisk "/dev/$1" >"$WORK/err" 2>&1
 }
 
+# write_at DISK FILE BLOCK_SIZE SEEK: copy a file onto the raw disk.
+# macOS mounts a disk again as soon as something has written to it, and then refuses the next write.
+write_at() {
+    local tries=0
+    while :; do
+        unmount_disk "$1"
+        sudo dd if="$2" of="$RAW$1" bs="$3" seek="$4" conv=notrunc 2>"$WORK/err" && return 0
+        grep -q "Resource busy" "$WORK/err" || return 1
+        tries=$((tries + 1))
+        [ "$tries" -lt 5 ] || return 1
+        sleep 1
+    done
+}
+
 # pick_disk PROMPT: list the disks that may be used and set DISK to the one chosen, or to ""
 pick_disk() {
     local d list="" count=0 i answer
@@ -304,8 +318,8 @@ say "Writing. Don't unplug it..."
 STATE="/dev/$DISK is partly written: count its old contents as lost. Run this again."
 REMOUNT=""
 trap interrupted INT TERM HUP
-if ! sudo dd if="$WORK/new.end" of="$RAW$DISK" bs=512 seek="$END_SEEK" conv=notrunc 2>"$WORK/err" ||
-   ! sudo dd if="$WORK/new.start" of="$RAW$DISK" bs=1048576 conv=notrunc 2>"$WORK/err"; then
+if ! write_at "$DISK" "$WORK/new.end" 512 "$END_SEEK" ||
+   ! write_at "$DISK" "$WORK/new.start" 1048576 0; then
     cat "$WORK/err" >&2
     permission_hint
     die "The write failed. $STATE"
