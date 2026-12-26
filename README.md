@@ -44,6 +44,11 @@ The apps:
   picks a number. Play makes small notes instead. New puzzles are made on the iPod, in three
   levels, each with one answer. Menu keeps the game for later.
 - **Doom:** the real one, from its published source. It needs a data file: see [doom/](doom/README.md).
+- **Hard Drive:** an open road, five stages and a clock. Next is the gas, Play the brake, the wheel steers and Select
+  pauses. Each stage ends in a fork, and the side you take picks the next place. Its menu can move the steering to
+  Previous and Menu, hold the gas for you, or make it plainer: Look: Simple is meant for the iPod's slow screen.
+- **Spin:** turn the wheel the way the arrow points, a point a turn. The arrow flips now and then, and turns the wrong
+  way cost a point. Hold Select to start over.
 - **Pinball:** Previous and Next are the flippers, Select pulls the plunger, and a flick of the wheel nudges the
   table. Its menu has a plainer table, Ball Speed, and Flipper Help, which makes up for the slow screen by counting a press as earlier.
 - **Sound:** Pinball and Doom play in the headphones, music too, at the volume songs were last played at. If a song is playing,

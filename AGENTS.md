@@ -15,6 +15,8 @@ Everything works in the emulator, which plays music too. On 25 December 2026 `fl
 this on their real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Doom and borrowing the song cache came on
 the 26th and need only files copied, not flashing. Still unproven:
 
+- Hard Drive: whether the wheel and Next work at the same time on the real thing (they do in the emulator; if not, its menu
+  has Steer With: Buttons and Gas: Always), how the steering feels (the numbers are at the top), and which Look suits the screen.
 - Pinball: whether the ball can be seen and the flippers timed. `tests/ball.c` measures both; the numbers to change are at
   the top of `apps/pinball.c`, and Ball Speed and Flipper Help are in its menu
 - sound in the headphones: whether it's clean, how loud, any pop as it starts or stops, and songs after it. Try it with the
@@ -56,7 +58,7 @@ events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
   since the OS absorbs some. Lists are alphabetical: Games, Notes, and in Games Doom,
-  MAC-MAN, Pinball, Simon, Snake, Sudoku. `make.py` puts everything but Notes in Games.
+  Hard Drive, MAC-MAN, Pinball, Simon, Snake, Spin, Sudoku. `make.py` puts everything but Notes in Games.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
@@ -77,6 +79,7 @@ events give the same result.
 | Changed | Run |
 | --- | --- |
 | an app | `tools/emu.py`, and look at the pictures |
+| Hard Drive | the command at the top of `tests/drive_sim.c`: how far a bot gets, and pictures of its drive. `tools/drive_art.py` draws the cars and trees. |
 | MAC-MAN, Sudoku, Pinball | the command at the top of `tests/macman_sim.c`, `sudoku_sim.c` or `pinball_sim.c`. Pinball's says how long a ball lasts for a bot that reacts late: 60 or 120 ms late is nearer a person |
 | `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c820; they're really at the address the memory test shows |
 | `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. Do the memory test and Doom **while a song plays**, and play it again after: a long one starts 5 s before where it was. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |

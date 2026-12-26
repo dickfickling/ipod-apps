@@ -27,6 +27,8 @@ All in December 2026. Newest last; the commits follow the same order.
    Pressing late was the worry, so a press can go back in time: the last 0.1 s is played again as if it had been earlier.
 11. **Sound in the headphones,** with a synthesizer for apps, Doom's music and effects, and a tune for Pinball. The emulator learned to
    record it, which found garbage every 0.55 s that no picture would have shown. Apps gave up 2 KB of room for it.
+12. **Hard Drive,** a road with forks, and **Spin.** Both use the wheel all the time. Hard Drive's Look: Simple came from trying
+    Pinball on the real screen, where its shaded table had to be turned off.
 
 ## Decided
 
