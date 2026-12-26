@@ -17,6 +17,8 @@ the 26th and need only files copied, not flashing. Still unproven:
 
 - Pinball: whether the ball can be seen and the flippers timed. `tests/ball.c` measures both; the numbers to change are at
   the top of `apps/pinball.c`, and Ball Speed and Flipper Help are in its menu
+- sound in the headphones: whether it's clean, how loud, any pop as it starts or stops, and songs after it. Try it with the
+  headphones off the ears first, and before any song has been played since a restart as well as after
 - `full_screen`: what the OS draws over the top while an app has it (charging, unplugging)
 - Doom and `tests/memory.c` on hardware: that songs still play after either, and Doom's speed, feel and beeps. The owner
   noticed the screen's contrast drop in games; nothing in the code sets it after startup
@@ -60,6 +62,8 @@ events give the same result.
   variable breaks them, and the compiler may itself rename one (`food` to `food.0`).
 - Test with music on the disk too: `--add FILE:/iPod_Control/iTunes/iTunesDB`. An empty iPod lays out its memory
   differently, which hid off-centre titles, and a real iTunesDB has sort orders in it (mhod 52) that a made-up one may not.
+- Hear it: `WAV=out.wav tools/emu.py ...` records the headphones from startup, in step with the pictures. Look for silences, jumps, and
+  left and right differing. `phones:out` and `phones:in` unplug them.
 - Play music: `tools/mkmusic.py` makes a library out of one mp3. Choose Music, Songs and a song; the last line of `-v` output
   says how much sound was played. Don't use Shuffle Songs with so few songs: Apple's code then writes over the interrupt
   code, and playing hangs. That's what used to look like the emulator hanging on a second song, along with missing parts of it.
@@ -73,7 +77,7 @@ events give the same result.
 | --- | --- |
 | an app | `tools/emu.py`, and look at the pictures |
 | MAC-MAN, Sudoku, Pinball | the command at the top of `tests/macman_sim.c`, `sudoku_sim.c` or `pinball_sim.c`. Pinball's says how long a ball lasts for a bot that reacts late: 60 or 120 ms late is nearer a person |
-| `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c020; they're really at the address the memory test shows |
+| `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c820; they're really at the address the memory test shows |
 | `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. Do the memory test and Doom **while a song plays**, and play it again after: a long one starts 5 s before where it was. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
 | `firmware/` | all of that; Brick still plays, pauses, and resumes after a visit to Apps; Solitaire and Contacts still open; both flash tests |
 | `flash.sh`, `partition.sh`, `ondisk.py`, `blankdisk.py` | `tests/flash_test.sh IPSW windows.img mac.img` (30 checks), `tests/partition_test.sh IPSW` (39 checks). windows.img: `mkdisk.py` with the unpatched `work/Firmware-2.2.3`; mac.img: `tools/mkdisk_hfs.py` with the same |

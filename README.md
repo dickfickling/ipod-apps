@@ -46,6 +46,8 @@ The apps:
 - **Doom:** the real one, from its published source. It needs a data file: see [doom/](doom/README.md).
 - **Pinball:** Previous and Next are the flippers, Select pulls the plunger, and a flick of the wheel nudges the
   table. Its menu has a plainer table, Ball Speed, and Flipper Help, which makes up for the slow screen by counting a press as earlier.
+- **Sound:** Pinball and Doom play in the headphones, music too, at the volume songs were last played at. If a song is playing,
+  Pinball lets it go on and beeps instead.
 - **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as
   plain text.
 
@@ -76,7 +78,7 @@ the screen and a few questions from the player, so most things can be updated wi
 the file and restart. If a bad `apps.sys` stops the iPod from starting, delete it in disk mode.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
 
-- Apps run at 0x34c000, above the OS, in memory nothing else was seen to use: 80 KB each.
+- Apps run at 0x34c800, above the OS, in memory nothing else was seen to use: 78 KB each.
 - Nothing protects the iPod from an app: one that crashes or never returns hangs it until
   it's reset (hold Menu and Play).
 - The iPod setting that starts it in a notes-only mode no longer works.

@@ -4,8 +4,8 @@
 #include "../sdk/appfile.h"
 #include "../sdk/ipod.h"
 
-#define APP_BASE 0x34c000
-#define APP_ROOM 0x14000
+#define APP_BASE 0x34c800
+#define APP_ROOM 0x13800
 #define LOADED   ((AppHeader *)APP_BASE)
 #define PROGRAM  ((u8 *)(APP_BASE + sizeof(AppHeader)))
 
@@ -15,6 +15,7 @@ enum { LIST, RUNNING, MESSAGE, STOPPING };
 extern char bss_start[], bss_end[];
 /* on_open clears ordinary variables; these last until the iPod restarts */
 #define KEEP __attribute__((section(".data.keep")))
+#define LOW __attribute__((section(".low")))      /* below the system, for want of room in it */
 static View *view;
 static Port *port;                       /* set while drawing */
 static int mode, count, chosen, top, wheel_left;
@@ -23,7 +24,7 @@ static int buttons_taken, press_used;
 static u32 clock_at, clock_us, clock_ms, rng;
 static const App *app;
 static const char *message;
-static char names[MAX_APPS][NAME] __attribute__((section(".low")));   /* what is in the folder being shown; kept below the system, to save room */
+static char names[MAX_APPS][NAME] LOW;   /* what is in the folder being shown; kept below the system, to save room */
 static u8 is_folder[MAX_APPS];
 static char folder[PATH];                /* its path, like Apps\\Games */
 static int depth;                        /* 0 is Apps itself */
@@ -33,7 +34,7 @@ static char titles[2][32];
 enum { MAX_BLOCKS = 96 };
 static u8 *lent;                         /* memory borrowed from the song cache, while an app has it */
 static int lent_size, blocks;
-static u32 between[MAX_BLOCKS];          /* the heap's own word in front of each block */
+static u32 between[MAX_BLOCKS] LOW;          /* the heap's own word in front of each block */
 static u8 *spare;                        /* what's left of it for the app */
 static int spare_size, waited;
 
@@ -481,7 +482,7 @@ static void give_back(void) {
 
 /* Get the blocks that aren't in use, keep enough of them in a row, and return the others. */
 static int borrow(int size) {
-    static Block *got[MAX_BLOCKS];
+    Block **got = (Block **)other;               /* no slide is on now */
     Pool *p = song_pool;
     int n = 0, need = (size + sizeof(Block) + STRIDE - 1) / STRIDE, start = -1;
     if (p->magic != POOL_MAGIC || p->stride + 4 != STRIDE)
@@ -548,11 +549,105 @@ static int sys_held(void) {
     return down;
 }
 
+/* ---- sound in the headphones ---- */
+enum { RING_SIZE = RING_END - RING_START, PIECE = 64, PIECE_SIZE = PIECE * 8 };    /* a sample is two frames of 4 bytes */
+static void (*fill_sound)(short *, int);
+static int sounding, ahead_by;
+
+static void sound_off(void) {
+    if (sounding)
+        i2s_stop(1);
+    sounding = 0;
+}
+
+/* Keep the ring filled a little way ahead: further each time it runs dry */
+static void more_sound(void) {
+    if (!sounding)
+        return;
+    u32 to = RING_WRITE;
+    int ahead = to - RING_READ;
+    if (ahead < 0)
+        ahead += RING_SIZE;
+    if (!ahead && ahead_by < RING_SIZE / 3)
+        ahead_by += ahead_by / 2;
+    for (; ahead < ahead_by; ahead += PIECE_SIZE) {
+        short s[PIECE];
+        fill_sound(s, PIECE);
+        u32 *p = (u32 *)to;
+        for (int i = 0; i < PIECE; i++, p += 2)
+            p[0] = p[1] = (u16)s[i] | (u32)s[i] << 16;
+        to = (u32)p == RING_END ? RING_START : (u32)p;
+        RING_WRITE = to;
+    }
+}
+
+static int clock_runs(void) {
+    u32 from = USEC, was = PORT_D & 0x40;
+    for (int changes = 0; USEC - from < 1000;)
+        if ((PORT_D & 0x40) != was && (was ^= 0x40, ++changes == 4))
+            return 1;
+    return 0;
+}
+
+/* Where the ring ends is in r8 as only that interrupt sees it, and the OS doesn't set it until the first song.
+ * So the first time it runs, it goes by way of three more instructions. */
+static int start_sound(void) {
+    static const u32 WAY[] = { 0xe59f8004, 0xe59fa004, 0xea000007, RING_END, 0x40017704 };
+        /* ldr r8, =RING_END; ldr r10, =RING_READ, which is what the first one did; b to the second */
+    u32 first = SOUND_IRQ[0], from;
+    if (first >> 12 != 0xe59fa)
+        return 0;
+    for (int i = 0; i < 5; i++)
+        SOUND_IRQ[i - 10] = WAY[i];
+    SOUND_IRQ[0] = 0xeafffff4;
+    i2s_start(1);
+    for (from = USEC; RING_READ == RING_START && USEC - from < 3000;)
+        ;
+    SOUND_IRQ[0] = first;
+    return RING_READ != RING_START;
+}
+
+static int sys_sound(void (*fill)(short *, int)) {
+    int music = player_state(player);
+    if (!fill || music == 1 || !(PORT_C & 1)) {
+        sound_off();
+        return 0;
+    }
+    fill_sound = fill;
+    int asleep = !(CODEC[9] & 1) || CODEC[6] & 0x98 || (CODEC[8] & 0x1ff) != 0xe3;
+    if (sounding && SECOND_IRQS & 0x20 && !asleep)
+        return 1;
+    sound_off();
+    if (music) {
+        player_stop(player);
+        return 0;
+    }
+    if (I2S || SECOND_IRQS & 0x20)       /* still stopping */
+        return 0;
+    if (asleep) {
+        int left = CODEC_LEVELS[0], right = CODEC_LEVELS[1];
+        codec_open(8);
+        codec_volume(2, left, right);
+    }
+    if (!clock_runs())
+        return 0;
+    RING_READ = RING_WRITE = RING_START;
+    RING_NEXT = 0;
+    sounding = 1;
+    ahead_by = 20 * PIECE_SIZE;          /* 58 ms */
+    more_sound();
+    if (start_sound())
+        return 1;
+    sound_off();
+    return 0;
+}
+
 static const iPod interface = {
     API_VERSION, sys_fill, sys_text, sys_image, sys_redraw, sys_title, sys_tone, sys_millis,
     sys_random, sys_format, sys_use_menu, sys_quit, sys_save,
     sys_load, sys_read_file, sys_list_folder, sys_text_width, sys_take_buttons,
     sys_memory, sys_screen, sys_held, sys_full_screen,
+    sys_sound,
 };
 
 /* ---- the menu ---- */
@@ -635,6 +730,7 @@ static void close_app(void) {
     waited = 0;
     if (app && app->stop)
         app->stop();
+    sound_off();
     give_back();
     if (full)
         sys_full_screen(0);
@@ -884,6 +980,7 @@ static int on_event(View *v, Msg *m) {
              * and leave out those that come early. */
             static u32 ticked;
             u32 now = USEC;
+            more_sound();
             if (now - ticked < 17000) {
                 ;
             } else if (ticked = now, slide == SLIDING) {

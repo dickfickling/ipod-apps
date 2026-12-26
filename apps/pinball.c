@@ -6,7 +6,7 @@
  * light the hole on the right, which then pays the jackpot.
  *
  * The world runs in steps of 4 ms. Places are in 65536ths of a pixel, speeds in those per step. */
-#include "ipod.h"
+#include "chip.h"
 
 enum { ONE = 65536, STEP = 4, MID2 = 107 };                    /* MID2: twice the middle of the playfield */
 #define PX(n) ((int)((n) * 65536.0))
@@ -56,7 +56,7 @@ Game G;
 static Game past[8];                                           /* one for each tick */
 static int past_at;
 int in_list, row, going, keys, wait_release, left_over, last, silent, tone_ends, flicked, flick_at, best;
-static struct { int pace, help, best, plain; } settings;
+static struct { int pace, help, best, plain, sound; } settings;       /* sound: 0 all, 1 no music, 2 none */
 static Seg segs[SEGS];
 static int based;                                              /* once the still part of the picture is drawn */
 static u8 base[FULL_H * 40] __attribute__((aligned(4))), picture[FULL_H * 40] __attribute__((aligned(4)));
@@ -70,11 +70,58 @@ static int root(u32 n) {
         else r >>= 1;
     return r;
 }
-static void beep(int hz, int ms) {
-    int now = ipod->millis();
-    if (silent || tone_ends - now > 40) return;                /* they queue, and late ones are worse than none */
+/* what each thing sounds like in the headphones, and on the beeper */
+enum { FLIP, BUMP, BUMP2, BUMP3, SLING, TARGET_HIT, BANK, LANE, TIMES, HOLE_IN, JACKPOT, EJECT, LAUNCH, DRAIN, SAVED, NUDGE, TILT };
+static const struct { u8 shape, note, volume, fade; short ms, slide, hz, beep; } NOISES[] = {
+    [FLIP] = { NOISE, 88, 50, 130, 30, 0, 300, 10 },
+    [BUMP] = { PULSE, 76, 95, 45, 160, -14, 700, 25 }, [BUMP2] = { PULSE, 79, 95, 45, 160, -14, 800, 25 },
+    [BUMP3] = { PULSE, 83, 95, 45, 160, -14, 900, 25 },
+    [SLING] = { SAW, 64, 95, 60, 120, 18, 500, 25 },
+    [TARGET_HIT] = { SQUARE, 86, 80, 40, 150, 0, 900, 30 }, [BANK] = { SQUARE, 91, 90, 14, 500, 3, 1400, 80 },
+    [LANE] = { THIN, 93, 85, 25, 250, 0, 1200, 30 }, [TIMES] = { SQUARE, 88, 90, 12, 600, 4, 1600, 80 },
+    [HOLE_IN] = { TRIANGLE, 72, 127, 10, 500, -8, 800, 60 }, [JACKPOT] = { SQUARE, 84, 100, 6, 900, 5, 1500, 120 },
+    [EJECT] = { SAW, 52, 100, 40, 200, 22, 400, 40 }, [LAUNCH] = { NOISE, 70, 80, 22, 400, 14, 250, 30 },
+    [DRAIN] = { TRIANGLE, 60, 127, 6, 900, -7, 180, 150 }, [SAVED] = { THIN, 81, 90, 14, 500, 6, 660, 60 },
+    [NUDGE] = { NOISE, 50, 70, 60, 90, 0, 150, 20 }, [TILT] = { SAW, 40, 110, 4, 1000, -3, 120, 250 },
+};
+static int in_headphones;
+static void beep(int what) {
+    static int voice;
+    int now = ipod->millis(), ms = NOISES[what].beep;
+    if (silent || settings.sound == 2) return;
+    if (in_headphones) {
+        voice = (voice + 1) & 3;                               /* voices 4 to 7; the tune has the others */
+        chip_note(4 + voice, NOISES[what].shape, NOISES[what].note, NOISES[what].volume, NOISES[what].ms, NOISES[what].fade);
+        chip_slide(4 + voice, NOISES[what].slide);
+        return;
+    }
+    if (tone_ends - now > 40) return;                          /* they queue, and late ones are worse than none */
     tone_ends = (tone_ends > now ? tone_ends : now) + ms;
-    ipod->tone(hz, ms);
+    ipod->tone(NOISES[what].hz, ms);
+}
+
+/* the tune: sixteen bars of sixteen beats, over the same four parts. The melody rests for the first eight. */
+static const u8 LEAD[] = {
+    0, 128,
+    76, 4, 81, 2, 79, 2, 76, 4, 74, 2, 72, 2,    72, 2, 74, 2, 76, 4, 72, 4, 69, 4,
+    67, 2, 72, 2, 76, 4, 79, 4, 76, 2, 74, 2,    74, 6, 71, 2, 74, 4, 0, 4,
+    76, 4, 81, 2, 83, 2, 84, 4, 83, 2, 81, 2,    81, 2, 79, 2, 77, 4, 81, 4, 84, 4,
+    83, 4, 79, 2, 74, 2, 79, 4, 83, 4,           80, 6, 83, 2, 76, 4, 0, 4,  255 };
+static const u8 HATS[] = { 112, 2, 112, 2, 96, 2, 112, 1, 112, 1, 255 };
+static u8 bass[8 * 16 + 1], runs[8 * 32 + 1];
+static const ChipPart TUNE[] = { { bass, TRIANGLE, 127, 12 }, { runs, THIN, 42, 24 }, { LEAD, PULSE, 66, 5 }, { HATS, NOISE, 26, 110 } };
+static void write_tune(void) {
+    static const u8 CHORDS[8][3] = { { 45, 0, 3 }, { 41, 1, 4 }, { 48, 1, 4 }, { 43, 1, 4 }, { 45, 0, 3 }, { 41, 1, 4 }, { 43, 1, 4 }, { 40, 1, 4 } };
+    static const u8 STEPS[] = { 0, 0, 12, 0, 0, 12, 7, 12 }, RUN[] = { 0, 1, 2, 3, 2, 1, 2, 3 };
+    u8 *b = bass, *r = runs;
+    for (int i = 0; i < 8; i++) {
+        for (int n = 0; n < 8; n++) *b++ = CHORDS[i][0] + STEPS[n] - (CHORDS[i][0] > 45 ? 12 : 0), *b++ = 2;
+        for (int n = 0; n < 16; n++) {
+            int k = RUN[n & 7];
+            *r++ = CHORDS[i][0] + 24 + (k == 1 ? CHORDS[i][2] : k == 2 ? 7 : k == 3 ? 12 : 0), *r++ = 1;
+        }
+    }
+    *b = *r = 255;
 }
 static void say(const char *a, const char *b) {
     ipod->format(G.say[0], "%s", a);
@@ -149,12 +196,12 @@ static void lost(void) {
         G.saved = 1;
         new_ball();
         say("Ball", "saved");
-        beep(660, 60);
+        beep(SAVED);
         return;
     }
     G.state = WAIT;
     G.timer = G.now + MS(1200);
-    beep(180, 150);
+    beep(DRAIN);
     if (G.ball < BALLS) say("Lost", "it");
 }
 static void rules(void) {
@@ -165,7 +212,7 @@ static void rules(void) {
     }
     if (lane && lane != G.on_lane) {
         add(50);
-        beep(1200, 30);
+        beep(LANE);
         G.lanes |= 1 << (lane - 1);
         if (G.lanes == 7) {
             G.lanes = 0;
@@ -174,7 +221,7 @@ static void rules(void) {
             char s[10];
             ipod->format(s, "x%d", G.times);
             say("Scores", s);
-            beep(1600, 80);
+            beep(TIMES);
         }
     }
     G.on_lane = lane;
@@ -189,11 +236,11 @@ static void rules(void) {
                 add(5000);
                 G.lit = 0;
                 say("Jackpot", "");
-                beep(1000, 60), beep(1500, 60);
+                beep(JACKPOT);
                 if (++G.jackpots == 3) G.ball--, say("Extra", "ball");
             } else {
                 add(250);
-                beep(800, 60);
+                beep(HOLE_IN);
             }
         }
     }
@@ -225,7 +272,7 @@ static void step(void) {
         G.state = LIVE;
         G.free_at = G.now + MS(1500);
         G.vx = -SPEED(75), G.vy = -SPEED(35);
-        beep(400, 40);
+        beep(EJECT);
     }
     if (G.state != LIVE) return;
 
@@ -246,18 +293,18 @@ static void step(void) {
                 kick(SPEED(95));
                 G.flash[3 + k] = G.now + MS(120);
                 add(10);
-                beep(500, 25);
+                beep(SLING);
             }
         if (target >= 0 && !G.quiet) {
             G.targets |= 1 << target;
             add(100);
-            beep(900, 30);
+            beep(TARGET_HIT);
             if (G.targets == 7) {
                 G.targets_back = G.now + MS(1500);
                 add(500);
                 G.lit = 1;
                 say("Hole", "is lit");
-                beep(1400, 80);
+                beep(BANK);
             }
         }
     }
@@ -268,7 +315,7 @@ static void step(void) {
             kick(SPEED(100));
             G.flash[i] = G.now + MS(120);
             add(20);
-            beep(700 + 100 * i, 25);
+            beep(BUMP + i);
         }
     for (int i = 0; i < 2; i++) {
         int ux, uy;
@@ -300,7 +347,8 @@ static void start(void) {
     ipod->use_menu(1);
     ipod->take_buttons(1);
     settings.pace = 2;
-    ipod->load("settings", &settings, sizeof settings);
+    if (!ipod->load("settings", &settings, sizeof settings))
+        ipod->load("settings", &settings, sizeof settings - 4);    /* from before there was sound */
     if (settings.pace < 0 || settings.pace > 4 || settings.help < 0 || settings.help > 5) settings.pace = 2, settings.help = 0;
     going = ipod->load("game", &G, sizeof G) && G.state != OVER;
     if (!going) new_game();
@@ -319,6 +367,7 @@ static void start(void) {
         s->len = root((dx * dx + dy * dy) << 16);
         s->ux = dx * 256 * 16384 / s->len, s->uy = dy * 256 * 16384 / s->len;
     }
+    write_tune();
     open_list();
 }
 static void keep(void) {
@@ -330,11 +379,11 @@ static void nudge(int way) {
     G.vx += way * SPEED(28);
     G.vy -= SPEED(18);
     G.tilt += MS(1500);
-    beep(150, 20);
+    beep(NUDGE);
     if (G.tilt > MS(3600)) {
         G.tilted = 1;
         say("Tilt", "");
-        beep(120, 250);
+        beep(TILT);
     }
 }
 static void tick(void) {
@@ -343,6 +392,10 @@ static void tick(void) {
     keys = (held >> PREVIOUS & 1) | (held >> NEXT & 1) << 1 | (held >> SELECT & 1) << 2;
     if (wait_release && !(keys & 4)) wait_release = 0;
     if (wait_release) keys &= 3;
+    in_headphones = settings.sound < 2 && ipod->sound(chip_fill);
+    if (settings.sound == 2) ipod->sound(0);
+    int play = !in_list && !settings.sound && G.state != OVER;
+    if (play != !!chip_tune) chip_play(play ? TUNE : 0, 4, 118);
     if (in_list) return;
     if (passed > 60) passed = 60;
     if (passed < 0) passed = 0;
@@ -364,7 +417,7 @@ static void tick(void) {
         if (pressed & 1) l = (l >> 1 | l << 2) & 7;
         if (pressed & 2) l = (l << 1 | l >> 2) & 7;
         G.lanes = l;
-        if (!G.tilted) beep(300, 10);
+        if (!G.tilted) beep(FLIP);
     }
     if (G.state == READY) {
         if (keys & 4) {
@@ -377,7 +430,7 @@ static void tick(void) {
             G.quiet = 1;
             G.launched = G.now;
             G.say_until = 0;
-            beep(250, 30);
+            beep(LAUNCH);
         }
     }
     if (G.state == OVER) {
@@ -409,6 +462,7 @@ static int button(int b) {
         if (what == 2) settings.pace = (settings.pace + 1) % 5;
         if (what == 3) settings.help = (settings.help + 1) % 6;
         if (what == 4) settings.plain = !settings.plain, based = 0;
+        if (what == 5) settings.sound = (settings.sound + 1) % 3;
         if (what > 1) keep();
         ipod->redraw();
     }
@@ -420,7 +474,7 @@ static void wheel(int n) {
     flick_at = now;
     flicked += n;
     if (in_list) {
-        int rows = 4 + going;
+        int rows = 5 + going;
         if (flicked >= 6 || flicked <= -6) {
             row += flicked > 0 ? 1 : -1;
             flicked = 0;
@@ -540,20 +594,20 @@ static void arrow(u8 *p, int x, int y, int way, int on) {
         for (int j = -i / 2; j <= i / 2; j++) dot(p, x + way * i, y + j, on || i == 6 || j == -i / 2 || j == i / 2 ? 3 : 0);
 }
 static void draw_list(void) {
-    static const char *const names[] = { "Continue", "New Game", "Ball Speed", "Flipper Help", "Table" };
+    static const char *const names[] = { "Continue", "New Game", "Ball Speed", "Flipper Help", "Table", "Sound" };
     char s[24];
-    for (int i = 0; i < 4 + going; i++) {
+    for (int i = 0; i < 5 + going; i++) {
         int what = i + !going, y = i * 18, ink = i == row ? WHITE : BLACK;
         if (i == row) ipod->fill(0, y, SCREEN_W, 18, BLACK);
         ipod->text(names[what], 6, y + 1, FONT_MENU, LEFT, ink);
         if (what == 2) ipod->format(s, "%d%%", PACE[settings.pace]);
         else if (what == 3) ipod->format(s, settings.help ? "%d ms" : "Off", HELP[settings.help]);
         else if (what == 4) ipod->format(s, settings.plain ? "Plain" : "Shaded");
+        else if (what == 5) ipod->format(s, settings.sound == 0 ? "All" : settings.sound == 1 ? "No Music" : "Off");
+        else if (what == 1 && settings.best) ipod->format(s, "%d", settings.best);
         else continue;
         ipod->text(s, SCREEN_W - 6, y + 1, FONT_MENU, RIGHT, ink);
     }
-    ipod->format(s, "Best: %d", settings.best);
-    ipod->text(s, SCREEN_W / 2, 92, FONT_SMALL, CENTER, BLACK);
 }
 static void draw(void) {
     enum { X = 139 };                                          /* the middle of the scoreboard */

@@ -74,6 +74,12 @@ typedef struct {
     /* ---- since version 4 ---- */
     void (*full_screen)(int on);                        /* 1: the title bar goes, and the screen has FULL_H rows,
                                                            in screen() too; best in start() */
+    /* ---- since version 5 ---- */
+    /* Sound in the headphones. Call it in every tick(), with a function that fills in the next `count` samples:
+       22050 a second, -32768 to 32767. Returns 1 while they're heard. 0, and nothing is heard, if there are no
+       headphones or a song is playing, so use tone() then. 0 instead of a function turns it off. sdk/chip.h
+       makes notes and noises to put in. */
+    int (*sound)(void (*fill)(short *samples, int count));
 } iPod;
 
 typedef struct {

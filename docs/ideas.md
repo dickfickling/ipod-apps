@@ -39,6 +39,5 @@ Nothing below is promised or started.
 - **Other people's work on this software:** Frogger (MIT) starts from a loader that skips its patches if Menu is held, and
   resets SD cards that stop answering. RainbOS 3G (GPL) loads extensions. Both use some of the memory this does, so
   they can't be installed together as they are.
-- **Sound in the headphones:** apps can only beep. The second CPU feeds the sound chip from a fast interrupt (see Sound in
-  firmware.md), and the emulator takes what it's sent, so it could be tested. Not known yet: how to switch the codec on
-  and off, and share it with the player. Then chiptunes, and Doom's own sounds.
+- **More with sound:** the older games still only beep. Simon would suit it best. Sounds over a song that's playing could be mixed
+  into the ring a little ahead, as Frogger does with clicks.

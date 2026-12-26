@@ -17,8 +17,9 @@ Doom from its published source, by way of [doomgeneric](https://github.com/ozkl/
 | Play + Menu | map |
 | Menu | menu |
 
-It uses the memory the iPod keeps songs in, so the music stops when it opens. There is no music in the game, and its sounds
-are the ones Doom had for the PC's beeper, on the iPod's own.
+It uses the memory the iPod keeps songs in, so the music stops when it opens. In the headphones there are
+Doom's own effects, and its music on a small synthesizer. Without headphones, the effects are the ones Doom had for the
+PC's beeper, on the iPod's own.
 
 **Building:** `python3 doom/build.py`. `ipod.c` is the iPod's side of it, `libc.c` and `include/` are the parts of the C library it
 needs, and `ipod.patch` is what's changed in Doom's source. About 30 frames a second in the emulator.

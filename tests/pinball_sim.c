@@ -12,6 +12,7 @@ static void s_none() {} static void s_int(int a) {} static void s_tone(int a, in
 static u32 s_ms(void) { return T; } static int s_rand(int n) { return rand() % n; }
 static int s_fmt(char *o, const char *f, ...) { va_list a; va_start(a, f); int n = vsprintf(o, f, a); va_end(a); return n; }
 static int s_save(const char *n, const void *d, int s) { return 1; } static int s_load(const char *n, void *d, int s) { return 0; }
+static int s_sound(void (*f)(short *, int)) { return 0; }
 static int s_held(void) { return H; }
 static int cmp(const void *a, const void *b) { return *(int *)a - *(int *)b; }
 int main(int c, char **v) {
@@ -19,7 +20,7 @@ int main(int c, char **v) {
     double seconds = 0, fast = 0; long ticks = 0; int balls = 0, mult = 0;
     static iPod I = { .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none,
         .tone = s_tone, .millis = s_ms, .random = s_rand, .format = s_fmt, .use_menu = s_int, .quit = s_none, .save = s_save, .load = s_load,
-        .take_buttons = s_int, .screen = (void *)s_none, .held = s_held, .full_screen = s_int };
+        .take_buttons = s_int, .screen = (void *)s_none, .held = s_held, .full_screen = s_int, .sound = s_sound };
     ipod = &I; start();
     settings.help = c > 3 ? atoi(v[3]) : 0;
     for (int g = 0; g < games; g++) {

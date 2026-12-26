@@ -227,7 +227,7 @@ index 733b290..6f4d79c 100644
  
  
 diff --git a/doomgeneric/m_menu.c b/doomgeneric/m_menu.c
-index 6df9655..621fa95 100644
+index 6df9655..0ccfe81 100644
 --- a/doomgeneric/m_menu.c
 +++ b/doomgeneric/m_menu.c
 @@ -220,6 +220,9 @@ int  M_StringWidth(char *string);
@@ -249,15 +249,6 @@ index 6df9655..621fa95 100644
      {2,"M_SCRNSZ",	M_SizeDisplay,'s'},
      {-1,"",0,'\0'},
      {2,"M_MSENS",	M_ChangeSensitivity,'m'},
-@@ -424,7 +427,7 @@ menuitem_t SoundMenu[]=
- {
-     {2,"M_SFXVOL",M_SfxVol,'s'},
-     {-1,"",0,'\0'},
--    {2,"M_MUSVOL",M_MusicVol,'m'},
-+    {-1,"M_MUSVOL",M_MusicVol,'m'},
-     {-1,"",0,'\0'}
- };
- 
 @@ -634,14 +637,12 @@ void M_DoSave(int slot)
  //
  void M_SaveSelect(int choice)
@@ -307,7 +298,7 @@ index 6df9655..621fa95 100644
      R_SetViewSize (screenblocks, detailLevel);
  }
  
-@@ -1950,88 +1934,57 @@ static void M_DrawOPLDev(void)
+@@ -1950,88 +1934,59 @@ static void M_DrawOPLDev(void)
  //
  void M_Drawer (void)
  {
@@ -391,7 +382,7 @@ index 6df9655..621fa95 100644
 +	{ "M_JKILL", "I'm too young to die" }, { "M_ROUGH", "Hey, not too rough" }, { "M_HURT", "Hurt me plenty" },
 +	{ "M_ULTRA", "Ultra-Violence" }, { "M_NMARE", "Nightmare!" }, { "M_ENDGAM", "End Game" },
 +	{ "M_MESSG", "Messages" }, { "M_SCRNSZ", "Status Bar" }, { "M_MSENS", "Turning" },
-+	{ "M_SVOL", "Sound" }, { "M_SFXVOL", "Effects" },
++	{ "M_SVOL", "Sound" }, { "M_SFXVOL", "Effects" }, { "M_MUSVOL", "Music" },
 +    };
 +    int i, k;
  
@@ -425,6 +416,8 @@ index 6df9655..621fa95 100644
 +	    M_snprintf(value, 8, "%d", mouseSensitivity + 1);
 +	if (currentMenu == &SoundDef && i == sfx_vol)
 +	    M_snprintf(value, 8, "%d", sfxVolume);
++	if (currentMenu == &SoundDef && i == music_vol)
++	    M_snprintf(value, 8, "%d", musicVolume);
 +	return i == itemOn ? 2 : 1;
      }
 +    return 0;
@@ -441,7 +434,7 @@ index 6df9655..621fa95 100644
  }
  
  
-@@ -2123,3 +2076,8 @@ void M_Init (void)
+@@ -2123,3 +2078,8 @@ void M_Init (void)
      //opldev = M_CheckParm("-opldev") > 0;
  }
  

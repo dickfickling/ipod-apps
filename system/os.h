@@ -138,7 +138,7 @@ enum { K_PREV = 0x59, K_MENU = 0x6e, K_PLAY = 0x10, K_NEXT = 0x5a, K_SELECT = 0x
 /* ---- what the loader in the firmware expects at the start of Apps\System\apps.sys.
  * The firmware is only flashed once, so THIS MUST NEVER CHANGE. ---- */
 #define SYSTEM_BASE  0x347000
-#define SYSTEM_ROOM  0x5000      /* up to 0x34c000; apps get the rest, up to 0x360000 */
+#define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34c800, and apps get the rest, up to 0x360000 */
 #define SYSTEM_MAGIC 0x31535950  /* "PYS1" */
 typedef struct {
     u32 magic, file_size;
@@ -158,3 +158,23 @@ typedef struct {
     int (*call[5])(int value, void *what);
 } Extras;
 #define EXTRAS ((Extras *)(SYSTEM_BASE + sizeof(System)))
+
+/* Sound in the headphones. When no song is loaded all of this is idle. The second CPU's fast interrupt sends
+ * what's between READ and WRITE, 16 bit stereo at 44.1 kHz, and silence when there's nothing. The ring is at
+ * the address that both CPUs see the same way, without their caches. */
+#define RING_START    0x04449f80u
+#define RING_END      0x04461980u
+#define SOUND_IRQ     ((volatile u32 *)0x400177c0)     /* that interrupt's code; the 10 words before it are free */
+#define RING_READ     (*(volatile u32 *)0x40017704)
+#define RING_NEXT     (*(volatile u32 *)0x40017708)    /* where the next song starts, or 0 */
+#define RING_WRITE    (*(volatile u32 *)0x4001770c)
+#define i2s_start     OS(0x1258b8, void, int)          /* 1: with the second CPU. Waits for the codec's clock */
+#define i2s_stop      OS(0x12588c, void, int)
+#define I2S           (*(volatile u32 *)0xc0002500)
+#define SECOND_IRQS   (*(volatile u32 *)0xcf001030)    /* the interrupts it takes; 0x20 is sound */
+#define PORT_C        (*(volatile u32 *)0xcf000038)    /* bit 0: headphones are in */
+#define PORT_D        (*(volatile u32 *)0xcf00003c)    /* bit 6: the codec's left/right clock */
+#define CODEC         ((volatile u16 *)0x044be49c)     /* the OS's copy of its registers, number << 9 | value */
+#define codec_open    OS(0x13fc38, void, int)          /* 8: 44.1 kHz. Sets the volume very high! */
+#define codec_volume  OS(0x1403d0, void, int, int left, int right)     /* 2: both */
+#define CODEC_LEVELS  ((volatile u16 *)0x04449e06)     /* what they were last set to */

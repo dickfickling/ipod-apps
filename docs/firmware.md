@@ -36,7 +36,7 @@ PP5002: two ARM7TDMI cores, no divide or floating point. 32 MB of RAM. A 160x128
 | 0x360000-0x36fc00 | used by code the OS copies in |
 | 0x37c000-0x600000 | screens and labels are in here |
 
-Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34c000 (0x14000, of which the first 32 are the
+Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34c800 (0x13800, of which the first 32 are the
 header). Just below 0x347000: 0x346ffc which mode Brick's screen is in, 0x346ff8 whether Brick was
 paused, 0x346ff4 the title label's old width.
 
@@ -187,6 +187,20 @@ firmware**. Don't format a card bigger than that for an unpatched OS or use it i
 
 The Clicker setting is at 0x420a34: bit 0 plays Apple's click, `os_tone(100, 100)`, at 0xf461c and 0xa2a3c;
 bit 1 is a separate switch, probably the headphones (*read*). 0xd85cc sets it, and 0xc3a98 loads it at boot. Apps' tones need bit 0.
+
+### In the headphones (seen in the emulator, and heard in its recordings; not yet on a real iPod)
+
+When no song is loaded, the way songs are played is free to use:
+
+- The second CPU's fast interrupt (code at 0x400177c0, copied there from 0x3443d4 or a near twin) sends 16 bit stereo at 44.1 kHz from
+  a ring at 0x4449f80-0x4461980. It reads at `[0x40017704]` up to `[0x4001770c]`, and sends silence if they're the same.
+- **The ring's end is in r8 of that interrupt's own registers, and nothing sets it before the first song.** Until then it would run
+  on past the end. `start_sound` puts three instructions in front of the interrupt, for its first run, that set it.
+- 0x1258b8(1) starts it, after waiting (for ever) for the codec's clock, and 0x12588c(1) stops it. Paused songs are stopped
+  that way, but keep their place in the ring, so for them the player has to be stopped first.
+- The codec, a WM8731, is set up at startup and stays on after songs. Its registers' last values are at 0x44be49c. 0x13fc38(8) sets it up
+  again and **turns the volume nearly all the way up**; 0x1403d0(2, left, right) is the volume, and what it was is at 0x4449e06.
+- Worked out from Frogger's notes on its headphone clicks (MIT), which don't use the ring when nothing is playing.
 
 ## Music player and headphones
 

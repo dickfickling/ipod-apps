@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..0c27974
+index 0000000..a56cb7f
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,344 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out]...
 +use clicky_core::{
@@ -312,6 +312,18 @@ index 0000000..0c27974
 +        println!("  regs {:x?}", sys.regs(i));
 +    }
 +    println!("{}", sys.irq_debug());
++    if let Ok(path) = std::env::var("WAV") {
++        let data: Vec<u8> = sys.board.i2s_heard.iter().flat_map(|s| s.to_le_bytes()).collect();
++        let mut w = b"RIFF".to_vec();
++        w.extend((36 + data.len() as u32).to_le_bytes());
++        w.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
++        w.extend(44100u32.to_le_bytes());
++        w.extend(176400u32.to_le_bytes());
++        w.extend(b"\x04\0\x10\0data");
++        w.extend((data.len() as u32).to_le_bytes());
++        w.extend(data);
++        std::fs::write(path, w).unwrap();
++    }
 +    println!("played {:.2} s of sound", sys.board.i2s_played as f64 / 88_200.0);
 +    if std::env::var("TONES").is_ok() {
 +        println!("tones: {:?}", sys.board.tones);
@@ -377,10 +389,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..fdd7e4a
+index 0000000..b691a8a
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,1016 @@
+@@ -0,0 +1,1041 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -517,6 +529,11 @@ index 0000000..fdd7e4a
 +    i2s_level: u32,
 +    i2s_clock: u32,
 +    pub i2s_played: u64,
++    /// between the left sample and the right
++    i2s_frame: bool,
++    i2s_queue: std::collections::VecDeque<i16>,
++    /// what came out from the start, silence too: left, right, left...
++    pub i2s_heard: Vec<i16>,
 +    /// how the two cores signal each other: some shared bits, and a word that interrupts
 +    mailbox: u32,
 +    signal: u32,
@@ -813,7 +830,20 @@ index 0000000..fdd7e4a
 +                g.update();
 +            }
 +            0xc000_2500 => self.i2s_on = val & 5 == 5,
-+            0xc000_2540 => self.i2s_level = (self.i2s_level + 1).min(I2S_FIFO),
++            0xc000_251c => {
++                if val & 0x10000 != 0 {
++                    self.i2s_level = 0; // reset
++                    self.i2s_queue.clear();
++                    self.i2s_frame = false;
++                }
++                self.misc.insert(addr, val);
++            }
++            0xc000_2540 => {
++                if self.i2s_level < I2S_FIFO {
++                    self.i2s_level += 1;
++                    self.i2s_queue.push_back((val >> 16) as i16);
++                }
++            }
 +            0xc800_4004 => self.mailbox |= val,
 +            0xc800_4008 => self.mailbox &= !val,
 +            0xc800_4010 => {
@@ -970,6 +1000,9 @@ index 0000000..fdd7e4a
 +            i2s_level: 0,
 +            i2s_clock: 0,
 +            i2s_played: 0,
++            i2s_frame: false,
++            i2s_queue: Default::default(),
++            i2s_heard: vec![],
 +            mailbox: 0,
 +            signal: 0,
 +            signal_irq: false,
@@ -1150,10 +1183,14 @@ index 0000000..fdd7e4a
 +            b.i2s_clock -= 1_000_000;
 +            // the codec's left/right clock, which the OS waits for before it starts
 +            b.gpio[3].input ^= 0x40;
-+            if b.i2s_on && b.i2s_level > 0 {
++            let mut sample = 0;
++            if b.i2s_on && b.i2s_level > 0 && (b.i2s_frame || b.i2s_heard.len() & 1 == 0) {
 +                b.i2s_level -= 1;
 +                b.i2s_played += 1;
++                sample = b.i2s_queue.pop_front().unwrap_or(0);
++                b.i2s_frame = !b.i2s_frame;
 +            }
++            b.i2s_heard.push(sample);
 +        }
 +
 +        if now.wrapping_sub(self.wheel_at) > 2000 {

@@ -14,6 +14,7 @@
 #include "d_main.h"
 #include "doomkeys.h"
 #include "i_sound.h"
+#include "sounds.h"
 #include "i_swap.h"
 #include "i_system.h"
 #include "i_timer.h"
@@ -311,13 +312,18 @@ void I_StartTic(void) {
 void I_InitJoystick(void) {}
 void I_BindJoystickVariables(void) {}
 
-/* ---- sound: Doom's effects for the PC's beeper suit the iPod's, one note every 1/140 s ---- */
+/* ---- sound: in the headphones, Doom's own effects, and its music on the synthesizer. Without them, its
+ * effects for the PC's beeper, which suit the iPod's, one note every 1/140 s ---- */
+#define CHIP_VOICES 9
+#include "chip.h"
 int snd_sfxdevice, snd_musicdevice, snd_samplerate, snd_cachesize, snd_maxslicetime_ms;
 char *snd_musiccmd = "";
 static const u8 *notes;
-static int notes_left, notes_priority;
+static int notes_left, notes_priority, in_headphones;
 static u32 sung_until;
 static u16 pitch[128];
+static struct { const u8 *at, *end; int volume; } effects[8];
+static short sampled[NUMSFX];                           /* lumps, plus 1 */
 
 void I_InitSound(boolean prefix) {
     u32 f = 175 << 16;
@@ -326,12 +332,29 @@ void I_InitSound(boolean prefix) {
         f += (f >> 10) * 30;                            /* 24 steps to an octave */
     }
 }
-int I_GetSfxLumpNum(sfxinfo_t *s) {
+static int sound_lump(const char *kind, sfxinfo_t *s) {
     char name[9];
-    snprintf(name, sizeof name, "dp%s", s->link ? s->link->name : s->name);
+    snprintf(name, sizeof name, "%s%s", kind, s->link ? s->link->name : s->name);
     return W_CheckNumForName(name);
 }
+int I_GetSfxLumpNum(sfxinfo_t *s) {
+    sampled[s - S_sfx] = sound_lump("ds", s) + 1;
+    return sound_lump("dp", s);
+}
 int I_StartSound(sfxinfo_t *s, int channel, int volume, int side) {
+    if (in_headphones) {
+        int lump = sampled[s - S_sfx] - 1;
+        if (lump < 0 || channel < 0 || channel >= 8)
+            return channel;
+        const u8 *p = W_CacheLumpNum(lump, PU_STATIC);
+        int n = p[4] | p[5] << 8 | p[6] << 16;
+        if (n > W_LumpLength(lump) - 8)
+            n = W_LumpLength(lump) - 8;
+        effects[channel].at = p + 8;
+        effects[channel].end = p + 8 + n;
+        effects[channel].volume = volume;
+        return channel;
+    }
     if (volume < 24 || s->lumpnum < 0 || (notes_left && s->priority > notes_priority))
         return channel;
     const u8 *p = W_CacheLumpNum(s->lumpnum, PU_STATIC);
@@ -340,7 +363,7 @@ int I_StartSound(sfxinfo_t *s, int channel, int volume, int side) {
     notes_priority = s->priority;
     return channel;
 }
-void I_UpdateSound(void) {
+static void beeps(void) {
     u32 now = ipod->millis();
     if ((int)(sung_until - now) < 0)
         sung_until = now;
@@ -356,21 +379,185 @@ void I_UpdateSound(void) {
     }
 }
 void I_ShutdownSound(void) {}
-void I_UpdateSoundParams(int c, int volume, int side) {}
-void I_StopSound(int c) {}
-boolean I_SoundIsPlaying(int c) { return notes_left > 0; }
+void I_UpdateSoundParams(int c, int volume, int side) {
+    if (c >= 0 && c < 8)
+        effects[c].volume = volume;
+}
+void I_StopSound(int c) {
+    if (c >= 0 && c < 8)
+        effects[c].at = effects[c].end = 0;
+}
+boolean I_SoundIsPlaying(int c) {
+    return in_headphones && c >= 0 && c < 8 ? effects[c].at < effects[c].end : notes_left > 0;
+}
 void I_PrecacheSounds(sfxinfo_t *s, int n) {}
 void I_BindSoundVariables(void) {}
+
+/* Doom's music is a list of notes, much like MIDI: 16 channels, the last for drums, in 1/140 s. */
+static const u8 *song, *song_at;
+static int song_left, song_loops, song_paused, song_volume = 64;
+static struct { u8 patch, volume, bend, last; } parts[16];
+static struct { u8 part, note, going; u32 since; u32 step; } playing[CHIP_VOICES];
+static u32 song_clock;
+
+/* a shape and a way of fading for each family of eight instruments */
+static const u8 FAMILY[16][3] = {                       /* shape, loudness in 16ths, fade */
+    { PULSE, 12, 14 }, { TRIANGLE, 16, 22 }, { SQUARE, 8, 0 }, { SAW, 11, 5 }, { TRIANGLE, 20, 6 }, { SAW, 8, 1 }, { SAW, 7, 0 },
+    { PULSE, 11, 2 }, { PULSE, 9, 1 }, { TRIANGLE, 15, 0 }, { SQUARE, 9, 2 }, { SAW, 7, 1 }, { THIN, 9, 2 }, { PULSE, 10, 14 },
+    { TRIANGLE, 14, 20 }, { NOISE, 5, 6 },
+};
+static u32 bent(u32 step, int bend) { return step + ((int)(step >> 10) * (bend - 128) * 123 >> 7); }   /* two semitones each way */
+static void play_note(int part, int note, int volume) {
+    int best = 0, loud = volume * parts[part].volume * song_volume >> 14;       /* 120 at most */
+    u32 oldest = ~0u;
+    for (int i = 0; i < CHIP_VOICES; i++) {             /* a quiet one, or else the one that began first */
+        u32 age = chip_voices[i].level < 256 ? 0 : playing[i].since + (playing[i].going ? 1 << 30 : 0);
+        if (age < oldest)
+            oldest = age, best = i;
+    }
+    if (part == 15) {
+        if (note == 35 || note == 36)
+            chip_note(best, TRIANGLE, 45, loud, 140, 40), chip_slide(best, -28);
+        else if (note == 38 || note == 40 || note == 39)
+            chip_note(best, NOISE, 100, loud * 5 / 8, 160, 45);
+        else if (note == 42 || note == 44 || note == 54 || note == 69 || note == 70)
+            chip_note(best, NOISE, 118, loud / 4, 50, 110);
+        else if (note == 46 || note == 49 || note == 51 || note == 52 || note == 55 || note == 57 || note == 59)
+            chip_note(best, NOISE, 114, loud * 3 / 8, 700, 12);
+        else if (note >= 41 && note <= 50)
+            chip_note(best, TRIANGLE, note + 6, loud, 200, 26), chip_slide(best, -10);
+        else
+            chip_note(best, NOISE, 108, loud / 3, 60, 90);
+    } else {
+        const u8 *f = FAMILY[parts[part].patch >> 3 & 15];
+        chip_note(best, f[0], note, loud * f[1] >> 4 > 110 ? 110 : loud * f[1] >> 4, -1, f[2]);
+        playing[best].step = chip_voices[best].step;
+        chip_voices[best].step = bent(playing[best].step, parts[part].bend);
+    }
+    playing[best].part = part;
+    playing[best].note = note;
+    playing[best].going = part != 15;
+    playing[best].since = ++song_clock;
+}
+static void let_go(int part, int note) {                /* note < 0: all of them */
+    for (int i = 0; i < CHIP_VOICES; i++)
+        if (playing[i].going && playing[i].part == part && (note < 0 || playing[i].note == note)) {
+            playing[i].going = 0;
+            chip_voices[i].fade = 60;
+            chip_voices[i].blocks = 60;
+        }
+}
+static void song_events(void) {                         /* until the next wait */
+    for (int most = 0; most < 400; most++) {
+        int e = *song_at++, part = e & 15, a, b;
+        switch (e >> 4 & 7) {
+        case 0:
+            let_go(part, *song_at++ & 127);
+            break;
+        case 1:
+            a = *song_at++;
+            if (a & 128)
+                parts[part].last = *song_at++ & 127;
+            play_note(part, a & 127, parts[part].last);
+            break;
+        case 2:
+            parts[part].bend = *song_at++;
+            for (int i = 0; i < CHIP_VOICES; i++)
+                if (playing[i].going && playing[i].part == part)
+                    chip_voices[i].step = bent(playing[i].step, parts[part].bend);
+            break;
+        case 3:
+            a = *song_at++;
+            if (a == 10 || a == 11)
+                let_go(part, -1);
+            break;
+        case 4:
+            a = *song_at++, b = *song_at++;
+            if (a == 0)
+                parts[part].patch = b;
+            if (a == 3)
+                parts[part].volume = b & 127;
+            break;
+        case 6:
+            for (int i = 0; i < 16; i++)
+                let_go(i, -1);
+            if (!song_loops) {
+                song = 0;
+                return;
+            }
+            song_at = song + (song[6] | song[7] << 8);
+            song_left += 157;                           /* never two in no time */
+            return;
+        }
+        if (e & 128) {
+            u32 wait = 0;
+            do
+                wait = wait << 7 | (*song_at & 127);
+            while (*song_at++ & 128);
+            song_left += wait * 315 / 2;                /* samples: 22050 / 140 */
+            if (wait)
+                return;
+        }
+    }
+}
+/* called by the system, between frames and during loading: 64 samples at a time */
+static void fill_in(short *s, int n) {
+    if (song && !song_paused)
+        for (song_left -= n; song && song_left <= 0;)
+            song_events();
+    chip_fill(s, n);
+    for (int c = 0; c < 8; c++) {
+        const u8 *p = effects[c].at, *end = effects[c].end;
+        int v = effects[c].volume;
+        if (p >= end)
+            continue;
+        for (int i = 0; i < n && p < end; i += 2, p++) {        /* half our rate */
+            int x = (*p - 128) * v;                     /* 16256 at most */
+            int y = s[i] + x, z = s[i + 1] + x;
+            s[i] = y > 32767 ? 32767 : y < -32768 ? -32768 : y;
+            s[i + 1] = z > 32767 ? 32767 : z < -32768 ? -32768 : z;
+        }
+        effects[c].at = p;
+    }
+}
+void I_UpdateSound(void) {
+    int now = ipod->sound(fill_in);
+    if (now != in_headphones)
+        for (int c = 0; c < 8; c++)
+            effects[c].at = effects[c].end = 0;
+    in_headphones = now;
+    if (!in_headphones)
+        beeps();
+}
 void I_InitMusic(void) {}
 void I_ShutdownMusic(void) {}
-void I_SetMusicVolume(int v) {}
-void I_PauseSong(void) {}
-void I_ResumeSong(void) {}
+void I_SetMusicVolume(int v) { song_volume = v; }
+void I_PauseSong(void) {
+    song_paused = 1;
+    for (int i = 0; i < 16; i++)
+        let_go(i, -1);
+}
+void I_ResumeSong(void) { song_paused = 0; }
 void *I_RegisterSong(void *data, int n) { return data; }
 void I_UnRegisterSong(void *h) {}
-void I_PlaySong(void *h, boolean loop) {}
-void I_StopSong(void) {}
-boolean I_MusicIsPlaying(void) { return false; }
+void I_StopSong(void) {
+    song = 0;
+    for (int i = 0; i < 16; i++)
+        let_go(i, -1);
+}
+void I_PlaySong(void *h, boolean loop) {
+    const u8 *p = h;
+    I_StopSong();
+    if (memcmp(p, "MUS\x1a", 4))
+        return;
+    for (int i = 0; i < 16; i++)
+        parts[i].patch = 0, parts[i].volume = 100, parts[i].bend = 128, parts[i].last = 100;
+    song_at = p + (p[6] | p[7] << 8);
+    song_left = song_paused = 0;
+    song_loops = loop;
+    song = p;
+}
+boolean I_MusicIsPlaying(void) { return song != 0; }
 
 /* ---- saved games: one file at a time, in memory, kept with ipod->save ---- */
 struct FILE { int writing, at, size; };
@@ -428,20 +615,20 @@ int rename(const char *from, const char *to) {         /* Doom writes a temporar
 }
 
 /* ---- settings, which are the few that the menu has ---- */
-extern int key_speed, screenblocks, showMessages, mouseSensitivity, sfxVolume;
-static int settings[5];
-static int *const SETTING[] = { &screenblocks, &showMessages, &mouseSensitivity, &sfxVolume, &usegamma };
+extern int key_speed, screenblocks, showMessages, mouseSensitivity, sfxVolume, musicVolume;
+static int settings[6];
+static int *const SETTING[] = { &screenblocks, &showMessages, &mouseSensitivity, &sfxVolume, &usegamma, &musicVolume };
 void M_LoadDefaults(void) {
     key_speed = 1000;                                   /* always run */
     key_prevweapon = '[';
     key_nextweapon = ']';
-    if (ipod->load("settings", settings, sizeof settings))
-        for (int i = 0; i < 5; i++)
-            *SETTING[i] = settings[i];
+    int n = ipod->load("settings", settings, sizeof settings) ? 6 : ipod->load("settings", settings, 20) ? 5 : 0;
+    for (int i = 0; i < n; i++)                         /* there was no music volume at first */
+        *SETTING[i] = settings[i];
 }
 void M_SaveDefaults(void) {
     int changed = 0;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         changed |= settings[i] != *SETTING[i];
         settings[i] = *SETTING[i];
     }
