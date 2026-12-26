@@ -1,5 +1,5 @@
-/* Pinball. One table that fits the screen, kept plain because the screen is slow: a solid ball on white,
- * and nothing else moves but the flippers.
+/* Pinball. One table that fits the screen, made for a slow one: whatever is shaded or patterned stays still, and
+ * what moves is solid. The ball has a white edge to stand out from the picture behind it. Table: Plain has no picture.
  *
  * Previous and Next are the flippers, Select pulls the plunger, a flick of the wheel nudges the table.
  * Light all three lanes at the top for a higher multiplier. Knock down the three targets on the left to
@@ -56,9 +56,10 @@ Game G;
 static Game past[8];                                           /* one for each tick */
 static int past_at;
 int in_list, row, going, keys, wait_release, left_over, last, silent, tone_ends, flicked, flick_at, best;
-static struct { int pace, help, best; } settings;
+static struct { int pace, help, best, plain; } settings;
 static Seg segs[SEGS];
-static u8 base[FULL_H * 40], picture[FULL_H * 40];
+static int based;                                              /* once the still part of the picture is drawn */
+static u8 base[FULL_H * 40] __attribute__((aligned(4))), picture[FULL_H * 40] __attribute__((aligned(4)));
 
 /* ---- helpers ---- */
 static int root(u32 n) {
@@ -407,6 +408,7 @@ static int button(int b) {
         }
         if (what == 2) settings.pace = (settings.pace + 1) % 5;
         if (what == 3) settings.help = (settings.help + 1) % 6;
+        if (what == 4) settings.plain = !settings.plain, based = 0;
         if (what > 1) keep();
         ipod->redraw();
     }
@@ -418,7 +420,7 @@ static void wheel(int n) {
     flick_at = now;
     flicked += n;
     if (in_list) {
-        int rows = 3 + going;
+        int rows = 4 + going;
         if (flicked >= 6 || flicked <= -6) {
             row += flicked > 0 ? 1 : -1;
             flicked = 0;
@@ -436,101 +438,213 @@ static void stop(void) {
     if (going) ipod->save("game", &G, sizeof G);
 }
 
-/* ---- pictures ---- */
-static void dot(u8 *p, int x, int y, int black) {
+/* ---- pictures: 0 is white and 3 black, as in the buffer ---- */
+static void dot(u8 *p, int x, int y, int shade) {
     if ((u32)x >= SCREEN_W || (u32)y >= FULL_H) return;
-    u8 *b = &p[y * 40 + (x >> 2)], m = 0xc0 >> (x & 3) * 2;
-    *b = black ? *b | m : *b & ~m;
+    u8 *b = &p[y * 40 + (x >> 2)];
+    int at = 6 - (x & 3) * 2;
+    *b = (*b & ~(3 << at)) | shade << at;
 }
-static void line(u8 *p, int x, int y, int x2, int y2) {
+static int shade_at(const u8 *p, int x, int y) { return p[y * 40 + (x >> 2)] >> (6 - (x & 3) * 2) & 3; }
+static void mix(u8 *p, int x, int y, int level) {              /* 0 to 48, dithered */
+    static const u8 ORDER[] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    int shade = (level + ORDER[(y & 3) * 4 + (x & 3)]) >> 4;
+    dot(p, x, y, shade > 3 ? 3 : shade);
+}
+static void line(u8 *p, int x, int y, int x2, int y2, int shade) {
     int dx = x2 - x, dy = y2 - y, n = dx < 0 ? -dx : dx, m = dy < 0 ? -dy : dy;
     if (m > n) n = m;
     for (int i = 0; i <= n; i++)
-        dot(p, x + (n ? (dx * i * 2 + (dx < 0 ? -n : n)) / (2 * n) : 0), y + (n ? (dy * i * 2 + (dy < 0 ? -n : n)) / (2 * n) : 0), 1);
+        dot(p, x + (n ? (dx * i * 2 + (dx < 0 ? -n : n)) / (2 * n) : 0), y + (n ? (dy * i * 2 + (dy < 0 ? -n : n)) / (2 * n) : 0), shade);
 }
-/* black outside `hollow`; sizes are the square of the distance, for round edges */
-static void disc(u8 *p, int x, int y, int r2, int hollow) {
-    for (int j = -8; j <= 8; j++)
-        for (int i = -8; i <= 8; i++) {
-            int d = i * i + j * j;
-            if (d <= r2) dot(p, x + i, y + j, d >= hollow);
+static void box(u8 *p, int x, int y, int w, int h, int shade) {
+    for (int i = 0; i < h; i++) line(p, x, y + i, x + w - 1, y + i, shade);
+}
+static void disc(u8 *p, int x, int y, int r2, int shade) {     /* r2: the radius squared, for round edges */
+    for (int j = -15; j <= 15; j++)
+        for (int i = -15; i <= 15; i++)
+            if (i * i + j * j <= r2) dot(p, x + i, y + j, shade);
+}
+static void kicker(u8 *p, int side, int solid) {
+    for (int y = 78; y < 96; y++) {
+        int b = 25 + (y - 77) * 12 / 19, a = y > 90 ? 25 + (y - 90) * 2 : 26;
+        for (int x = a; x < b; x++) {
+            int at = side ? MID2 - x : x;
+            if (solid) dot(p, at, y, 3);
+            else mix(p, at, y, 26);
         }
+    }
+}
+static void bumper(u8 *p, int i, int hit) {
+    int x = BUMPERS[i][0], y = BUMPERS[i][1];
+    if (settings.plain) {
+        disc(p, x, y, 52, 3);
+        if (!hit) disc(p, x, y, 29, 0), disc(p, x, y, 5, 3);
+        return;
+    }
+    disc(p, x, y, 52, 3);
+    disc(p, x, y, 38, hit ? 3 : 0);
+    disc(p, x, y, 21, hit ? 0 : 2);
+    disc(p, x - 1, y - 1, 8, hit ? 0 : 1);
+    if (!hit) disc(p, x - 2, y - 2, 1, 0);
+}
+static void draw_picture(u8 *p) {
+    /* rays from between the flippers, fading towards them so that the ball is clear where it counts */
+    static const signed char RAY[][2] = { { 100, 7 }, { 96, 27 }, { 88, 47 }, { 76, 65 }, { 60, 80 }, { 41, 91 }, { 21, 98 },
+        { 0, 100 }, { -21, 98 }, { -41, 91 }, { -60, 80 }, { -76, 65 }, { -88, 47 }, { -96, 27 }, { -100, 7 } };
+    for (int y = 0; y < FULL_H; y++) {
+        int strength = (112 - y) / 5, wall = 0;
+        if (strength > 18) strength = 18;
+        for (int x = 0; x < 118; x++) {
+            int rays = 0, dx = x - 53, dy = 124 - y;
+            for (int i = 0; i < (int)sizeof RAY / 2; i++) rays += dx * RAY[i][1] < dy * RAY[i][0];
+            if (strength > 0 && x < 105 && !shade_at(p, x, y)) mix(p, x, y, rays & 1 ? strength : strength / 5);
+        }
+        /* outside the table, up to its wall, from both sides */
+        for (int x = 0; x < 118 && !wall; x++) wall = y > 2 && shade_at(p, x, y) == 3, dot(p, x, y, 3);
+        wall = 0;
+        for (int x = 118; x >= 0 && !wall; x--) wall = y > 2 && shade_at(p, x, y) == 3, dot(p, x, y, 3);
+        if (y > 30)                                            /* the launching lane */
+            for (int x = 106; x < 117; x++) mix(p, x, y, 6);
+        for (int x = 13; x < 31; x++)                          /* under the rails that lead to the flippers */
+            if (y > 99 + (x - 12) * 11 / 17) mix(p, x, y, 34), mix(p, MID2 - x, y, 34);
+    }
+    for (int i = 0; i < 3; i++)                                /* shadows */
+        for (int y = -9; y < 10; y++)
+            for (int x = -9; x < 10; x++)
+                if (x * x + y * y < 60) mix(p, BUMPERS[i][0] + x + 3, BUMPERS[i][1] + y + 3, 24);
+    for (int k = 0; k < 2; k++) {
+        static const u8 POSTS[][2] = { { 25, 77 }, { 25, 90 }, { 37, 96 }, { 12, 87 } };
+        kicker(p, k, 0);
+        for (int i = 0; i < 4; i++) disc(p, k ? MID2 - POSTS[i][0] : POSTS[i][0], POSTS[i][1], 2, 3);
+        for (int i = 0; i < 6; i++) {                          /* ledges */
+            int x = k ? 104 - i : 3 + i, y = k ? 73 + i : 75 + i;
+            for (int d = 0; k ? x + d < 105 : x - d > 2; d++) dot(p, k ? x + d : x - d, y + 1, 3);
+        }
+    }
+    for (int i = 0; i < 4; i++) {                              /* lane posts */
+        int x = i < 2 ? 34 + 13 * i : 60 + 13 * (i - 2);
+        box(p, x - 1, 13, 3, 6, 3), dot(p, x, 12, 3), dot(p, x, 19, 3);
+        dot(p, x, 14, 0);
+    }
+    box(p, 118, 0, SCREEN_W - 118, FULL_H, 3);                 /* the scoreboard */
+    line(p, 119, 0, 119, FULL_H - 1, 1);
+    for (int y = 98; y < 100; y++) for (int x = 122; x < 158; x += 2) dot(p, x + (y & 1), y, 1);
+}
+/* a lamp in the table, an arrow pointing left or right */
+static void arrow(u8 *p, int x, int y, int way, int on) {
+    for (int i = 0; i < 7; i++)
+        for (int j = -i / 2; j <= i / 2; j++) dot(p, x + way * i, y + j, on || i == 6 || j == -i / 2 || j == i / 2 ? 3 : 0);
 }
 static void draw_list(void) {
-    static const char *const names[] = { "Continue", "New Game", "Ball Speed", "Flipper Help" };
+    static const char *const names[] = { "Continue", "New Game", "Ball Speed", "Flipper Help", "Table" };
     char s[24];
-    for (int i = 0; i < 3 + going; i++) {
+    for (int i = 0; i < 4 + going; i++) {
         int what = i + !going, y = i * 18, ink = i == row ? WHITE : BLACK;
         if (i == row) ipod->fill(0, y, SCREEN_W, 18, BLACK);
         ipod->text(names[what], 6, y + 1, FONT_MENU, LEFT, ink);
         if (what == 2) ipod->format(s, "%d%%", PACE[settings.pace]);
         else if (what == 3) ipod->format(s, settings.help ? "%d ms" : "Off", HELP[settings.help]);
+        else if (what == 4) ipod->format(s, settings.plain ? "Plain" : "Shaded");
         else continue;
         ipod->text(s, SCREEN_W - 6, y + 1, FONT_MENU, RIGHT, ink);
     }
     ipod->format(s, "Best: %d", settings.best);
-    ipod->text(s, SCREEN_W / 2, 74, FONT_SMALL, CENTER, BLACK);
-    ipod->text("Previous and Next: flippers", SCREEN_W / 2, 87, FONT_TINY, CENTER, BLACK);
-    ipod->text("Select: launch   Wheel: nudge", SCREEN_W / 2, 96, FONT_TINY, CENTER, BLACK);
+    ipod->text(s, SCREEN_W / 2, 92, FONT_SMALL, CENTER, BLACK);
 }
 static void draw(void) {
+    static const signed char AROUND[][2] = { { 0, -10 }, { 7, -7 }, { 10, 0 }, { 7, 7 }, { 0, 10 }, { -7, 7 }, { -10, 0 }, { -7, -7 } };
     u8 *p = picture;
     char s[16];
+    int plain = settings.plain, ink = plain ? BLACK : WHITE, pull = G.state == READY ? G.pull / 180 : 0;
     if (in_list) {
         draw_list();
         return;
     }
-    if (!base[2 * 40 + 10])
+    if (!based) {
+        for (int i = 0; i < (int)sizeof base; i++) base[i] = 0;
         for (int i = 0; i < WALLS; i++) {
             const Seg *g = &segs[i];
             int x = g->ax / ONE, y = g->ay / ONE;
-            line(base, x, y, x + ((MUL(g->ux, g->len) + 128) >> 8), y + ((MUL(g->uy, g->len) + 128) >> 8));
+            line(base, x, y, x + ((MUL(g->ux, g->len) + 128) >> 8), y + ((MUL(g->uy, g->len) + 128) >> 8), 3);
         }
+        if (!plain) draw_picture(base);
+        based = 1;
+    }
     for (int i = 0; i < (int)sizeof base / 4; i++) ((u32 *)p)[i] = ((u32 *)base)[i];
     for (int i = 0; i < 3; i++) {
-        disc(p, BUMPERS[i][0], BUMPERS[i][1], 52, G.flash[i] > G.now ? 0 : 30);
-        if (G.flash[i] <= G.now) disc(p, BUMPERS[i][0], BUMPERS[i][1], 5, 0);
-        disc(p, LANES[i], LANE_Y, 5, G.lanes >> i & 1 ? 0 : 4);
-        if (!(G.targets >> i & 1))
-            for (int x = TARGET_X - 2; x <= TARGET_X; x++) line(p, x, TARGET_Y + i * 8, x, TARGET_Y + i * 8 + 6);
+        bumper(p, i, G.flash[i] > G.now);
+        disc(p, LANES[i], LANE_Y, 5, 3);
+        if (!(G.lanes >> i & 1)) disc(p, LANES[i], LANE_Y, 2, 0);
+        if (!(G.targets >> i & 1)) box(p, TARGET_X - 2, TARGET_Y + i * 8, 3, 7, 3);
+        else if (!plain) box(p, TARGET_X - 2, TARGET_Y + i * 8, 2, 7, 1);
     }
     for (int k = 0; k < 2; k++)                                /* a kicker fills in when it kicks */
-        if (G.flash[3 + k] > G.now)
-            for (int y = 77; y < 96; y++) {
-                int a = 25, b = 25 + (y - 77) * 12 / 19;
-                if (k) line(p, MID2 - b, y, MID2 - a, y);
-                else line(p, a, y, b, y);
-            }
-    if (!G.quiet && G.state != READY) line(p, 105, 30, 114, 17);
-    disc(p, HOLE_X, HOLE_Y, 20, G.lit && G.now / MS(300) & 1 ? 0 : 12);
+        if (G.flash[3 + k] > G.now) kicker(p, k, 1);
+    if (!G.quiet && G.state != READY) line(p, 105, 30, 114, 17, 3);
+    int blink = G.now / MS(300) & 1;
+    disc(p, HOLE_X, HOLE_Y, 20, 3);
+    if (!(G.lit && blink)) disc(p, HOLE_X, HOLE_Y, 11, plain ? 0 : 2);
+    if (!plain) {
+        arrow(p, 91, HOLE_Y, -1, G.lit && !blink);
+        arrow(p, 10, TARGET_Y + 11, 1, !G.lit && !G.targets_back);
+        for (int i = 0; i < 4; i++) {                          /* the multiplier, in lamps above the flippers */
+            int x = 38 + i * 10 + (i > 1), y = i == 0 || i == 3 ? 84 : 81;
+            disc(p, x, y, 10, 3);
+            if (G.times < i + 2) disc(p, x, y, 5, 0);
+        }
+    }
     for (int i = 0; i < 2; i++) {
         int ux, uy, x = i ? MID2 - PIVOT_X : PIVOT_X;
         aim(i, &ux, &uy);
         for (int t = 0; t <= FLIPPER; t++)
-            disc(p, x + ((ux * t + 8192) >> 14), PIVOT_Y + ((uy * t + 8192) >> 14), t < 12 ? 5 : 2, 0);
+            disc(p, x + ((ux * t + 8192) >> 14), PIVOT_Y + ((uy * t + 8192) >> 14), t < 12 ? 5 : 2, 3);
+        dot(p, x, PIVOT_Y, 0);
     }
-    int bx = (G.x + ONE / 2) >> 16, by = (G.y + ONE / 2) >> 16;
-    if (G.state == READY) by += G.pull / 180;
-    if (G.state != WAIT && G.state != OVER) disc(p, bx, by, 13, 0);
-    if (G.state == READY || G.quiet)                           /* the plunger */
-        for (int x = 108; x < 115; x++) line(p, x, REST_Y + 5 + (G.state == READY ? G.pull / 180 : 0), x, FULL_H);
+    if (G.state == READY || G.quiet) {                         /* the plunger, and its spring */
+        box(p, 108, REST_Y + 5 + pull, 7, 2, 3);
+        for (int y = REST_Y + 7 + pull; y < FULL_H; y++) line(p, 109, y, 113, y, y & 1 ? 3 : 0);
+    }
+    int bx = (G.x + ONE / 2) >> 16, by = ((G.y + ONE / 2) >> 16) + pull;
+    if (G.state != WAIT && G.state != OVER) {
+        if (!plain)
+            for (int j = -4; j <= 4; j++)                      /* its edge, but not over the walls */
+                for (int i = -4; i <= 4; i++)
+                    if (i * i + j * j <= 21 && (u32)(by + j) < FULL_H && bx + i < 118 && bx + i >= 0 && shade_at(p, bx + i, by + j) < 3) dot(p, bx + i, by + j, 0);
+        disc(p, bx, by, 13, 3);
+        if (!plain) dot(p, bx - 1, by - 2, 0), dot(p, bx - 2, by - 1, 0), dot(p, bx - 1, by - 1, 0);
+    }
+    enum { X = 139 };
+    int saying = G.say_until > G.now || G.state == OVER || (G.state == READY && !G.saved);
+    if (!plain) {
+        int chase = saying || G.lit ? G.now / MS(120) & 7 : 8;
+        for (int i = 0; i < BALLS; i++) {                      /* balls: played, this one, to come */
+            disc(p, X - 10 + i * 10, 26, 10, 1);
+            disc(p, X - 10 + i * 10, 26, 5, i + 1 < G.ball || G.state == OVER ? 3 : 0);
+        }
+        disc(p, X, 82, 190, 1);                                /* a click wheel, with lamps on it */
+        disc(p, X, 82, 26, 3);
+        disc(p, X, 82, 17, 0);
+        for (int i = 0; i < 8; i++)
+            disc(p, X + AROUND[i][0], 82 + AROUND[i][1], 2, chase == i || (chase < 8 && (chase ^ 4) == i) ? 3 : i & 1 ? 1 : 2);
+    }
     ipod->screen(p);
 
-    enum { X = 139 };
     ipod->format(s, "%d", G.score);
-    ipod->text(s, X, 3, G.score > 999999 ? FONT_TINY : FONT_SMALL, CENTER, BLACK);
-    ipod->format(s, "Ball %d", G.ball);
-    ipod->text(s, X, 20, FONT_TINY, CENTER, BLACK);
-    if (G.times > 1) {
+    ipod->text(s, X, 3, G.score > 999999 ? FONT_TINY : FONT_SMALL, CENTER, ink);
+    if (plain) {
+        ipod->format(s, "Ball %d", G.ball);
+        ipod->text(s, X, 20, FONT_TINY, CENTER, ink);
+    }
+    if (saying) {
+        ipod->text(G.say[0], X, 41, FONT_TINY, CENTER, ink);
+        ipod->text(G.say[1], X, 52, FONT_TINY, CENTER, ink);
+    } else if (G.times > 1) {
         ipod->format(s, "x%d", G.times);
-        ipod->text(s, X, 33, FONT_TINY, CENTER, BLACK);
+        ipod->text(s, X, 44, FONT_MENU, CENTER, ink);
     }
-    if (G.say_until > G.now || G.state == OVER || (G.state == READY && !G.saved)) {
-        ipod->text(G.say[0], X, 55, FONT_TINY, CENTER, BLACK);
-        ipod->text(G.say[1], X, 66, FONT_TINY, CENTER, BLACK);
-    }
-    ipod->text(G.state == OVER && best ? "New best" : "Best", X, 101, FONT_TINY, CENTER, BLACK);
+    ipod->text(G.state == OVER && best ? "New best" : "Best", X, 102, FONT_TINY, CENTER, ink);
     ipod->format(s, "%d", settings.best);
-    ipod->text(s, X, 112, FONT_TINY, CENTER, BLACK);
+    ipod->text(s, X, 113, FONT_TINY, CENTER, ink);
 }
 APP(.start = start, .draw = draw, .tick = tick, .button = button, .wheel = wheel, .stop = stop);
