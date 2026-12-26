@@ -39,3 +39,6 @@ Nothing below is promised or started.
 - **Other people's work on this software:** Frogger (MIT) starts from a loader that skips its patches if Menu is held, and
   resets SD cards that stop answering. RainbOS 3G (GPL) loads extensions. Both use some of the memory this does, so
   they can't be installed together as they are.
+- **Pinball:** one table that fits the screen, with a slow, solid black ball on white, Previous and Next as flippers, and
+  Select to launch. First run `tests/ball.c` on the real iPod: it shows how fast a ball can go and still be seen, and how
+  early or late the owner presses, which the emulator can't say.
