@@ -123,6 +123,8 @@ events give the same result.
     whatever is open next. Doom's Quit opened Doom again.
 13. **Trusting a name in someone else's notes.** 0xa97bc was said to stop the playing list. It marks its songs for removal, and
     the music goes on; it showed only once music was playing in the test. 0x462cc is the one that stops.
+14. **Blaming the drawing for a low frame rate.** Pinball sat at exactly 33 frames a second whatever it drew. The OS's timers count
+    in 10 ms from the end of a tick, so one of 20 ms became 30 when the screen took long to send. Time it before making it faster.
 
 ## Working with the owner
 

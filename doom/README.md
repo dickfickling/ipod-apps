@@ -21,6 +21,6 @@ It uses the memory the iPod keeps songs in, so the music stops when it opens. Th
 are the ones Doom had for the PC's beeper, on the iPod's own.
 
 **Building:** `python3 doom/build.py`. `ipod.c` is the iPod's side of it, `libc.c` and `include/` are the parts of the C library it
-needs, and `ipod.patch` is what's changed in Doom's source. About 24 frames a second in the emulator.
+needs, and `ipod.patch` is what's changed in Doom's source. About 30 frames a second in the emulator.
 
 **License:** Doom's source is under the GNU General Public License, version 2, so Doom.app and everything in this folder are too.

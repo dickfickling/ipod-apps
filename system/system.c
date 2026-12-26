@@ -880,7 +880,13 @@ static int on_event(View *v, Msg *m) {
     switch (m->what) {
     case M_TICK:
         if (V_VISIBLE(v)) {
-            if (slide == SLIDING) {
+            /* The OS counts in 10 ms, from here, so asking for 20 makes a busy app wait 30. Ask twice as often,
+             * and leave out those that come early. */
+            static u32 ticked;
+            u32 now = USEC;
+            if (now - ticked < 17000) {
+                ;
+            } else if (ticked = now, slide == SLIDING) {
                 on_slide();
             } else if (mode == STOPPING) {
                 open_app();
@@ -890,7 +896,7 @@ static int on_event(View *v, Msg *m) {
                     app->tick();
                 after_app();
             }
-            timer_period(V_TIMER(v), 0x14);
+            timer_period(V_TIMER(v), 0x0a);
             timer_start(V_TIMER(v));
         }
         return 1;

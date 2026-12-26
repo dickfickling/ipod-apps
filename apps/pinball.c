@@ -458,11 +458,14 @@ static void line(u8 *p, int x, int y, int x2, int y2, int shade) {
         dot(p, x + (n ? (dx * i * 2 + (dx < 0 ? -n : n)) / (2 * n) : 0), y + (n ? (dy * i * 2 + (dy < 0 ? -n : n)) / (2 * n) : 0), shade);
 }
 static void box(u8 *p, int x, int y, int w, int h, int shade) {
-    for (int i = 0; i < h; i++) line(p, x, y + i, x + w - 1, y + i, shade);
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) dot(p, x + i, y + j, shade);
 }
 static void disc(u8 *p, int x, int y, int r2, int shade) {     /* r2: the radius squared, for round edges */
-    for (int j = -15; j <= 15; j++)
-        for (int i = -15; i <= 15; i++)
+    int r = 0;
+    while ((r + 1) * (r + 1) <= r2) r++;
+    for (int j = -r; j <= r; j++)
+        for (int i = -r; i <= r; i++)
             if (i * i + j * j <= r2) dot(p, x + i, y + j, shade);
 }
 static void kicker(u8 *p, int side, int solid) {
@@ -553,6 +556,7 @@ static void draw_list(void) {
     ipod->text(s, SCREEN_W / 2, 92, FONT_SMALL, CENTER, BLACK);
 }
 static void draw(void) {
+    enum { X = 139 };                                          /* the middle of the scoreboard */
     static const signed char AROUND[][2] = { { 0, -10 }, { 7, -7 }, { 10, 0 }, { 7, 7 }, { 0, 10 }, { -7, 7 }, { -10, 0 }, { -7, -7 } };
     u8 *p = picture;
     char s[16];
@@ -568,12 +572,18 @@ static void draw(void) {
             int x = g->ax / ONE, y = g->ay / ONE;
             line(base, x, y, x + ((MUL(g->ux, g->len) + 128) >> 8), y + ((MUL(g->uy, g->len) + 128) >> 8), 3);
         }
-        if (!plain) draw_picture(base);
+        if (!plain) {
+            draw_picture(base);
+            disc(base, X, 82, 190, 1);                         /* a click wheel, with lamps on it */
+            disc(base, X, 82, 26, 3);
+            disc(base, X, 82, 17, 0);
+        }
+        for (int i = 0; i < 3; i++) bumper(base, i, 0);
         based = 1;
     }
     for (int i = 0; i < (int)sizeof base / 4; i++) ((u32 *)p)[i] = ((u32 *)base)[i];
     for (int i = 0; i < 3; i++) {
-        bumper(p, i, G.flash[i] > G.now);
+        if (G.flash[i] > G.now) bumper(p, i, 1);
         disc(p, LANES[i], LANE_Y, 5, 3);
         if (!(G.lanes >> i & 1)) disc(p, LANES[i], LANE_Y, 2, 0);
         if (!(G.targets >> i & 1)) box(p, TARGET_X - 2, TARGET_Y + i * 8, 3, 7, 3);
@@ -603,7 +613,7 @@ static void draw(void) {
     }
     if (G.state == READY || G.quiet) {                         /* the plunger, and its spring */
         box(p, 108, REST_Y + 5 + pull, 7, 2, 3);
-        for (int y = REST_Y + 7 + pull; y < FULL_H; y++) line(p, 109, y, 113, y, y & 1 ? 3 : 0);
+        for (int y = REST_Y + 7 + pull; y < FULL_H; y++) box(p, 109, y, 5, 1, y & 1 ? 3 : 0);
     }
     int bx = (G.x + ONE / 2) >> 16, by = ((G.y + ONE / 2) >> 16) + pull;
     if (G.state != WAIT && G.state != OVER) {
@@ -614,7 +624,6 @@ static void draw(void) {
         disc(p, bx, by, 13, 3);
         if (!plain) dot(p, bx - 1, by - 2, 0), dot(p, bx - 2, by - 1, 0), dot(p, bx - 1, by - 1, 0);
     }
-    enum { X = 139 };
     int saying = G.say_until > G.now || G.state == OVER || (G.state == READY && !G.saved);
     if (!plain) {
         int chase = saying || G.lit ? G.now / MS(120) & 7 : 8;
@@ -622,9 +631,6 @@ static void draw(void) {
             disc(p, X - 10 + i * 10, 26, 10, 1);
             disc(p, X - 10 + i * 10, 26, 5, i + 1 < G.ball || G.state == OVER ? 3 : 0);
         }
-        disc(p, X, 82, 190, 1);                                /* a click wheel, with lamps on it */
-        disc(p, X, 82, 26, 3);
-        disc(p, X, 82, 17, 0);
         for (int i = 0; i < 8; i++)
             disc(p, X + AROUND[i][0], 82 + AROUND[i][1], 2, chase == i || (chase < 8 && (chase ^ 4) == i) ? 3 : i & 1 ? 1 : 2);
     }
