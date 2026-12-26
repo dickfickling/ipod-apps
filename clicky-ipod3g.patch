@@ -1,9 +1,9 @@
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..478edbf
+index 0000000..0c27974
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
-@@ -0,0 +1,331 @@
+@@ -0,0 +1,332 @@
 +//! Scripted, windowless iPod 3g runner.
 +//! headless3g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out]...
 +use clicky_core::{
@@ -312,6 +312,7 @@ index 0000000..478edbf
 +        println!("  regs {:x?}", sys.regs(i));
 +    }
 +    println!("{}", sys.irq_debug());
++    println!("played {:.2} s of sound", sys.board.i2s_played as f64 / 88_200.0);
 +    if std::env::var("TONES").is_ok() {
 +        println!("tones: {:?}", sys.board.tones);
 +    }
@@ -376,10 +377,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..c1b281e
+index 0000000..fdd7e4a
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,965 @@
+@@ -0,0 +1,1016 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -409,10 +410,14 @@ index 0000000..c1b281e
 +const INSNS_PER_USEC: u32 = 40;
 +
 +const IRQ_IDE: u32 = 1;
++const IRQ_I2S: u32 = 5;
 +const IRQ_SER1: u32 = 7;
 +const IRQ_TIMER1: u32 = 11;
 +const IRQ_TIMER2: u32 = 12;
 +const IRQ_GPIO: u32 = 14;
++const IRQ_SIGNAL: u32 = 18;
++/// Samples the audio FIFO holds, counting each channel.
++const I2S_FIFO: u32 = 16;
 +
 +#[derive(Error, Debug)]
 +pub enum Ipod3gBuildError {
@@ -507,6 +512,15 @@ index 0000000..c1b281e
 +    uart_thre_irq: bool,
 +    /// (time, hz, usec) of each tone sent to the piezo
 +    pub tones: Vec<(u32, u32, u32)>,
++    /// audio output: samples waiting, drained at 44.1 kHz, and how many ever were
++    i2s_on: bool,
++    i2s_level: u32,
++    i2s_clock: u32,
++    pub i2s_played: u64,
++    /// how the two cores signal each other: some shared bits, and a word that interrupts
++    mailbox: u32,
++    signal: u32,
++    signal_irq: bool,
 +    misc: BTreeMap<u32, u32>,
 +    pc: u32,
 +    seen: BTreeMap<(u32, bool), (u32, u64)>,
@@ -529,6 +543,12 @@ index 0000000..c1b281e
 +        }
 +        if self.uart_thre_irq && self.uart_ier & 2 != 0 {
 +            s |= 1 << IRQ_SER1;
++        }
++        if self.i2s_on && self.i2s_level <= I2S_FIFO / 4 {
++            s |= 1 << IRQ_I2S;
++        }
++        if self.signal_irq {
++            s |= 1 << IRQ_SIGNAL;
 +        }
 +        if self.timers[0].pending {
 +            s |= 1 << IRQ_TIMER1;
@@ -640,9 +660,15 @@ index 0000000..c1b281e
 +                    0
 +                }
 +            }
-+            // audio fifo: always drained
++            // audio fifo: how much room there is
 +            0xc000_251c => {
-+                (self.misc.get(&addr).copied().unwrap_or(0) & 0xff00) | (0xf << 23) | 0x7
++                let room = (I2S_FIFO - self.i2s_level).min(15);
++                (self.misc.get(&addr).copied().unwrap_or(0) & 0xff00) | (room << 23) | 0x7
++            }
++            0xc800_4000 => self.mailbox,
++            0xc800_4010 => {
++                self.signal_irq = false;
++                self.signal
 +            }
 +            0xc400_0000 => [0x5555_5555, 0xaaaa_aaaa][c],
 +            0xcf00_0000..=0xcf00_007f => {
@@ -785,6 +811,14 @@ index 0000000..c1b281e
 +                    _ => {}
 +                }
 +                g.update();
++            }
++            0xc000_2500 => self.i2s_on = val & 5 == 5,
++            0xc000_2540 => self.i2s_level = (self.i2s_level + 1).min(I2S_FIFO),
++            0xc800_4004 => self.mailbox |= val,
++            0xc800_4008 => self.mailbox &= !val,
++            0xc800_4010 => {
++                self.signal = val;
++                self.signal_irq = true;
 +            }
 +            // cache tags & cache/MMU control
 +            0xf000_0000..=0xf000_ffff => {}
@@ -932,6 +966,13 @@ index 0000000..c1b281e
 +            uart_ier: 0,
 +            uart_thre_irq: false,
 +            tones: vec![],
++            i2s_on: false,
++            i2s_level: 0,
++            i2s_clock: 0,
++            i2s_played: 0,
++            mailbox: 0,
++            signal: 0,
++            signal_irq: false,
 +            // clock setup left behind by the bootloader: 24 MHz * 10 / 3
 +            misc: BTreeMap::from([
 +                (0xcf00_5008, 0x22),
@@ -1103,6 +1144,17 @@ index 0000000..c1b281e
 +            b.uart_thre_irq = true;
 +        }
 +        b.timers.iter_mut().for_each(|t| t.tick(now));
++        // two channels at 44.1 kHz
++        b.i2s_clock += 88_200;
++        if b.i2s_clock >= 1_000_000 {
++            b.i2s_clock -= 1_000_000;
++            // the codec's left/right clock, which the OS waits for before it starts
++            b.gpio[3].input ^= 0x40;
++            if b.i2s_on && b.i2s_level > 0 {
++                b.i2s_level -= 1;
++                b.i2s_played += 1;
++            }
++        }
 +
 +        if now.wrapping_sub(self.wheel_at) > 2000 {
 +            let w = self.wheel.load(SeqCst);

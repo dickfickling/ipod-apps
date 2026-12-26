@@ -26,6 +26,15 @@ app can provide, and what it can call. A few things to know:
   skip a track while reading.
 - **Memory:** 80 KB for code and variables together. There's no `malloc`; use static arrays.
   Keep big arrays off the stack, which is small.
+- **Lots of memory:** put `MEMORY(4 << 20);` outside any function, and `ipod->memory(&size)` says where that
+  much is, up to about 20 MB. It's the iPod's song cache, so the music stops when the app opens, and it goes back when
+  the app closes. A program over 80 KB can live there too: build it with `--big`.
+- **Fast games:** `ipod->screen(rows)` draws the whole screen from a buffer of your own, and `ipod->held()` says which
+  buttons are down now. If you use `held`, wait for all of them to be let go before calling `quit`, or the last press
+  lands on the Apps menu. See `doom/ipod.c`.
+- **Needs a newer system:** `build.py` works out the oldest system that an app will run on from what it calls.
+- **Names for saves:** don't use two that are the same but for something on the end, like `game.dat` and
+  `game.dat size`. The iPod can take them for one file.
 - **Folders:** an app works from any folder inside `Apps`. Its saves go by its name alone, so
   moving it keeps them, and two apps with the same name share them.
 - **Saving:** `ipod->save("best", &best, sizeof best)`. `load` returns 0, and leaves your

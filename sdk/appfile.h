@@ -3,7 +3,7 @@
  * not care where in memory it ends up. Written by sdk/build.py. */
 #pragma once
 #define APP_MAGIC 0x31505041     /* "APP1" */
-#define API_VERSION 2
+#define API_VERSION 3
 typedef struct {
     unsigned magic;
     unsigned api;        /* the oldest system version it needs */
@@ -12,5 +12,5 @@ typedef struct {
     unsigned relocs;     /* how many */
     unsigned main;       /* where app_main is in the program */
     unsigned sum;        /* of all bytes after the header */
-    unsigned reserved;
+    unsigned memory;     /* bytes of the song cache it wants besides, since version 3 */
 } AppHeader;

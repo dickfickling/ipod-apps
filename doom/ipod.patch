@@ -1,0 +1,1288 @@
+diff --git a/doomgeneric/d_main.c b/doomgeneric/d_main.c
+index 9012e5f..83f3e6e 100644
+--- a/doomgeneric/d_main.c
++++ b/doomgeneric/d_main.c
+@@ -198,14 +198,14 @@ void D_Display (void)
+     // save the current screen if about to wipe
+     if (gamestate != wipegamestate)
+ 		{
+-		wipe = true;
+-		wipe_StartScreen(0, 0, SCREENWIDTH, SCREENHEIGHT);
++		redrawsbar = true;           // the iPod's screen is too slow for the melting effect
++		wipe = false;
+     }
+     else
+     	wipe = false;
+ 
+     if (gamestate == GS_LEVEL && gametic)
+-    	HU_Erase();
++	I_ClearOverlay();
+     
+     // do buffered drawing
+     switch (gamestate)
+@@ -215,12 +215,12 @@ void D_Display (void)
+ 			break;
+ 		if (automapactive)
+ 			AM_Drawer ();
+-		if (wipe || (viewheight != 200 && fullscreen) )
++		if (wipe || (viewheight != VIEWH && fullscreen) )
+ 			redrawsbar = true;
+ 		if (inhelpscreensstate && !inhelpscreens)
+ 			redrawsbar = true;              // just put away the help screen
+-		ST_Drawer (viewheight == 200, redrawsbar );
+-		fullscreen = viewheight == 200;
++		ST_Drawer (viewheight == VIEWH, redrawsbar );
++		fullscreen = viewheight == VIEWH;
+ 		break;
+ 
+       case GS_INTERMISSION:
+@@ -258,7 +258,7 @@ void D_Display (void)
+     }
+ 
+     // see if the border needs to be updated to the screen
+-    if (gamestate == GS_LEVEL && !automapactive && scaledviewwidth != 320)
++    if (gamestate == GS_LEVEL && !automapactive && false)
+     {
+ 		if (menuactive || menuactivestate || !viewactivestate)
+ 			borderdrawcount = 3;
+@@ -288,7 +288,7 @@ void D_Display (void)
+ 			y = 4;
+ 		else
+ 			y = viewwindowy+4;
+-		V_DrawPatchDirect(viewwindowx + (scaledviewwidth - 68) / 2, y,
++		V_DrawPatchDirect((SCREENWIDTH - 68) / 2, y,
+ 							  W_CacheLumpName (DEH_String("M_PAUSE"), PU_CACHE));
+     }
+ 
+diff --git a/doomgeneric/f_finale.c b/doomgeneric/f_finale.c
+index ca6775e..fa550b8 100644
+--- a/doomgeneric/f_finale.c
++++ b/doomgeneric/f_finale.c
+@@ -716,3 +716,9 @@ void F_Drawer (void)
+ }
+ 
+ 
++
++// the story, while it's being told
++const char *F_Text(void)
++{
++    return finalestage == F_STAGE_TEXT ? finaletext : NULL;
++}
+diff --git a/doomgeneric/g_game.c b/doomgeneric/g_game.c
+index 9954d78..a50cba1 100644
+--- a/doomgeneric/g_game.c
++++ b/doomgeneric/g_game.c
+@@ -2251,19 +2251,19 @@ boolean G_CheckDemoStatus (void)
+ 	 
+     if (timingdemo) 
+     { 
+-        float fps;
++        int fps;
+         int realtics;
+ 
+ 	endtime = I_GetTime (); 
+         realtics = endtime - starttime;
+-        fps = ((float) gametic * TICRATE) / realtics;
++        fps = gametic * TICRATE * 10 / realtics;
+ 
+         // Prevent recursive calls
+         timingdemo = false;
+         demoplayback = false;
+ 
+-	I_Error ("timed %i gametics in %i realtics (%f fps)",
+-                 gametic, realtics, fps);
++	I_Error ("timed %i gametics in %i realtics (%i.%i fps)",
++                 gametic, realtics, fps / 10, fps % 10);
+     } 
+ 	 
+     if (demoplayback) 
+diff --git a/doomgeneric/hu_stuff.c b/doomgeneric/hu_stuff.c
+index b63cac7..776038d 100644
+--- a/doomgeneric/hu_stuff.c
++++ b/doomgeneric/hu_stuff.c
+@@ -383,7 +383,7 @@ void HU_Start(void)
+ void HU_Drawer(void)
+ {
+ 
+-    HUlib_drawSText(&w_message);
++    // (the iPod draws the message)
+     HUlib_drawIText(&w_chat);
+     if (automapactive)
+ 	HUlib_drawTextLine(&w_title, false);
+@@ -639,3 +639,14 @@ boolean HU_Responder(event_t *ev)
+     return eatkey;
+ 
+ }
++
++const char *HU_Message(void)
++{
++    return message_on ? w_message.l[w_message.cl].l : NULL;
++}
++
++const char *HU_LevelName(int episode, int map)
++{
++    int gameepisode = episode, gamemap = map;
++    return gamemode == commercial ? HU_TITLE2 : HU_TITLE;
++}
+diff --git a/doomgeneric/i_video.h b/doomgeneric/i_video.h
+index c8565f4..d1e43fe 100644
+--- a/doomgeneric/i_video.h
++++ b/doomgeneric/i_video.h
+@@ -27,6 +27,15 @@
+ #define SCREENWIDTH  320
+ #define SCREENHEIGHT 200
+ 
++// On the iPod the 3D view is drawn at the size it's shown. Menus, the status bar and so on
++// are still 320 by 200, and are shrunk onto it afterwards. See doom/ipod.c.
++#define VIEWW 160
++#define VIEWH 107
++#define BAR_ROWS 16
++extern unsigned char ipod_view[VIEWW * VIEWH];
++extern int ipod_dirty_top, ipod_dirty_bottom;    // rows of the 320 by 200 screen drawn on over the view
++void I_ClearOverlay(void);
++
+ // Screen width used for "squash" scale functions
+ 
+ #define SCREENWIDTH_4_3 256
+diff --git a/doomgeneric/m_fixed.c b/doomgeneric/m_fixed.c
+index 23f6ff3..248d4e8 100644
+--- a/doomgeneric/m_fixed.c
++++ b/doomgeneric/m_fixed.c
+@@ -28,35 +28,27 @@
+ 
+ 
+ 
+-// Fixme. __USE_C_FIXED__ or something.
+-
+-fixed_t
+-FixedMul
+-( fixed_t	a,
+-  fixed_t	b )
+-{
+-    return ((int64_t) a * (int64_t) b) >> FRACBITS;
+-}
+-
+-
+-
+-//
+-// FixedDiv, C version.
+-//
++// FixedMul is in the header.
+ 
++// The quotient is known to fit, so this can be done with 32-bit steps. The iPod can't divide.
+ fixed_t FixedDiv(fixed_t a, fixed_t b)
+ {
+-    if ((abs(a) >> 14) >= abs(b))
+-    {
++    unsigned int n = abs(a), d = abs(b), q;
++    int i;
++
++    if ((n >> 14) >= d)
+ 	return (a^b) < 0 ? INT_MIN : INT_MAX;
+-    }
+-    else
++    q = n / d;
++    n -= q * d;
++    for (i = 0; i < 16; i++)
+     {
+-	int64_t result;
+-
+-	result = ((int64_t) a << 16) / b;
+-
+-	return (fixed_t) result;
++	n <<= 1;
++	q <<= 1;
++	if (n >= d)
++	{
++	    n -= d;
++	    q |= 1;
++	}
+     }
++    return (a^b) < 0 ? -(int) q : (int) q;
+ }
+-
+diff --git a/doomgeneric/m_fixed.h b/doomgeneric/m_fixed.h
+index 733b290..6f4d79c 100644
+--- a/doomgeneric/m_fixed.h
++++ b/doomgeneric/m_fixed.h
+@@ -20,6 +20,8 @@
+ #ifndef __M_FIXED__
+ #define __M_FIXED__
+ 
++#include <stdint.h>
++
+ 
+ 
+ 
+@@ -31,7 +33,10 @@
+ 
+ typedef int fixed_t;
+ 
+-fixed_t FixedMul	(fixed_t a, fixed_t b);
++static inline fixed_t FixedMul(fixed_t a, fixed_t b)
++{
++    return ((int64_t) a * (int64_t) b) >> FRACBITS;
++}
+ fixed_t FixedDiv	(fixed_t a, fixed_t b);
+ 
+ 
+diff --git a/doomgeneric/m_menu.c b/doomgeneric/m_menu.c
+index 6df9655..621fa95 100644
+--- a/doomgeneric/m_menu.c
++++ b/doomgeneric/m_menu.c
+@@ -220,6 +220,9 @@ int  M_StringWidth(char *string);
+ int  M_StringHeight(char *string);
+ void M_StartMessage(char *string,void *routine,boolean input);
+ void M_StopMessage(void);
++
++// whether Menu on the iPod should go back a menu, or close them
++boolean M_HasPrevious(void);
+ void M_ClearMenus (void);
+ 
+ 
+@@ -345,7 +348,7 @@ menuitem_t OptionsMenu[]=
+ {
+     {1,"M_ENDGAM",	M_EndGame,'e'},
+     {1,"M_MESSG",	M_ChangeMessages,'m'},
+-    {1,"M_DETAIL",	M_ChangeDetail,'g'},
++    {-1,"M_DETAIL",	M_ChangeDetail,'g'},
+     {2,"M_SCRNSZ",	M_SizeDisplay,'s'},
+     {-1,"",0,'\0'},
+     {2,"M_MSENS",	M_ChangeSensitivity,'m'},
+@@ -424,7 +427,7 @@ menuitem_t SoundMenu[]=
+ {
+     {2,"M_SFXVOL",M_SfxVol,'s'},
+     {-1,"",0,'\0'},
+-    {2,"M_MUSVOL",M_MusicVol,'m'},
++    {-1,"M_MUSVOL",M_MusicVol,'m'},
+     {-1,"",0,'\0'}
+ };
+ 
+@@ -634,14 +637,12 @@ void M_DoSave(int slot)
+ //
+ void M_SaveSelect(int choice)
+ {
+-    // we are going to be intercepting all chars
+-    saveStringEnter = 1;
+-    
+-    saveSlot = choice;
+-    M_StringCopy(saveOldString,savegamestrings[choice], SAVESTRINGSIZE);
+-    if (!strcmp(savegamestrings[choice], EMPTYSTRING))
+-	savegamestrings[choice][0] = 0;
+-    saveCharIndex = strlen(savegamestrings[choice]);
++    // there's no keyboard to type a name with
++    if (gamemode == commercial)
++	M_snprintf(savegamestrings[choice], SAVESTRINGSIZE, "MAP%02d", gamemap);
++    else
++	M_snprintf(savegamestrings[choice], SAVESTRINGSIZE, "E%dM%d", gameepisode, gamemap);
++    M_DoSave(choice);
+ }
+ 
+ //
+@@ -1212,25 +1213,8 @@ void M_ChangeDetail(int choice)
+ 
+ void M_SizeDisplay(int choice)
+ {
+-    switch(choice)
+-    {
+-      case 0:
+-	if (screenSize > 0)
+-	{
+-	    screenblocks--;
+-	    screenSize--;
+-	}
+-	break;
+-      case 1:
+-	if (screenSize < 8)
+-	{
+-	    screenblocks++;
+-	    screenSize++;
+-	}
+-	break;
+-    }
+-	
+-
++    // only two sizes: with the status bar, or without
++    screenblocks = screenblocks > 10 ? 10 : 11;
+     R_SetViewSize (screenblocks, detailLevel);
+ }
+ 
+@@ -1950,88 +1934,57 @@ static void M_DrawOPLDev(void)
+ //
+ void M_Drawer (void)
+ {
+-    static short	x;
+-    static short	y;
+-    unsigned int	i;
+-    unsigned int	max;
+-    char		string[80];
+-    char               *name;
+-    int			start;
+-
++    // The iPod draws the menus itself, from M_Describe, as these pictures can't be read at its size
+     inhelpscreens = false;
+-    
+-    // Horiz. & Vertically center string and print it.
+-    if (messageToPrint)
+-    {
+-	start = 0;
+-	y = SCREENHEIGHT/2 - M_StringHeight(messageString) / 2;
+-	while (messageString[start] != '\0')
+-	{
+-	    int foundnewline = 0;
+-
+-            for (i = 0; i < strlen(messageString + start); i++)
+-            {
+-                if (messageString[start + i] == '\n')
+-                {
+-                    M_StringCopy(string, messageString + start,
+-                                 sizeof(string));
+-                    if (i < sizeof(string))
+-                    {
+-                        string[i] = '\0';
+-                    }
+-
+-                    foundnewline = 1;
+-                    start += i + 1;
+-                    break;
+-                }
+-            }
+-
+-            if (!foundnewline)
+-            {
+-                M_StringCopy(string, messageString + start, sizeof(string));
+-                start += strlen(string);
+-            }
+-
+-	    x = SCREENWIDTH/2 - M_StringWidth(string) / 2;
+-	    M_WriteText(x, y, string);
+-	    y += SHORT(hu_font[0]->height);
+-	}
+-
+-	return;
+-    }
+-
+-    //if (opldev)
+-    //{
+-    //    M_DrawOPLDev();
+-    //}
+-
+-    if (!menuactive)
+-	return;
++}
+ 
+-    if (currentMenu->routine)
+-	currentMenu->routine();         // call Draw routine
+-    
+-    // DRAW MENU
+-    x = currentMenu->x;
+-    y = currentMenu->y;
+-    max = currentMenu->numitems;
++//
++// M_Describe
++// The menu that's open, a line at a time: 0 when there are no more, 1 for a line, 2 if it's the chosen one.
++//
++int M_Describe(int line, const char **text, char *value)
++{
++    static const struct { char lump[9]; const char *text; } names[] = {
++	{ "M_NGAME", "New Game" }, { "M_OPTION", "Options" }, { "M_LOADG", "Load Game" }, { "M_SAVEG", "Save Game" },
++	{ "M_RDTHIS", "Controls" }, { "M_QUITG", "Quit" }, { "M_EPI1", "Knee-Deep in the Dead" },
++	{ "M_EPI2", "The Shores of Hell" }, { "M_EPI3", "Inferno" }, { "M_EPI4", "Thy Flesh Consumed" },
++	{ "M_JKILL", "I'm too young to die" }, { "M_ROUGH", "Hey, not too rough" }, { "M_HURT", "Hurt me plenty" },
++	{ "M_ULTRA", "Ultra-Violence" }, { "M_NMARE", "Nightmare!" }, { "M_ENDGAM", "End Game" },
++	{ "M_MESSG", "Messages" }, { "M_SCRNSZ", "Status Bar" }, { "M_MSENS", "Turning" },
++	{ "M_SVOL", "Sound" }, { "M_SFXVOL", "Effects" },
++    };
++    int i, k;
+ 
+-    for (i=0;i<max;i++)
++    value[0] = 0;
++    if (currentMenu == &ReadDef1 || currentMenu == &ReadDef2)
++	return 0;
++    for (i = 0; i < currentMenu->numitems; i++)
+     {
+-        name = DEH_String(currentMenu->menuitems[i].name);
+-
+-	if (name[0])
+-	{
+-	    V_DrawPatchDirect (x, y, W_CacheLumpName(name, PU_CACHE));
+-	}
+-	y += LINEHEIGHT;
++	if (currentMenu->menuitems[i].status == -1 || line-- > 0)
++	    continue;
++	*text = "";
++	if (currentMenu == &LoadDef || currentMenu == &SaveDef)
++	    *text = savegamestrings[i];
++	else
++	    for (k = 0; k < arrlen(names); k++)
++		if (!strncasecmp(names[k].lump, currentMenu->menuitems[i].name, 8))
++		    *text = names[k].text;
++	if (currentMenu == &OptionsDef && i == messages)
++	    M_StringCopy(value, showMessages ? "On" : "Off", 8);
++	if (currentMenu == &OptionsDef && i == scrnsize)
++	    M_StringCopy(value, screenblocks > 10 ? "Off" : "On", 8);
++	if (currentMenu == &OptionsDef && i == mousesens)
++	    M_snprintf(value, 8, "%d", mouseSensitivity + 1);
++	if (currentMenu == &SoundDef && i == sfx_vol)
++	    M_snprintf(value, 8, "%d", sfxVolume);
++	return i == itemOn ? 2 : 1;
+     }
++    return 0;
++}
+ 
+-    
+-    // DRAW SKULL
+-    V_DrawPatchDirect(x + SKULLXOFF, currentMenu->y - 5 + itemOn*LINEHEIGHT,
+-		      W_CacheLumpName(DEH_String(skullName[whichSkull]),
+-				      PU_CACHE));
++const char *M_Question(void)
++{
++    return messageToPrint ? messageString : NULL;
+ }
+ 
+ 
+@@ -2123,3 +2076,8 @@ void M_Init (void)
+     //opldev = M_CheckParm("-opldev") > 0;
+ }
+ 
++
++boolean M_HasPrevious(void)
++{
++    return currentMenu->prevMenu != NULL && !saveStringEnter;
++}
+diff --git a/doomgeneric/m_menu.h b/doomgeneric/m_menu.h
+index ce41db3..5251a69 100644
+--- a/doomgeneric/m_menu.h
++++ b/doomgeneric/m_menu.h
+@@ -53,9 +53,18 @@ void M_StartControlPanel (void);
+ 
+ 
+ 
++boolean M_HasPrevious(void);
++
+ extern int detailLevel;
++boolean M_HasPrevious(void);
++
+ extern int screenblocks;
+ 
++boolean M_HasPrevious(void);
++int M_Describe(int line, const char **text, char *value);
++const char *M_Question(void);
++
++
+ 
+ 
+ #endif    
+diff --git a/doomgeneric/r_defs.h b/doomgeneric/r_defs.h
+index a64ac84..21fdb72 100644
+--- a/doomgeneric/r_defs.h
++++ b/doomgeneric/r_defs.h
+@@ -433,11 +433,11 @@ typedef struct
+   byte		pad1;
+   // Here lies the rub for all
+   //  dynamic resize/change of resolution.
+-  byte		top[SCREENWIDTH];
++  byte		top[VIEWW];
+   byte		pad2;
+   byte		pad3;
+   // See above.
+-  byte		bottom[SCREENWIDTH];
++  byte		bottom[VIEWW];
+   byte		pad4;
+ 
+ } visplane_t;
+diff --git a/doomgeneric/r_draw.c b/doomgeneric/r_draw.c
+index 9271bcd..42180eb 100644
+--- a/doomgeneric/r_draw.c
++++ b/doomgeneric/r_draw.c
+@@ -113,9 +113,9 @@ void R_DrawColumn (void)
+ 	return; 
+ 				 
+ #ifdef RANGECHECK 
+-    if ((unsigned)dc_x >= SCREENWIDTH
++    if ((unsigned)dc_x >= VIEWW
+ 	|| dc_yl < 0
+-	|| dc_yh >= SCREENHEIGHT) 
++	|| dc_yh >= VIEWH) 
+ 	I_Error ("R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x); 
+ #endif 
+ 
+@@ -132,16 +132,16 @@ void R_DrawColumn (void)
+     // Inner loop that does the actual texture mapping,
+     //  e.g. a DDA-lile scaling.
+     // This is as fast as it gets.
+-    do 
++    // (Local copies, because a store through dest could otherwise be to any of these.)
+     {
+-	// Re-map color indices from wall texture column
+-	//  using a lighting/special effects LUT.
+-	*dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];
+-	
+-	dest += SCREENWIDTH; 
+-	frac += fracstep;
+-	
+-    } while (count--); 
++	const byte *colormap = dc_colormap, *source = dc_source;
++	do
++	{
++	    *dest = colormap[source[(frac>>FRACBITS)&127]];
++	    dest += VIEWW;
++	    frac += fracstep;
++	} while (count--);
++    }
+ } 
+ 
+ 
+@@ -178,26 +178,26 @@ void R_DrawColumn (void)
+     while (count >= 8) 
+     { 
+ 	dest[0] = colormap[source[frac>>25]]; 
+-	dest[SCREENWIDTH] = colormap[source[(frac+fracstep)>>25]]; 
+-	dest[SCREENWIDTH*2] = colormap[source[(frac+fracstep2)>>25]]; 
+-	dest[SCREENWIDTH*3] = colormap[source[(frac+fracstep3)>>25]];
++	dest[VIEWW] = colormap[source[(frac+fracstep)>>25]]; 
++	dest[VIEWW*2] = colormap[source[(frac+fracstep2)>>25]]; 
++	dest[VIEWW*3] = colormap[source[(frac+fracstep3)>>25]];
+ 	
+ 	frac += fracstep4; 
+ 
+-	dest[SCREENWIDTH*4] = colormap[source[frac>>25]]; 
+-	dest[SCREENWIDTH*5] = colormap[source[(frac+fracstep)>>25]]; 
+-	dest[SCREENWIDTH*6] = colormap[source[(frac+fracstep2)>>25]]; 
+-	dest[SCREENWIDTH*7] = colormap[source[(frac+fracstep3)>>25]]; 
++	dest[VIEWW*4] = colormap[source[frac>>25]]; 
++	dest[VIEWW*5] = colormap[source[(frac+fracstep)>>25]]; 
++	dest[VIEWW*6] = colormap[source[(frac+fracstep2)>>25]]; 
++	dest[VIEWW*7] = colormap[source[(frac+fracstep3)>>25]]; 
+ 
+ 	frac += fracstep4; 
+-	dest += SCREENWIDTH*8; 
++	dest += VIEWW*8; 
+ 	count -= 8;
+     } 
+ 	
+     while (count > 0)
+     { 
+ 	*dest = colormap[source[frac>>25]]; 
+-	dest += SCREENWIDTH; 
++	dest += VIEWW; 
+ 	frac += fracstep; 
+ 	count--;
+     } 
+@@ -221,9 +221,9 @@ void R_DrawColumnLow (void)
+ 	return; 
+ 				 
+ #ifdef RANGECHECK 
+-    if ((unsigned)dc_x >= SCREENWIDTH
++    if ((unsigned)dc_x >= VIEWW
+ 	|| dc_yl < 0
+-	|| dc_yh >= SCREENHEIGHT)
++	|| dc_yh >= VIEWH)
+     {
+ 	
+ 	I_Error ("R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
+@@ -243,8 +243,8 @@ void R_DrawColumnLow (void)
+     {
+ 	// Hack. Does not work corretly.
+ 	*dest2 = *dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];
+-	dest += SCREENWIDTH;
+-	dest2 += SCREENWIDTH;
++	dest += VIEWW;
++	dest2 += VIEWW;
+ 	frac += fracstep; 
+ 
+     } while (count--);
+@@ -255,7 +255,7 @@ void R_DrawColumnLow (void)
+ // Spectre/Invisibility.
+ //
+ #define FUZZTABLE		50 
+-#define FUZZOFF	(SCREENWIDTH)
++#define FUZZOFF	(VIEWW)
+ 
+ 
+ int	fuzzoffset[FUZZTABLE] =
+@@ -302,8 +302,8 @@ void R_DrawFuzzColumn (void)
+ 	return; 
+ 
+ #ifdef RANGECHECK 
+-    if ((unsigned)dc_x >= SCREENWIDTH
+-	|| dc_yl < 0 || dc_yh >= SCREENHEIGHT)
++    if ((unsigned)dc_x >= VIEWW
++	|| dc_yl < 0 || dc_yh >= VIEWH)
+     {
+ 	I_Error ("R_DrawFuzzColumn: %i to %i at %i",
+ 		 dc_yl, dc_yh, dc_x);
+@@ -331,7 +331,7 @@ void R_DrawFuzzColumn (void)
+ 	if (++fuzzpos == FUZZTABLE) 
+ 	    fuzzpos = 0;
+ 	
+-	dest += SCREENWIDTH;
++	dest += VIEWW;
+ 
+ 	frac += fracstep; 
+     } while (count--); 
+@@ -367,8 +367,8 @@ void R_DrawFuzzColumnLow (void)
+     x = dc_x << 1;
+     
+ #ifdef RANGECHECK 
+-    if ((unsigned)x >= SCREENWIDTH
+-	|| dc_yl < 0 || dc_yh >= SCREENHEIGHT)
++    if ((unsigned)x >= VIEWW
++	|| dc_yl < 0 || dc_yh >= VIEWH)
+     {
+ 	I_Error ("R_DrawFuzzColumn: %i to %i at %i",
+ 		 dc_yl, dc_yh, dc_x);
+@@ -398,8 +398,8 @@ void R_DrawFuzzColumnLow (void)
+ 	if (++fuzzpos == FUZZTABLE) 
+ 	    fuzzpos = 0;
+ 	
+-	dest += SCREENWIDTH;
+-	dest2 += SCREENWIDTH;
++	dest += VIEWW;
++	dest2 += VIEWW;
+ 
+ 	frac += fracstep; 
+     } while (count--); 
+@@ -433,9 +433,9 @@ void R_DrawTranslatedColumn (void)
+ 	return; 
+ 				 
+ #ifdef RANGECHECK 
+-    if ((unsigned)dc_x >= SCREENWIDTH
++    if ((unsigned)dc_x >= VIEWW
+ 	|| dc_yl < 0
+-	|| dc_yh >= SCREENHEIGHT)
++	|| dc_yh >= VIEWH)
+     {
+ 	I_Error ( "R_DrawColumn: %i to %i at %i",
+ 		  dc_yl, dc_yh, dc_x);
+@@ -459,7 +459,7 @@ void R_DrawTranslatedColumn (void)
+ 	// Thus the "green" ramp of the player 0 sprite
+ 	//  is mapped to gray, red, black/indigo. 
+ 	*dest = dc_colormap[dc_translation[dc_source[frac>>FRACBITS]]];
+-	dest += SCREENWIDTH;
++	dest += VIEWW;
+ 	
+ 	frac += fracstep; 
+     } while (count--); 
+@@ -482,9 +482,9 @@ void R_DrawTranslatedColumnLow (void)
+     x = dc_x << 1;
+ 				 
+ #ifdef RANGECHECK 
+-    if ((unsigned)x >= SCREENWIDTH
++    if ((unsigned)x >= VIEWW
+ 	|| dc_yl < 0
+-	|| dc_yh >= SCREENHEIGHT)
++	|| dc_yh >= VIEWH)
+     {
+ 	I_Error ( "R_DrawColumn: %i to %i at %i",
+ 		  dc_yl, dc_yh, x);
+@@ -510,8 +510,8 @@ void R_DrawTranslatedColumnLow (void)
+ 	//  is mapped to gray, red, black/indigo. 
+ 	*dest = dc_colormap[dc_translation[dc_source[frac>>FRACBITS]]];
+ 	*dest2 = dc_colormap[dc_translation[dc_source[frac>>FRACBITS]]];
+-	dest += SCREENWIDTH;
+-	dest2 += SCREENWIDTH;
++	dest += VIEWW;
++	dest2 += VIEWW;
+ 	
+ 	frac += fracstep; 
+     } while (count--); 
+@@ -598,8 +598,8 @@ void R_DrawSpan (void)
+ #ifdef RANGECHECK
+     if (ds_x2 < ds_x1
+ 	|| ds_x1<0
+-	|| ds_x2>=SCREENWIDTH
+-	|| (unsigned)ds_y>SCREENHEIGHT)
++	|| ds_x2>=VIEWW
++	|| (unsigned)ds_y>VIEWH)
+     {
+ 	I_Error( "R_DrawSpan: %i to %i at %i",
+ 		 ds_x1,ds_x2,ds_y);
+@@ -622,20 +622,18 @@ void R_DrawSpan (void)
+     // We do not check for zero spans here?
+     count = ds_x2 - ds_x1;
+ 
+-    do
+     {
+-	// Calculate current texture index in u,v.
+-        ytemp = (position >> 4) & 0x0fc0;
+-        xtemp = (position >> 26);
+-        spot = xtemp | ytemp;
+-
+-	// Lookup pixel from flat texture tile,
+-	//  re-index using light/colormap.
+-	*dest++ = ds_colormap[ds_source[spot]];
+-
+-        position += step;
+-
+-    } while (count--);
++	const byte *colormap = ds_colormap, *source = ds_source;
++	do
++	{
++	    // Calculate current texture index in u,v.
++	    ytemp = (position >> 4) & 0x0fc0;
++	    xtemp = (position >> 26);
++	    spot = xtemp | ytemp;
++	    *dest++ = colormap[source[spot]];
++	    position += step;
++	} while (count--);
++    }
+ }
+ 
+ 
+@@ -727,8 +725,8 @@ void R_DrawSpanLow (void)
+ #ifdef RANGECHECK
+     if (ds_x2 < ds_x1
+ 	|| ds_x1<0
+-	|| ds_x2>=SCREENWIDTH
+-	|| (unsigned)ds_y>SCREENHEIGHT)
++	|| ds_x2>=VIEWW
++	|| (unsigned)ds_y>VIEWH)
+     {
+ 	I_Error( "R_DrawSpan: %i to %i at %i",
+ 		 ds_x1,ds_x2,ds_y);
+@@ -783,21 +781,21 @@ R_InitBuffer
+     // Handle resize,
+     //  e.g. smaller view windows
+     //  with border and/or status bar.
+-    viewwindowx = (SCREENWIDTH-width) >> 1; 
++    viewwindowx = (VIEWW-width) >> 1; 
+ 
+     // Column offset. For windows.
+     for (i=0 ; i<width ; i++) 
+ 	columnofs[i] = viewwindowx + i;
+ 
+     // Samw with base row offset.
+-    if (width == SCREENWIDTH) 
++    if (width == VIEWW) 
+ 	viewwindowy = 0; 
+     else 
+-	viewwindowy = (SCREENHEIGHT-SBARHEIGHT-height) >> 1; 
++	viewwindowy = (VIEWH-SBARHEIGHT-height) >> 1; 
+ 
+     // Preclaculate all row offsets.
+     for (i=0 ; i<height ; i++) 
+-	ylookup[i] = I_VideoBuffer + (i+viewwindowy)*SCREENWIDTH; 
++	ylookup[i] = ipod_view + (i+viewwindowy)*VIEWW; 
+ } 
+  
+  
+@@ -809,106 +807,9 @@ R_InitBuffer
+ //  for variable screen sizes
+ // Also draws a beveled edge.
+ //
+-void R_FillBackScreen (void) 
+-{ 
+-    byte*	src;
+-    byte*	dest; 
+-    int		x;
+-    int		y; 
+-    patch_t*	patch;
+-
+-    // DOOM border patch.
+-    char       *name1 = DEH_String("FLOOR7_2");
+-
+-    // DOOM II border patch.
+-    char *name2 = DEH_String("GRNROCK");
+-
+-    char *name;
+-
+-    // If we are running full screen, there is no need to do any of this,
+-    // and the background buffer can be freed if it was previously in use.
+-
+-    if (scaledviewwidth == SCREENWIDTH)
+-    {
+-        if (background_buffer != NULL)
+-        {
+-            Z_Free(background_buffer);
+-            background_buffer = NULL;
+-        }
+-
+-	return;
+-    }
+-
+-    // Allocate the background buffer if necessary
+-	
+-    if (background_buffer == NULL)
+-    {
+-        background_buffer = Z_Malloc(SCREENWIDTH * (SCREENHEIGHT - SBARHEIGHT),
+-                                     PU_STATIC, NULL);
+-    }
+-
+-    if (gamemode == commercial)
+-	name = name2;
+-    else
+-	name = name1;
+-    
+-    src = W_CacheLumpName(name, PU_CACHE); 
+-    dest = background_buffer;
+-	 
+-    for (y=0 ; y<SCREENHEIGHT-SBARHEIGHT ; y++) 
+-    { 
+-	for (x=0 ; x<SCREENWIDTH/64 ; x++) 
+-	{ 
+-	    memcpy (dest, src+((y&63)<<6), 64); 
+-	    dest += 64; 
+-	} 
+-
+-	if (SCREENWIDTH&63) 
+-	{ 
+-	    memcpy (dest, src+((y&63)<<6), SCREENWIDTH&63); 
+-	    dest += (SCREENWIDTH&63); 
+-	} 
+-    } 
+-     
+-    // Draw screen and bezel; this is done to a separate screen buffer.
+-
+-    V_UseBuffer(background_buffer);
+-
+-    patch = W_CacheLumpName(DEH_String("brdr_t"),PU_CACHE);
+-
+-    for (x=0 ; x<scaledviewwidth ; x+=8)
+-	V_DrawPatch(viewwindowx+x, viewwindowy-8, patch);
+-    patch = W_CacheLumpName(DEH_String("brdr_b"),PU_CACHE);
+-
+-    for (x=0 ; x<scaledviewwidth ; x+=8)
+-	V_DrawPatch(viewwindowx+x, viewwindowy+viewheight, patch);
+-    patch = W_CacheLumpName(DEH_String("brdr_l"),PU_CACHE);
+-
+-    for (y=0 ; y<viewheight ; y+=8)
+-	V_DrawPatch(viewwindowx-8, viewwindowy+y, patch);
+-    patch = W_CacheLumpName(DEH_String("brdr_r"),PU_CACHE);
+-
+-    for (y=0 ; y<viewheight ; y+=8)
+-	V_DrawPatch(viewwindowx+scaledviewwidth, viewwindowy+y, patch);
+-
+-    // Draw beveled edge. 
+-    V_DrawPatch(viewwindowx-8,
+-                viewwindowy-8,
+-                W_CacheLumpName(DEH_String("brdr_tl"),PU_CACHE));
+-    
+-    V_DrawPatch(viewwindowx+scaledviewwidth,
+-                viewwindowy-8,
+-                W_CacheLumpName(DEH_String("brdr_tr"),PU_CACHE));
+-    
+-    V_DrawPatch(viewwindowx-8,
+-                viewwindowy+viewheight,
+-                W_CacheLumpName(DEH_String("brdr_bl"),PU_CACHE));
+-    
+-    V_DrawPatch(viewwindowx+scaledviewwidth,
+-                viewwindowy+viewheight,
+-                W_CacheLumpName(DEH_String("brdr_br"),PU_CACHE));
+-
+-    V_RestoreBuffer();
++void R_FillBackScreen (void)
++{
++    // the view always fills the width, so there is no border
+ } 
+  
+ 
+@@ -919,17 +820,7 @@ void
+ R_VideoErase
+ ( unsigned	ofs,
+   int		count ) 
+-{ 
+-  // LFB copy.
+-  // This might not be a good idea if memcpy
+-  //  is not optiomal, e.g. byte by byte on
+-  //  a 32bit CPU, as GNU GCC/Linux libc did
+-  //  at one point.
+-
+-    if (background_buffer != NULL)
+-    {
+-        memcpy(I_VideoBuffer + ofs, background_buffer + ofs, count); 
+-    }
++{
+ } 
+ 
+ 
+@@ -938,38 +829,8 @@ R_VideoErase
+ // Draws the border around the view
+ //  for different size windows?
+ //
+-void R_DrawViewBorder (void) 
+-{ 
+-    int		top;
+-    int		side;
+-    int		ofs;
+-    int		i; 
+- 
+-    if (scaledviewwidth == SCREENWIDTH) 
+-	return; 
+-  
+-    top = ((SCREENHEIGHT-SBARHEIGHT)-viewheight)/2; 
+-    side = (SCREENWIDTH-scaledviewwidth)/2; 
+- 
+-    // copy top and one line of left side 
+-    R_VideoErase (0, top*SCREENWIDTH+side); 
+- 
+-    // copy one line of right side and bottom 
+-    ofs = (viewheight+top)*SCREENWIDTH-side; 
+-    R_VideoErase (ofs, top*SCREENWIDTH+side); 
+- 
+-    // copy sides using wraparound 
+-    ofs = top*SCREENWIDTH + SCREENWIDTH-side; 
+-    side <<= 1;
+-    
+-    for (i=1 ; i<viewheight ; i++) 
+-    { 
+-	R_VideoErase (ofs, side); 
+-	ofs += SCREENWIDTH; 
+-    } 
+-
+-    // ? 
+-    V_MarkRect (0,0,SCREENWIDTH, SCREENHEIGHT-SBARHEIGHT); 
++void R_DrawViewBorder (void)
++{
+ } 
+  
+  
+diff --git a/doomgeneric/r_main.c b/doomgeneric/r_main.c
+index 22278fe..ac90593 100644
+--- a/doomgeneric/r_main.c
++++ b/doomgeneric/r_main.c
+@@ -39,7 +39,7 @@
+ 
+ 
+ 
+-// Fineangles in the SCREENWIDTH wide window.
++// Fineangles in the VIEWW wide window.
+ #define FIELDOFVIEW		2048	
+ 
+ 
+@@ -95,7 +95,7 @@ int			viewangletox[FINEANGLES/2];
+ // The xtoviewangleangle[] table maps a screen pixel
+ // to the lowest viewangle that maps back to x ranges
+ // from clipangle to -clipangle.
+-angle_t			xtoviewangle[SCREENWIDTH+1];
++angle_t			xtoviewangle[VIEWW+1];
+ 
+ lighttable_t*		scalelight[LIGHTLEVELS][MAXLIGHTSCALE];
+ lighttable_t*		scalelightfixed[MAXLIGHTSCALE];
+@@ -549,7 +549,7 @@ void R_InitTextureMapping (void)
+     //  after the view angle.
+     //
+     // Calc focallength
+-    //  so FIELDOFVIEW angles covers SCREENWIDTH.
++    //  so FIELDOFVIEW angles covers VIEWW.
+     focallength = FixedDiv (centerxfrac,
+ 			    finetangent[FINEANGLES/4+FIELDOFVIEW/2] );
+ 	
+@@ -622,7 +622,7 @@ void R_InitLightTables (void)
+ 	startmap = ((LIGHTLEVELS-1-i)*2)*NUMCOLORMAPS/LIGHTLEVELS;
+ 	for (j=0 ; j<MAXLIGHTZ ; j++)
+ 	{
+-	    scale = FixedDiv ((SCREENWIDTH/2*FRACUNIT), (j+1)<<LIGHTZSHIFT);
++	    scale = FixedDiv ((160*FRACUNIT), (j+1)<<LIGHTZSHIFT);
+ 	    scale >>= LIGHTSCALESHIFT;
+ 	    level = startmap - scale/DISTMAP;
+ 	    
+@@ -677,16 +677,16 @@ void R_ExecuteSetViewSize (void)
+ 
+     if (setblocks == 11)
+     {
+-	scaledviewwidth = SCREENWIDTH;
+-	viewheight = SCREENHEIGHT;
++	scaledviewwidth = VIEWW;
++	viewheight = VIEWH;
+     }
+     else
+     {
+-	scaledviewwidth = setblocks*32;
+-	viewheight = (setblocks*168/10)&~7;
++	scaledviewwidth = VIEWW;
++	viewheight = VIEWH - BAR_ROWS;
+     }
+     
+-    detailshift = setdetail;
++    detailshift = 0;
+     viewwidth = scaledviewwidth>>detailshift;
+ 	
+     centery = viewheight/2;
+@@ -715,8 +715,8 @@ void R_ExecuteSetViewSize (void)
+     R_InitTextureMapping ();
+     
+     // psprite scales
+-    pspritescale = FRACUNIT*viewwidth/SCREENWIDTH;
+-    pspriteiscale = FRACUNIT*SCREENWIDTH/viewwidth;
++    pspritescale = FRACUNIT*viewwidth/320;
++    pspriteiscale = FRACUNIT*320/viewwidth;
+     
+     // thing clipping
+     for (i=0 ; i<viewwidth ; i++)
+@@ -743,7 +743,7 @@ void R_ExecuteSetViewSize (void)
+ 	startmap = ((LIGHTLEVELS-1-i)*2)*NUMCOLORMAPS/LIGHTLEVELS;
+ 	for (j=0 ; j<MAXLIGHTSCALE ; j++)
+ 	{
+-	    level = startmap - j*SCREENWIDTH/(viewwidth<<detailshift)/DISTMAP;
++	    level = startmap - j*320/(viewwidth<<detailshift)/DISTMAP;
+ 	    
+ 	    if (level < 0)
+ 		level = 0;
+diff --git a/doomgeneric/r_plane.c b/doomgeneric/r_plane.c
+index ea1611c..a5dbeb7 100644
+--- a/doomgeneric/r_plane.c
++++ b/doomgeneric/r_plane.c
+@@ -49,25 +49,25 @@ visplane_t*		floorplane;
+ visplane_t*		ceilingplane;
+ 
+ // ?
+-#define MAXOPENINGS	SCREENWIDTH*64
++#define MAXOPENINGS	VIEWW*64
+ short			openings[MAXOPENINGS];
+ short*			lastopening;
+ 
+ 
+ //
+ // Clip values are the solid pixel bounding the range.
+-//  floorclip starts out SCREENHEIGHT
++//  floorclip starts out VIEWH
+ //  ceilingclip starts out -1
+ //
+-short			floorclip[SCREENWIDTH];
+-short			ceilingclip[SCREENWIDTH];
++short			floorclip[VIEWW];
++short			ceilingclip[VIEWW];
+ 
+ //
+ // spanstart holds the start of a plane span
+ // initialized to 0 at start
+ //
+-int			spanstart[SCREENHEIGHT];
+-int			spanstop[SCREENHEIGHT];
++int			spanstart[VIEWH];
++int			spanstop[VIEWH];
+ 
+ //
+ // texture mapping
+@@ -75,15 +75,15 @@ int			spanstop[SCREENHEIGHT];
+ lighttable_t**		planezlight;
+ fixed_t			planeheight;
+ 
+-fixed_t			yslope[SCREENHEIGHT];
+-fixed_t			distscale[SCREENWIDTH];
++fixed_t			yslope[VIEWH];
++fixed_t			distscale[VIEWW];
+ fixed_t			basexscale;
+ fixed_t			baseyscale;
+ 
+-fixed_t			cachedheight[SCREENHEIGHT];
+-fixed_t			cacheddistance[SCREENHEIGHT];
+-fixed_t			cachedxstep[SCREENHEIGHT];
+-fixed_t			cachedystep[SCREENHEIGHT];
++fixed_t			cachedheight[VIEWH];
++fixed_t			cacheddistance[VIEWH];
++fixed_t			cachedxstep[VIEWH];
++fixed_t			cachedystep[VIEWH];
+ 
+ 
+ 
+@@ -196,7 +196,7 @@ void R_ClearPlanes (void)
+     // left to right mapping
+     angle = (viewangle-ANG90)>>ANGLETOFINESHIFT;
+ 	
+-    // scale will be unit scale at SCREENWIDTH/2 distance
++    // scale will be unit scale at VIEWW/2 distance
+     basexscale = FixedDiv (finecosine[angle],centerxfrac);
+     baseyscale = -FixedDiv (finesine[angle],centerxfrac);
+ }
+@@ -243,7 +243,7 @@ R_FindPlane
+     check->height = height;
+     check->picnum = picnum;
+     check->lightlevel = lightlevel;
+-    check->minx = SCREENWIDTH;
++    check->minx = VIEWW;
+     check->maxx = -1;
+     
+     memset (check->top,0xff,sizeof(check->top));
+diff --git a/doomgeneric/r_plane.h b/doomgeneric/r_plane.h
+index 57b50e5..1f970be 100644
+--- a/doomgeneric/r_plane.h
++++ b/doomgeneric/r_plane.h
+@@ -34,11 +34,11 @@ typedef void (*planefunction_t) (int top, int bottom);
+ extern planefunction_t	floorfunc;
+ extern planefunction_t	ceilingfunc_t;
+ 
+-extern short		floorclip[SCREENWIDTH];
+-extern short		ceilingclip[SCREENWIDTH];
++extern short		floorclip[VIEWW];
++extern short		ceilingclip[VIEWW];
+ 
+-extern fixed_t		yslope[SCREENHEIGHT];
+-extern fixed_t		distscale[SCREENWIDTH];
++extern fixed_t		yslope[VIEWH];
++extern fixed_t		distscale[VIEWW];
+ 
+ void R_InitPlanes (void);
+ void R_ClearPlanes (void);
+diff --git a/doomgeneric/r_state.h b/doomgeneric/r_state.h
+index 2a60e2f..9776f92 100644
+--- a/doomgeneric/r_state.h
++++ b/doomgeneric/r_state.h
+@@ -106,7 +106,7 @@ extern player_t*	viewplayer;
+ extern angle_t		clipangle;
+ 
+ extern int		viewangletox[FINEANGLES/2];
+-extern angle_t		xtoviewangle[SCREENWIDTH+1];
++extern angle_t		xtoviewangle[VIEWW+1];
+ //extern fixed_t		finetangent[FINEANGLES/2];
+ 
+ extern fixed_t		rw_distance;
+diff --git a/doomgeneric/r_things.c b/doomgeneric/r_things.c
+index 74e7369..b03a466 100644
+--- a/doomgeneric/r_things.c
++++ b/doomgeneric/r_things.c
+@@ -72,8 +72,8 @@ lighttable_t**	spritelights;
+ 
+ // constant arrays
+ //  used for psprite clipping and initializing clipping
+-short		negonearray[SCREENWIDTH];
+-short		screenheightarray[SCREENWIDTH];
++short		negonearray[VIEWW];
++short		screenheightarray[VIEWW];
+ 
+ 
+ //
+@@ -292,7 +292,7 @@ void R_InitSprites (char** namelist)
+ {
+     int		i;
+ 	
+-    for (i=0 ; i<SCREENWIDTH ; i++)
++    for (i=0 ; i<VIEWW ; i++)
+     {
+ 	negonearray[i] = -1;
+     }
+@@ -832,8 +832,8 @@ void R_SortVisSprites (void)
+ //
+ // R_DrawSprite
+ //
+-static short		clipbot[SCREENWIDTH];
+-static short		cliptop[SCREENWIDTH];
++static short		clipbot[VIEWW];
++static short		cliptop[VIEWW];
+ void R_DrawSprite (vissprite_t* spr)
+ {
+     drawseg_t*		ds;
+diff --git a/doomgeneric/r_things.h b/doomgeneric/r_things.h
+index 256a5eb..1753c47 100644
+--- a/doomgeneric/r_things.h
++++ b/doomgeneric/r_things.h
+@@ -30,8 +30,8 @@ extern vissprite_t	vsprsortedhead;
+ 
+ // Constant arrays used for psprite clipping
+ //  and initializing clipping.
+-extern short		negonearray[SCREENWIDTH];
+-extern short		screenheightarray[SCREENWIDTH];
++extern short		negonearray[VIEWW];
++extern short		screenheightarray[VIEWW];
+ 
+ // vars for R_DrawMaskedColumn
+ extern short*		mfloorclip;
+diff --git a/doomgeneric/v_video.c b/doomgeneric/v_video.c
+index 6db28aa..629e8b7 100644
+--- a/doomgeneric/v_video.c
++++ b/doomgeneric/v_video.c
+@@ -68,6 +68,14 @@ static vpatchclipfunc_t patchclip_callback = NULL;
+ // 
+ void V_MarkRect(int x, int y, int width, int height) 
+ { 
++    if (dest_screen == I_VideoBuffer)
++    {
++	if (y < ipod_dirty_top)
++	    ipod_dirty_top = y;
++	if (y + height > ipod_dirty_bottom)
++	    ipod_dirty_bottom = y + height;
++    }
++
+     // If we are temporarily using an alternate screen, do not 
+     // affect the update box.
+ 
+@@ -845,88 +853,5 @@ void V_ScreenShot(char *format)
+ 
+ void V_DrawMouseSpeedBox(int speed)
+ {
+-    extern int usemouse;
+-    int bgcolor, bordercolor, red, black, white, yellow;
+-    int box_x, box_y;
+-    int original_speed;
+-    int redline_x;
+-    int linelen;
+-
+-    // Get palette indices for colors for widget. These depend on the
+-    // palette of the game being played.
+-
+-    bgcolor = I_GetPaletteIndex(0x77, 0x77, 0x77);
+-    bordercolor = I_GetPaletteIndex(0x55, 0x55, 0x55);
+-    red = I_GetPaletteIndex(0xff, 0x00, 0x00);
+-    black = I_GetPaletteIndex(0x00, 0x00, 0x00);
+-    yellow = I_GetPaletteIndex(0xff, 0xff, 0x00);
+-    white = I_GetPaletteIndex(0xff, 0xff, 0xff);
+-
+-    // If the mouse is turned off or acceleration is turned off, don't
+-    // draw the box at all.
+-
+-    if (!usemouse || fabs(mouse_acceleration - 1) < 0.01)
+-    {
+-        return;
+-    }
+-
+-    // Calculate box position
+-
+-    box_x = SCREENWIDTH - MOUSE_SPEED_BOX_WIDTH - 10;
+-    box_y = 15;
+-
+-    V_DrawFilledBox(box_x, box_y,
+-                    MOUSE_SPEED_BOX_WIDTH, MOUSE_SPEED_BOX_HEIGHT, bgcolor);
+-    V_DrawBox(box_x, box_y,
+-              MOUSE_SPEED_BOX_WIDTH, MOUSE_SPEED_BOX_HEIGHT, bordercolor);
+-
+-    // Calculate the position of the red line.  This is 1/3 of the way
+-    // along the box.
+-
+-    redline_x = MOUSE_SPEED_BOX_WIDTH / 3;
+-
+-    // Undo acceleration and get back the original mouse speed
+-
+-    if (speed < mouse_threshold)
+-    {
+-        original_speed = speed;
+-    }
+-    else
+-    {
+-        original_speed = speed - mouse_threshold;
+-        original_speed = (int) (original_speed / mouse_acceleration);
+-        original_speed += mouse_threshold;
+-    }
+-
+-    // Calculate line length
+-
+-    linelen = (original_speed * redline_x) / mouse_threshold;
+-
+-    // Draw horizontal "thermometer" 
+-
+-    if (linelen > MOUSE_SPEED_BOX_WIDTH - 1)
+-    {
+-        linelen = MOUSE_SPEED_BOX_WIDTH - 1;
+-    }
+-
+-    V_DrawHorizLine(box_x + 1, box_y + 4, MOUSE_SPEED_BOX_WIDTH - 2, black);
+-
+-    if (linelen < redline_x)
+-    {
+-        V_DrawHorizLine(box_x + 1, box_y + MOUSE_SPEED_BOX_HEIGHT / 2,
+-                      linelen, white);
+-    }
+-    else
+-    {
+-        V_DrawHorizLine(box_x + 1, box_y + MOUSE_SPEED_BOX_HEIGHT / 2,
+-                        redline_x, white);
+-        V_DrawHorizLine(box_x + redline_x, box_y + MOUSE_SPEED_BOX_HEIGHT / 2,
+-                        linelen - redline_x, yellow);
+-    }
+-
+-    // Draw red line
+-
+-    V_DrawVertLine(box_x + redline_x, box_y + 1,
+-                 MOUSE_SPEED_BOX_HEIGHT - 2, red);
+ }
+ 

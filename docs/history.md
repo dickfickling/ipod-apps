@@ -13,8 +13,13 @@ All in December 2026. Newest last; the commits follow the same order.
 5. **Flashing scripts.** `dd` of the whole firmware was the usual advice. The script changes the OS in place when it
    can, because that writes less and doesn't start Apple's updater.
 6. **MAC-MAN.** A laptop that opens and closes like a mouth, hunted by iPods.
+7. **Sudoku,** and folders in the Apps menu.
+8. **Doom.** It needed megabytes. The owner's idea, from the Frogger project, was to stop the music and use the song cache.
+   The 3D view is drawn at the iPod's size; the title is Doom's 320 by 200 picture, averaged. Doom's menus, status bar and
+   messages couldn't be read that small, so they are drawn in the iPod's fonts. It was made while the real iPod was being set up elsewhere, so
+   `memory`, `screen` and `held` and `take_buttons` were both "version 2" for a day: the first three became version 3.
 
-7. **Jump by letter and album artists** were added and taken out the same day. Jumping was too aggressive to use, and album
+9. **Jump by letter and album artists** were added and taken out the same day. Jumping was too aggressive to use, and album
    artists scattered over the list (see "Stored orders" in firmware.md). Commit 44b447e has both.
    So did holding Menu at startup to leave out `apps.sys`: it worked in the emulator and not on the iPod.
 

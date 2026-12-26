@@ -1,4 +1,7 @@
 SECTIONS {
+  . = 0x346400;
+  .low (NOLOAD) : { low_start = .; *(.low) low_end = .; }
+  ASSERT(low_end <= 0x346ff0, "too much below the system")
   . = 0x347000;
   .image : { KEEP(*(.header)) KEEP(*(.header.extras)) *(.text*) *(.rodata*) *(.data*) . = ALIGN(4); }
   file_size = . - 0x347000;

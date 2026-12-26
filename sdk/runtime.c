@@ -31,6 +31,9 @@ int __aeabi_idiv(int n, int d) { return (int)__aeabi_idivmod(n, d); }
 void *memcpy(void *to, const void *from, u32 n) {
     char *a = to;
     const char *b = from;
+    if (!(((u32)a | (u32)b) & 3))
+        for (; n >= 4; n -= 4, a += 4, b += 4)
+            *(u32 *)a = *(const u32 *)b;
     while (n--)
         *a++ = *b++;
     return to;
@@ -46,6 +49,10 @@ void *memmove(void *to, const void *from, u32 n) {
 }
 void *memset(void *to, int c, u32 n) {
     char *a = to;
+    for (; n && (u32)a & 3; n--)
+        *a++ = c;
+    for (; n >= 4; n -= 4, a += 4)
+        *(u32 *)a = (c & 255) * 0x01010101u;
     while (n--)
         *a++ = c;
     return to;

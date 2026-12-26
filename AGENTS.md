@@ -11,9 +11,12 @@ Notes for a coding agent (or person) starting cold. Read this first, then as nee
 
 ## Where things stand (25 December 2026)
 
-Everything works in the emulator. On 25 December 2026 `flash.sh` ran on the owner's Mac and put this on their
-real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Still unproven:
+Everything works in the emulator, which plays music too. On 25 December 2026 `flash.sh` ran on the owner's Mac and put
+this on their real 3G (15 GB, Mac-formatted, unmodified 2.3), and it works. Doom and borrowing the song cache came on
+the 26th and need only files copied, not flashing. Still unproven:
 
+- Doom and `tests/memory.c` on hardware: that songs still play after either, and Doom's speed, feel and beeps. The owner
+  noticed the screen's contrast drop in games; nothing in the code sets it after startup
 - that the memory it uses is always free on hardware: nothing has gone wrong so far
 - pausing when headphones are unplugged works there; not reported yet is whether undocking,
   which Apple pauses for itself, could start the music again
@@ -46,15 +49,17 @@ it**. Run it with no arguments for everything it can do. Runs are repeatable: th
 events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
-  since the OS absorbs some. Lists are alphabetical: Games, Notes, and in Games
+  since the OS absorbs some. Lists are alphabetical: Games, Notes, and in Games Doom,
   MAC-MAN, Simon, Snake, Sudoku. `make.py` puts everything but Notes in Games.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
   variable breaks them, and the compiler may itself rename one (`food` to `food.0`).
 - Test with music on the disk too: `--add FILE:/iPod_Control/iTunes/iTunesDB`. An empty iPod lays out its memory
-  differently, which hid off-centre titles, and a real iTunesDB has sort orders in it (mhod 52) that a made-up one may not. Playing starts but the clock doesn't move, and a second song hangs, in
-  Apple's own firmware as well.
+  differently, which hid off-centre titles, and a real iTunesDB has sort orders in it (mhod 52) that a made-up one may not.
+- Play music: `tools/mkmusic.py` makes a library out of one mp3. Choose Music, Songs and a song; the last line of `-v` output
+  says how much sound was played. Don't use Shuffle Songs with so few songs: Apple's code then writes over the interrupt
+  code, and playing hangs. That's what used to look like the emulator hanging on a second song, along with missing parts of it.
 - For game rules, compile the app for this machine with a fake `ipod` table and press
   random buttons thousands of times: see `tests/macman_sim.c`. It found a bug that the
   bot, playing sensibly, never would have.
@@ -65,7 +70,8 @@ events give the same result.
 | --- | --- |
 | an app | `tools/emu.py`, and look at the pictures |
 | MAC-MAN, Sudoku | the command at the top of `tests/macman_sim.c` or `tests/sudoku_sim.c` |
-| `system/` or `sdk/` | build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
+| `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c020; they're really at the address the memory test shows |
+| `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. Do the memory test and Doom **while a song plays**, and play it again after: a long one starts 5 s before where it was. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
 | `firmware/` | all of that; Brick still plays, pauses, and resumes after a visit to Apps; Solitaire and Contacts still open; both flash tests |
 | `flash.sh`, `partition.sh`, `ondisk.py`, `blankdisk.py` | `tests/flash_test.sh IPSW windows.img mac.img` (30 checks), `tests/partition_test.sh IPSW` (39 checks). windows.img: `mkdisk.py` with the unpatched `work/Firmware-2.2.3`; mac.img: `tools/mkdisk_hfs.py` with the same |
 
@@ -108,6 +114,12 @@ events give the same result.
    `ldr pc, =0xf4d70`.
 10. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
    commands. Write such files with an editor tool.
+11. **A test that couldn't fail.** The first memory test said "0 wrong" because it had been given no memory. Make tests say
+    what they tested.
+12. **Losing a key press.** An app that polls the buttons can act before the press reaches the OS's queue, and it then goes to
+    whatever is open next. Doom's Quit opened Doom again.
+13. **Trusting a name in someone else's notes.** 0xa97bc was said to stop the playing list. It marks its songs for removal, and
+    the music goes on; it showed only once music was playing in the test. 0x462cc is the one that stops.
 
 ## Working with the owner
 

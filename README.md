@@ -43,6 +43,7 @@ The apps:
 - **Sudoku:** the wheel moves between squares, previous and next go up and down a row, and Select
   picks a number. Play makes small notes instead. New puzzles are made on the iPod, in three
   levels, each with one answer. Menu keeps the game for later.
+- **Doom:** the real one, from its published source. It needs a data file: see [doom/](doom/README.md).
 - **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as
   plain text.
 
@@ -86,6 +87,7 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 - `make.py`: rebuilds all of that; then run `./setup.sh` again.
 - `tests/check.c`: an app that tries everything in the interface and says what failed.
 - `mkdisk.py FIRMWARE OUT [folder | file:/Path/On/iPod ...]`: makes a disk image.
+- `doom/`: Doom, which is under its own license, the GPL.
 - `tools/`: run the emulator from a script, and look inside the firmware. `docs/`: what was
   learned. [AGENTS.md](AGENTS.md): start here to work on it, person or agent.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
