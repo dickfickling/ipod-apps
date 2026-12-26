@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>iPodApps on a phone</title>
+<meta name="claude:search" content="An emulator that runs iPodApps, the Apps menu and games for a third generation iPod, in a phone's browser. The screen, a touch wheel and a row of four buttons fill a dark hand-held player. A person picks their own copy of the iPod software once, then opens Pinball, MAC-MAN, Simon, Snake or Doom, or adds an .app file to try it.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16343a">
+<style>
+:root{color-scheme:dark;--case:#16343a;--deep:#0d2328;--key:#234b52;--ink:#e9f2ef;--dim:#9dbab8;--hot:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--case);color:var(--ink);font:16px/1.45 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button,label.b{font:inherit;color:inherit;background:var(--key);border:0;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#player{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:12px;max-width:520px;margin:auto;
+ padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--w:min(100%,calc(34dvh*1.25))}
+#glass{width:var(--w);background:#050d0f;border-radius:14px;padding:10px;position:relative}
+#lcd{display:block;width:100%;aspect-ratio:5/4;image-rendering:pixelated;border-radius:4px;background:#b9c4ae}
+#row{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,3vw,16px);width:min(100%,360px)}
+#row button{aspect-ratio:1;max-height:min(80px,11dvh);width:100%;border-radius:50%;padding:0;background:var(--deep)}
+#row button.on{background:var(--hot);color:#1b0a05}
+#player.lit #row button:not(.on){color:var(--hot)}
+#row svg{width:38%;fill:currentColor}
+#wheel{width:min(82%,38dvh,330px);aspect-ratio:1;border-radius:50%;background:var(--deep);position:relative;cursor:grab}
+#wheel i{position:absolute;left:50%;top:50%;width:9%;height:9%;margin:-4.5%;border-radius:50%;background:var(--key);pointer-events:none}
+#sel{position:absolute;inset:32%;border-radius:50%;background:var(--case);padding:0;min-height:0}
+#sel.on{background:var(--key)}
+#bar{display:flex;gap:10px;align-items:center;width:min(100%,360px);justify-content:space-between}
+#bar span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+#row button,#sel,#wheel{touch-action:none;-webkit-tap-highlight-color:transparent}
+@media(orientation:landscape) and (max-height:520px){#player{max-width:none;display:grid;grid-template:1fr auto auto/1.2fr 1fr;justify-items:center;align-items:center;--w:min(100%,calc(70dvh*1.25))}#glass{grid-row:1/4}#wheel{width:min(100%,56dvh)}#row button{max-height:17dvh}}
+</style>
+<main id="player">
+ <div id="glass"><canvas id="lcd" width="160" height="128" role="img" aria-label="The iPod's screen"></canvas></div>
+ <div id="row">
+  <button data-k="4" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M4 5h3v14H4zM20 5v14L8 12z"/></svg></button>
+  <button data-k="1" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.500h18v3H3zM3 16h18v3H3z"/></svg></button>
+  <button data-k="2" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M3 5l10 7-10 7zM15 5h3v14h-3zM20 5h3v14h-3z"/></svg></button>
+  <button data-k="3" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg></button>
+ </div>
+ <div id="wheel" aria-label="Wheel"><i id="dot"></i><button id="sel" data-k="0" aria-label="Select"></button></div>
+ <div id="bar"><button id="open">Files and settings</button><span id="speed"></span></div>
+</main>
+
+<style>
+dialog{border:0;border-radius:20px;background:var(--deep);color:var(--ink);width:min(440px,calc(100% - 24px));max-height:calc(100% - 48px);overflow:auto;padding:22px;user-select:text;-webkit-user-select:text}
+dialog::backdrop{background:#0009}
+h1{font-size:26px;line-height:1.1;margin:0 0 10px}h2{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 12px}.dim{color:var(--dim);font-size:14px}
+.go,label.b.go{background:var(--hot);color:#1b0a05;font-weight:650}
+#list{list-style:none;margin:0;padding:0}#list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--key);padding:4px 0;overflow-wrap:anywhere}
+#list button{background:none;color:var(--dim);padding:8px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px}
+.set input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}.set input[type=range]{width:46%;accent-color:var(--hot)}
+#say{color:var(--hot);min-height:1.4em;margin:8px 0 0}
+.line{display:flex;gap:10px;flex-wrap:wrap}
+a{color:inherit}
+</style>
+<dialog id="box">
+ <div id="first"><h1>Add the iPod's own software</h1>
+  <p>This page is a pretend third generation iPod. It needs your copy of Apple's software 2.3, the file <b>iPod_2.2.3.ipsw</b>. It stays in this browser and isn't uploaded.</p>
+  <p class="dim">You can also pick <b>doom1.wad</b> at the same time, if you want Doom.</p></div>
+ <div id="later" hidden><h1>Files and settings</h1>
+  <p class="dim">Add an .app to try it, or doom1.wad for Doom. Adding or removing a file restarts the iPod. Scores and notes are kept.</p></div>
+ <label class="b go" for="pick" id="picklabel">Choose files</label><input type="file" id="pick" multiple>
+ <p id="say" role="status"></p>
+ <div id="more" hidden>
+  <ul id="list"></ul>
+  <h2>Settings</h2>
+  <label class="set" for="phones">Headphones plugged in<input type="checkbox" id="phones" checked></label>
+  <label class="set" for="hold">Hold switch<input type="checkbox" id="hold"></label>
+  <label class="set" for="smear">Screen smear<input type="range" id="smear" min="0" max="200" step="10" value="0"></label>
+  <p class="dim">A real iPod's screen is slow to change. Turn this up until a moving ball looks like yours.</p>
+  <div class="line"><button id="restart">Restart the iPod</button><button id="close" class="go">Done</button></div>
+  <p class="dim" style="margin-top:18px">Emulator: <a href="https://github.com/jrvgr/frogger">emupod, from Frogger</a>, © 2026 David Barnhart, MIT licence, changed for this iPod. Doom is free software under the GPL. Source: <a href="https://github.com/dickfickling/ipod-apps">ipod-apps</a>.</p>
+ </div>
+</dialog>
+<script type="module" src="player.js"></script>
+</body></html>

@@ -15,3 +15,6 @@ work/
 doom/source/
 *.wad
 *.WAD
+# the phone page: fetched and built by phone/setup.sh
+phone/emupod/
+phone/assets.js

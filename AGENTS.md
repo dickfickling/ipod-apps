@@ -97,6 +97,8 @@ events give the same result.
 - `clicky-ipod3g.patch` is made from the changed clone, against the commit in `setup.sh`:
   `cd clicky && git add -N . && git diff > ../clicky-ipod3g.patch`. Edit there, regenerate,
   and check it applies to a fresh clone. An existing `clicky/` isn't updated by `setup.sh`.
+- `phone/emupod-ipod3g.patch` is made the same way from `phone/emupod`, `git diff -- rust`. See `phone/README.md`. After
+  changing `apps.sys` or an app, rerun `phone/setup.sh`: the page carries copies.
 - Say which things were tested and which weren't. "Works in the emulator" isn't "works".
 
 ## Mistakes already made, so you needn't

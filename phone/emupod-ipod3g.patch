@@ -1,0 +1,2148 @@
+diff --git a/rust/Cargo.lock b/rust/Cargo.lock
+index e0eae4f..c3cbbfa 100644
+--- a/rust/Cargo.lock
++++ b/rust/Cargo.lock
+@@ -2,179 +2,10 @@
+ # It is not intended for manual editing.
+ version = 4
+ 
+-[[package]]
+-name = "adler2"
+-version = "2.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+-
+-[[package]]
+-name = "arbitrary"
+-version = "1.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
+-dependencies = [
+- "derive_arbitrary",
+-]
+-
+ [[package]]
+ name = "armcore"
+ version = "0.1.0"
+ 
+-[[package]]
+-name = "ascii"
+-version = "1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d92bec98840b8f03a5ff5413de5293bfcd8bf96467cf5452609f939ec6f5de16"
+-
+-[[package]]
+-name = "autocfg"
+-version = "1.5.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+-
+-[[package]]
+-name = "base64"
+-version = "0.22.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+-
+-[[package]]
+-name = "block-buffer"
+-version = "0.10.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
+-dependencies = [
+- "generic-array",
+-]
+-
+-[[package]]
+-name = "bumpalo"
+-version = "3.20.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
+-
+-[[package]]
+-name = "caseless"
+-version = "0.2.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8b6fd507454086c8edfd769ca6ada439193cdb209c7681712ef6275cccbfe5d8"
+-dependencies = [
+- "unicode-normalization",
+-]
+-
+-[[package]]
+-name = "cc"
+-version = "1.9.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "877bf67ac8e52449eb2f9e98a344ea163beb70dd1f9eebe3cc5357dcfeaee4df"
+-dependencies = [
+- "find-msvc-tools",
+- "shlex",
+-]
+-
+-[[package]]
+-name = "cfg-if"
+-version = "1.0.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+-
+-[[package]]
+-name = "chunked_transfer"
+-version = "1.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6e4de3bc4ea267985becf712dc6d9eed8b04c953b3fcfb339ebc87acd9804901"
+-
+-[[package]]
+-name = "cpufeatures"
+-version = "0.2.17"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
+-dependencies = [
+- "libc",
+-]
+-
+-[[package]]
+-name = "crc32fast"
+-version = "1.5.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055"
+-dependencies = [
+- "cfg-if",
+-]
+-
+-[[package]]
+-name = "crossbeam-utils"
+-version = "0.8.23"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
+-
+-[[package]]
+-name = "crypto-common"
+-version = "0.1.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
+-dependencies = [
+- "generic-array",
+- "typenum",
+-]
+-
+-[[package]]
+-name = "derive_arbitrary"
+-version = "1.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+-]
+-
+-[[package]]
+-name = "digest"
+-version = "0.10.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
+-dependencies = [
+- "block-buffer",
+- "crypto-common",
+-]
+-
+-[[package]]
+-name = "displaydoc"
+-version = "0.2.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+-]
+-
+-[[package]]
+-name = "emupod-rs"
+-version = "0.1.0"
+-dependencies = [
+- "armcore",
+- "pp5002",
+- "pyo3",
+-]
+-
+-[[package]]
+-name = "emupod-server"
+-version = "0.1.3"
+-dependencies = [
+- "base64",
+- "flashpod-core",
+- "flate2",
+- "libc",
+- "pp5002",
+- "serde_json",
+- "sha1_smol",
+- "tiny_http",
+- "ureq",
+-]
+-
+ [[package]]
+ name = "emupod-wasm"
+ version = "0.1.0"
+@@ -182,303 +13,12 @@ dependencies = [
+  "pp5002",
+ ]
+ 
+-[[package]]
+-name = "equivalent"
+-version = "1.0.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+-
+-[[package]]
+-name = "find-msvc-tools"
+-version = "0.1.15"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+-
+-[[package]]
+-name = "flashpod-core"
+-version = "0.1.0"
+-source = "git+https://github.com/davidbarnhart/flashpod?rev=4b62594#4b62594abb5502b2656389932193c2552c825202"
+-dependencies = [
+- "caseless",
+- "flate2",
+- "serde",
+- "serde_json",
+- "sha2",
+- "zip",
+-]
+-
+-[[package]]
+-name = "flashpod-wasm"
+-version = "0.1.0"
+-dependencies = [
+- "flashpod-core",
+- "serde_json",
+-]
+-
+-[[package]]
+-name = "flate2"
+-version = "1.1.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb"
+-dependencies = [
+- "crc32fast",
+- "miniz_oxide",
+- "zlib-rs",
+-]
+-
+-[[package]]
+-name = "foldhash"
+-version = "0.2.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+-
+-[[package]]
+-name = "form_urlencoded"
+-version = "1.2.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+-dependencies = [
+- "percent-encoding",
+-]
+-
+-[[package]]
+-name = "generic-array"
+-version = "0.14.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
+-dependencies = [
+- "typenum",
+- "version_check",
+-]
+-
+-[[package]]
+-name = "getrandom"
+-version = "0.2.17"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
+-dependencies = [
+- "cfg-if",
+- "libc",
+- "wasi",
+-]
+-
+-[[package]]
+-name = "hashbrown"
+-version = "0.17.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+-
+-[[package]]
+-name = "heck"
+-version = "0.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+-
+-[[package]]
+-name = "httpdate"
+-version = "1.0.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+-
+-[[package]]
+-name = "icu_collections"
+-version = "2.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "fa68d21081c4a05d5a901a1c62add574c77048b6a1c67be3b50ce0b60d4ca513"
+-dependencies = [
+- "displaydoc",
+- "potential_utf",
+- "utf8_iter",
+- "yoke",
+- "zerofrom",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_locale_core"
+-version = "2.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d56e28588da92eee5c3201a6eff33fabdd49b62269c8938d4ff050ce4d900deb"
+-dependencies = [
+- "displaydoc",
+- "litemap",
+- "tinystr",
+- "writeable",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_normalizer"
+-version = "2.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "12f9cf5f235641ed274641dd81c3f28d870e276763d0797aeeab72317b1c646f"
+-dependencies = [
+- "icu_collections",
+- "icu_normalizer_data",
+- "icu_properties",
+- "icu_provider",
+- "smallvec",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_normalizer_data"
+-version = "2.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0"
+-
+-[[package]]
+-name = "icu_properties"
+-version = "2.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7e7ca276ad3145661a65914e6daf131ca5120cd3dcee8f8f3214b8875184a148"
+-dependencies = [
+- "displaydoc",
+- "icu_collections",
+- "icu_locale_core",
+- "icu_properties_data",
+- "icu_provider",
+- "zerotrie",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_properties_data"
+-version = "2.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa"
+-
+-[[package]]
+-name = "icu_provider"
+-version = "2.3.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d27bbb9d3abbefac45d55f647c9de1d44aafcd1186eb91879afef17c396c3e73"
+-dependencies = [
+- "displaydoc",
+- "icu_locale_core",
+- "writeable",
+- "yoke",
+- "zerofrom",
+- "zerotrie",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "idna"
+-version = "1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
+-dependencies = [
+- "idna_adapter",
+- "smallvec",
+- "utf8_iter",
+-]
+-
+-[[package]]
+-name = "idna_adapter"
+-version = "1.2.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
+-dependencies = [
+- "icu_normalizer",
+- "icu_properties",
+-]
+-
+-[[package]]
+-name = "indexmap"
+-version = "2.14.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+-dependencies = [
+- "equivalent",
+- "hashbrown",
+-]
+-
+-[[package]]
+-name = "indoc"
+-version = "2.0.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a37b2691796cffeb8a8cd305ac66e65841559f147f4e63231d0eafa4db5384d1"
+-dependencies = [
+- "rustversion",
+-]
+-
+-[[package]]
+-name = "itoa"
+-version = "1.0.18"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+-
+ [[package]]
+ name = "libc"
+ version = "0.2.191"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+ 
+-[[package]]
+-name = "litemap"
+-version = "0.8.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+-
+-[[package]]
+-name = "log"
+-version = "0.4.34"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
+-
+-[[package]]
+-name = "memchr"
+-version = "2.8.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+-
+-[[package]]
+-name = "memoffset"
+-version = "0.9.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
+-dependencies = [
+- "autocfg",
+-]
+-
+-[[package]]
+-name = "miniz_oxide"
+-version = "0.9.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+-dependencies = [
+- "adler2",
+- "simd-adler32",
+-]
+-
+-[[package]]
+-name = "once_cell"
+-version = "1.21.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+-
+-[[package]]
+-name = "percent-encoding"
+-version = "2.3.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+-
+-[[package]]
+-name = "portable-atomic"
+-version = "1.15.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+-
+-[[package]]
+-name = "potential_utf"
+-version = "0.1.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
+-dependencies = [
+- "zerovec",
+-]
+-
+ [[package]]
+ name = "pp5002"
+ version = "0.1.0"
+@@ -486,594 +26,3 @@ dependencies = [
+  "armcore",
+  "libc",
+ ]
+-
+-[[package]]
+-name = "proc-macro2"
+-version = "1.0.107"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+-dependencies = [
+- "unicode-ident",
+-]
+-
+-[[package]]
+-name = "pyo3"
+-version = "0.26.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7ba0117f4212101ee6544044dae45abe1083d30ce7b29c4b5cbdfa2354e07383"
+-dependencies = [
+- "indoc",
+- "libc",
+- "memoffset",
+- "once_cell",
+- "portable-atomic",
+- "pyo3-build-config",
+- "pyo3-ffi",
+- "pyo3-macros",
+- "unindent",
+-]
+-
+-[[package]]
+-name = "pyo3-build-config"
+-version = "0.26.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4fc6ddaf24947d12a9aa31ac65431fb1b851b8f4365426e182901eabfb87df5f"
+-dependencies = [
+- "target-lexicon",
+-]
+-
+-[[package]]
+-name = "pyo3-ffi"
+-version = "0.26.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "025474d3928738efb38ac36d4744a74a400c901c7596199e20e45d98eb194105"
+-dependencies = [
+- "libc",
+- "pyo3-build-config",
+-]
+-
+-[[package]]
+-name = "pyo3-macros"
+-version = "0.26.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2e64eb489f22fe1c95911b77c44cc41e7c19f3082fc81cce90f657cdc42ffded"
+-dependencies = [
+- "proc-macro2",
+- "pyo3-macros-backend",
+- "quote",
+- "syn 2.0.119",
+-]
+-
+-[[package]]
+-name = "pyo3-macros-backend"
+-version = "0.26.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "100246c0ecf400b475341b8455a9213344569af29a3c841d29270e53102e0fcf"
+-dependencies = [
+- "heck",
+- "proc-macro2",
+- "pyo3-build-config",
+- "quote",
+- "syn 2.0.119",
+-]
+-
+-[[package]]
+-name = "quote"
+-version = "1.0.47"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+-dependencies = [
+- "proc-macro2",
+-]
+-
+-[[package]]
+-name = "ring"
+-version = "0.17.14"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
+-dependencies = [
+- "cc",
+- "cfg-if",
+- "getrandom",
+- "libc",
+- "untrusted",
+- "windows-sys",
+-]
+-
+-[[package]]
+-name = "rustls"
+-version = "0.23.46"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
+-dependencies = [
+- "log",
+- "once_cell",
+- "ring",
+- "rustls-pki-types",
+- "rustls-webpki",
+- "subtle",
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "rustls-pki-types"
+-version = "1.15.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2f4925028c7eb5d1fcdaf196971378ed9d2c1c4efc7dc5d011256f76c99c0a96"
+-dependencies = [
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "rustls-webpki"
+-version = "0.103.16"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4443b1b6d39d7c663139942cc4558262562d2c84123bb6282ef177009ca8b281"
+-dependencies = [
+- "ring",
+- "rustls-pki-types",
+- "untrusted",
+-]
+-
+-[[package]]
+-name = "rustversion"
+-version = "1.0.23"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+-
+-[[package]]
+-name = "serde"
+-version = "1.0.229"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+-dependencies = [
+- "serde_core",
+- "serde_derive",
+-]
+-
+-[[package]]
+-name = "serde_core"
+-version = "1.0.229"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+-dependencies = [
+- "serde_derive",
+-]
+-
+-[[package]]
+-name = "serde_derive"
+-version = "1.0.229"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+-]
+-
+-[[package]]
+-name = "serde_json"
+-version = "1.0.154"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+-dependencies = [
+- "foldhash",
+- "indexmap",
+- "itoa",
+- "memchr",
+- "serde",
+- "serde_core",
+- "zmij",
+-]
+-
+-[[package]]
+-name = "sha1_smol"
+-version = "1.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
+-
+-[[package]]
+-name = "sha2"
+-version = "0.10.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+-dependencies = [
+- "cfg-if",
+- "cpufeatures",
+- "digest",
+-]
+-
+-[[package]]
+-name = "shlex"
+-version = "2.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+-
+-[[package]]
+-name = "simd-adler32"
+-version = "0.3.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
+-
+-[[package]]
+-name = "smallvec"
+-version = "1.16.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
+-
+-[[package]]
+-name = "stable_deref_trait"
+-version = "1.2.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+-
+-[[package]]
+-name = "subtle"
+-version = "2.6.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
+-
+-[[package]]
+-name = "syn"
+-version = "2.0.119"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "unicode-ident",
+-]
+-
+-[[package]]
+-name = "syn"
+-version = "3.0.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "unicode-ident",
+-]
+-
+-[[package]]
+-name = "synstructure"
+-version = "0.14.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+-]
+-
+-[[package]]
+-name = "target-lexicon"
+-version = "0.13.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
+-
+-[[package]]
+-name = "tiny_http"
+-version = "0.12.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "389915df6413a2e74fb181895f933386023c71110878cd0825588928e64cdc82"
+-dependencies = [
+- "ascii",
+- "chunked_transfer",
+- "httpdate",
+- "log",
+-]
+-
+-[[package]]
+-name = "tinystr"
+-version = "0.8.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643"
+-dependencies = [
+- "displaydoc",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "tinyvec"
+-version = "1.13.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+-
+-[[package]]
+-name = "typenum"
+-version = "1.20.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+-
+-[[package]]
+-name = "unicode-ident"
+-version = "1.0.27"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+-
+-[[package]]
+-name = "unicode-normalization"
+-version = "0.1.26"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+-dependencies = [
+- "tinyvec",
+-]
+-
+-[[package]]
+-name = "unindent"
+-version = "0.2.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7264e107f553ccae879d21fbea1d6724ac785e8c3bfc762137959b5802826ef3"
+-
+-[[package]]
+-name = "untrusted"
+-version = "0.9.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+-
+-[[package]]
+-name = "ureq"
+-version = "2.12.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "02d1a66277ed75f640d608235660df48c8e3c19f3b4edb6a263315626cc3c01d"
+-dependencies = [
+- "base64",
+- "flate2",
+- "log",
+- "once_cell",
+- "rustls",
+- "rustls-pki-types",
+- "url",
+- "webpki-roots 0.26.11",
+-]
+-
+-[[package]]
+-name = "url"
+-version = "2.5.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+-dependencies = [
+- "form_urlencoded",
+- "idna",
+- "percent-encoding",
+- "serde",
+-]
+-
+-[[package]]
+-name = "utf8_iter"
+-version = "1.0.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
+-
+-[[package]]
+-name = "version_check"
+-version = "0.9.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+-
+-[[package]]
+-name = "wasi"
+-version = "0.11.1+wasi-snapshot-preview1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+-
+-[[package]]
+-name = "webpki-roots"
+-version = "0.26.11"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9"
+-dependencies = [
+- "webpki-roots 1.0.10",
+-]
+-
+-[[package]]
+-name = "webpki-roots"
+-version = "1.0.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1c1c8e20c8a38fc7d65abfe74eb7280e4aa667e8eec8bc84996d2874810748d9"
+-dependencies = [
+- "rustls-pki-types",
+-]
+-
+-[[package]]
+-name = "windows-sys"
+-version = "0.52.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
+-dependencies = [
+- "windows-targets",
+-]
+-
+-[[package]]
+-name = "windows-targets"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
+-dependencies = [
+- "windows_aarch64_gnullvm",
+- "windows_aarch64_msvc",
+- "windows_i686_gnu",
+- "windows_i686_gnullvm",
+- "windows_i686_msvc",
+- "windows_x86_64_gnu",
+- "windows_x86_64_gnullvm",
+- "windows_x86_64_msvc",
+-]
+-
+-[[package]]
+-name = "windows_aarch64_gnullvm"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
+-
+-[[package]]
+-name = "windows_aarch64_msvc"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
+-
+-[[package]]
+-name = "windows_i686_gnu"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
+-
+-[[package]]
+-name = "windows_i686_gnullvm"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
+-
+-[[package]]
+-name = "windows_i686_msvc"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
+-
+-[[package]]
+-name = "windows_x86_64_gnu"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
+-
+-[[package]]
+-name = "windows_x86_64_gnullvm"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
+-
+-[[package]]
+-name = "windows_x86_64_msvc"
+-version = "0.52.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+-
+-[[package]]
+-name = "writeable"
+-version = "0.6.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+-
+-[[package]]
+-name = "yoke"
+-version = "0.8.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5"
+-dependencies = [
+- "stable_deref_trait",
+- "yoke-derive",
+- "zerofrom",
+-]
+-
+-[[package]]
+-name = "yoke-derive"
+-version = "0.8.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+- "synstructure",
+-]
+-
+-[[package]]
+-name = "zerofrom"
+-version = "0.1.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
+-dependencies = [
+- "zerofrom-derive",
+-]
+-
+-[[package]]
+-name = "zerofrom-derive"
+-version = "0.1.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+- "synstructure",
+-]
+-
+-[[package]]
+-name = "zeroize"
+-version = "1.9.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
+-
+-[[package]]
+-name = "zerotrie"
+-version = "0.2.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f"
+-dependencies = [
+- "displaydoc",
+- "yoke",
+- "zerofrom",
+-]
+-
+-[[package]]
+-name = "zerovec"
+-version = "0.11.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "bb0464e17806c1d976d5cba29399c7f08e516e279e2ba493f63123b5fca67dd8"
+-dependencies = [
+- "yoke",
+- "zerofrom",
+- "zerovec-derive",
+-]
+-
+-[[package]]
+-name = "zerovec-derive"
+-version = "0.11.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "34df6fc39dbd26ddc9c10e6a2984476e13acce22e64e4487636ef494369225da"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.9",
+-]
+-
+-[[package]]
+-name = "zip"
+-version = "2.6.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1dcb24d0152526ae49b9b96c1dcf71850ca1e0b882e4e28ed898a93c41334744"
+-dependencies = [
+- "arbitrary",
+- "crc32fast",
+- "crossbeam-utils",
+- "flate2",
+- "indexmap",
+- "memchr",
+- "zopfli",
+-]
+-
+-[[package]]
+-name = "zlib-rs"
+-version = "0.6.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
+-
+-[[package]]
+-name = "zmij"
+-version = "1.0.23"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+-
+-[[package]]
+-name = "zopfli"
+-version = "0.8.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "aaf7fc5d30c28483d93805c4a5e12b05bbb52407fa67c5f8bd552374cd01fb11"
+-dependencies = [
+- "bumpalo",
+- "crc32fast",
+- "log",
+- "simd-adler32",
+-]
+diff --git a/rust/Cargo.toml b/rust/Cargo.toml
+index f9edbe9..432c220 100644
+--- a/rust/Cargo.toml
++++ b/rust/Cargo.toml
+@@ -1,5 +1,5 @@
+ [workspace]
+-members = ["armcore", "pp5002", "pybind", "wasm", "flashpod-wasm", "server"]
++members = ["armcore", "pp5002", "wasm"]
+ resolver = "2"
+ 
+ [profile.release]
+diff --git a/rust/armcore/src/arm.rs b/rust/armcore/src/arm.rs
+index 85db260..0b230ac 100644
+--- a/rust/armcore/src/arm.rs
++++ b/rust/armcore/src/arm.rs
+@@ -1,7 +1,7 @@
+ //! The ARM (32-bit) instruction set of the ARM7TDMI: data processing, multiplies, single and block transfers,
+ //! halfword and signed transfers, SWP, PSR transfers, branches, BX, SWI.
+ 
+-use crate::{mode_index, ArmFn, Bus, Cpu, Exception, BIT_T, MODE_SVC, MODE_UND};
++use crate::{mode_index, ArmFn, Bus, Cpu, Exception, BIT_I, BIT_T, MODE_SVC, MODE_UND};
+ 
+ /// `a + b + cin` with the carry out and the signed overflow.
+ #[inline(always)]
+@@ -456,14 +456,22 @@ fn mrs<B: Bus>(c: &mut Cpu, _b: &mut B, i: u32) {
+     c.r[rd] = if i & (1 << 22) != 0 { c.current_spsr() } else { c.cpsr };
+ }
+ 
+-fn msr_reg<B: Bus>(c: &mut Cpu, _b: &mut B, i: u32) {
++fn msr_reg<B: Bus>(c: &mut Cpu, b: &mut B, i: u32) {
+     let v = c.r[(i & 15) as usize];
++    let was = c.cpsr;
+     c.msr(i & (1 << 22) != 0, (i >> 16) & 15, v);
++    if was & !c.cpsr & (BIT_I | crate::BIT_F) != 0 {
++        b.irq_unmasked();
++    }
+ }
+ 
+-fn msr_imm<B: Bus>(c: &mut Cpu, _b: &mut B, i: u32) {
++fn msr_imm<B: Bus>(c: &mut Cpu, b: &mut B, i: u32) {
+     let v = (i & 0xff).rotate_right((i >> 7) & 0x1e);
++    let was = c.cpsr;
+     c.msr(i & (1 << 22) != 0, (i >> 16) & 15, v);
++    if was & !c.cpsr & (BIT_I | crate::BIT_F) != 0 {
++        b.irq_unmasked();
++    }
+ }
+ 
+ fn branch<B: Bus, const LINK: bool>(c: &mut Cpu, _b: &mut B, i: u32) {
+diff --git a/rust/armcore/src/lib.rs b/rust/armcore/src/lib.rs
+index c2639fb..edb3149 100644
+--- a/rust/armcore/src/lib.rs
++++ b/rust/armcore/src/lib.rs
+@@ -102,6 +102,10 @@ pub trait Bus {
+     fn stop(&self) -> bool {
+         false
+     }
++    /// Called when an MSR clears the CPSR's I bit (interrupts unmasked). A bus with an interrupt waiting can end the run here
++    /// (through `stop`) so the caller delivers it at once, as the hardware would, instead of at the next slice boundary.
++    #[inline(always)]
++    fn irq_unmasked(&mut self) {}
+     /// Whether `Core::run` may skip spin loops (see `Core::run`). Off by default.
+     #[inline(always)]
+     fn skip_enabled(&self) -> bool {
+diff --git a/rust/pp5002/examples/ipod3g.rs b/rust/pp5002/examples/ipod3g.rs
+new file mode 100644
+index 0000000..19204f8
+--- /dev/null
++++ b/rust/pp5002/examples/ipod3g.rs
+@@ -0,0 +1,97 @@
++//! ipod3g DISK SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:phones:in/out | T:peek:ADDR:N]...
++//! The same events as the clicky runner in ipod-apps. IPUS=n: instructions a microsecond. WAV=file.
++use pp5002::{ata::FileDisk, card, lcd::Screen, Config, Machine};
++fn shot(m: &mut Machine, s: &mut Screen, path: &str) {
++    s.update(&std::mem::take(&mut m.s.lcd_log));
++    let mut v = b"P6\n160 128\n255\n".to_vec();
++    s.px.iter().for_each(|&p| v.extend([255 - p * 85; 3]));
++    std::fs::write(path, v).unwrap();
++}
++fn main() {
++    let a: Vec<String> = std::env::args().collect();
++    let file = std::fs::OpenOptions::new().read(true).write(true).open(&a[1]).unwrap();
++    let d = FileDisk(file);
++    let (osos, _) = card::read_osos(&d).unwrap();
++    let n = |k: &str, d: u64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
++    let cfg = Config { entry: Some(0x2800_0000), ide_irq: Some(1), ipus: n("IPUS", 40), cop_ipus: n("IPUS", 40), audio_fpf: None, fifo: true,
++        interleave: n("INTER", 5), interleave_playing: n("PLAYING", 0), persist: std::env::var("KEEP").is_ok(), lazy_map: n("LAZY", 1) != 0, slice_clock: n("SLICE", 0) != 0, irq_mask: n("MASK", 0) != 0, ..Config::default() };
++    let end = (a[2].parse::<f64>().unwrap() * 1e6) as u64;
++    let mut ev: Vec<(u64, Vec<String>)> = vec![];
++    for e in &a[4..] {
++        let p: Vec<String> = e.split(':').map(String::from).collect();
++        let t = (p[0].parse::<f64>().unwrap() * 1e6) as u64;
++        match p[1].as_str() {
++            "key" => {
++                ev.push((t, vec!["pin".into(), p[2].clone(), "0".into()]));
++                ev.push((t + p[3].parse::<u64>().unwrap() * 1000, vec!["pin".into(), p[2].clone(), "1".into()]));
++            }
++            "wheel" => {
++                let k: i64 = p[2].parse().unwrap();
++                for i in 0..k.unsigned_abs() {
++                    ev.push((t + i * 4000, vec!["step".into(), k.signum().to_string()]));
++                }
++            }
++            _ => ev.push((t, p[1..].to_vec())),
++        }
++    }
++    ev.sort_by_key(|e| e.0);
++    let mut m = Machine::with_disk(&osos, Box::new(d), cfg);
++    m.set_pin(0, 0x20, false); // Hold off
++    m.set_pin(2, 1, true); // headphones in
++    let mut s = Screen::default();
++    let began = std::time::Instant::now();
++    let mut it = ev.into_iter().peekable();
++    let (mut next, mut state) = (1_000_000, 0usize);
++    while m.now() < end {
++        while it.peek().map_or(false, |e| e.0 <= m.now()) {
++            let (t, e) = it.next().unwrap();
++            match e[0].as_str() {
++                "pin" => {
++                    let bit = match e[1].as_str() { "next" => 0, "sel" => 1, "play" => 2, "prev" => 3, _ => 4 };
++                    m.set_pin(0, 1 << bit, e[2] == "1");
++                    m.edge(0, 1 << bit);
++                }
++                "step" => {
++                    const GRAY: [u32; 4] = [0, 1, 3, 2];
++                    let was = GRAY[state];
++                    state = if e[1] == "1" { state + 3 } else { state + 1 } & 3;
++                    let now = GRAY[state];
++                    let bit = (was ^ now) << 6;
++                    m.set_pin(0, bit, now << 6 & bit != 0);
++                    m.edge(0, bit);
++                    break; // let the firmware see each one
++                }
++                "phones" => {
++                    m.set_pin(2, 1, e[1] == "in");
++                    m.edge(2, 1);
++                }
++                "shot" => shot(&mut m, &mut s, &format!("{}/{:07.2}.ppm", a[3], t as f64 / 1e6)),
++                "peek" => println!("[{t}] {}: {:02x?}", e[1], m.read_bytes(u32::from_str_radix(&e[1], 16).unwrap(), e[2].parse().unwrap())),
++                _ => {}
++            }
++        }
++        m.tick();
++        m.slice();
++        if m.s.lcd_log.len() > 100_000 {
++            s.update(&std::mem::take(&mut m.s.lcd_log));
++        }
++        if std::env::var("PROGRESS").is_ok() && m.now() > next {
++            let sp = m.cpu.cpu.r[13]; let st: Vec<u32> = (0..60).map(|i| m.s.host_rd32(sp + 4 * i)).filter(|v| *v > 0x100 && *v < 0x346000).collect(); println!("{:x?} lr={:x} cpsr={:x} pend={:x} ticks={} t1={:?}", st, m.cpu.cpu.r[14], m.cpu.cpu.cpsr, m.s.host_pending(), m.s.ticks, m.s.t1.period);
++            println!("cop cpsr={:x} lr={:x} fiqs={} samples={} irq={}", m.cop.cpu.cpsr, m.cop.cpu.r[14], m.s.audio.fiqs, m.s.audio.samples.len(), m.s.audio.irq); println!("{}s cpu pc={:x} cop pc={:x} asleep={} lcd={} ata={}", next / 1_000_000, m.cpu.cpu.pc, m.cop.cpu.pc, m.s.cop_asleep, m.s.lcd_count, m.s.ata.n_cmds);
++            next += 1_000_000;
++        }
++    }
++    shot(&mut m, &mut s, &format!("{}/final.ppm", a[3]));
++    let el = began.elapsed().as_secs_f64();
++    println!("{:.1} s in {:.2} s: {:.1} times real; cpu {} M cop {} M instructions, late {}", end as f64 / 1e6, el, end as f64 / 1e6 / el, m.s.cpu_instr / 1_000_000, m.s.cop_instr / 1_000_000, m.s.audio.late);
++    if std::env::var("TONES").is_ok() { println!("{:?}", m.s.ser.tones); }
++    if let Ok(p) = std::env::var("WAV") {
++        let v = m.s.audio.take();
++        let mut w = b"RIFF".to_vec();
++        w.extend((36 + v.len() as u32 * 2).to_le_bytes());
++        w.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0\x44\xac\0\0\x10\xb1\x02\0\x04\0\x10\0data");
++        w.extend((v.len() as u32 * 2).to_le_bytes());
++        v.iter().for_each(|x| w.extend(x.to_le_bytes()));
++        std::fs::write(p, w).unwrap();
++    }
++}
+diff --git a/rust/pp5002/src/ata.rs b/rust/pp5002/src/ata.rs
+index e76af14..7acaeb6 100644
+--- a/rust/pp5002/src/ata.rs
++++ b/rust/pp5002/src/ata.rs
+@@ -105,6 +105,17 @@ pub struct Ata {
+     /// the device control register's last value (bit 2 = SRST)
+     devctl: u32,
+     pub resets: u64,
++    /// (3G study, fault injection) armed with env EMUPOD_ATA_HANG="skip,ms" or hang(): after `skip` more read commands the next one
++    /// hangs the drive (the SD adapter's supply dip): BSY for good, no INTRQ, further commands ignored, until SRST (device control
++    /// bit 2 set, then cleared) or, with ms != 0, until that long has passed. Value: (reads still let through, duration in us).
++    hang_arm: Option<(u32, u64)>,
++    /// the emulated time the hang ends (u64::MAX: only SRST ends it); 0: not hung
++    hung_until: u64,
++    pub hangs: u64,
++    /// IDENTIFY overrides (env EMUPOD_ATA_ID, native builds): "w<N>=<value>" words and "model=<text>", comma-separated,
++    /// e.g. "w217=1,model=SanDisk SDSSDP064G" for flash or "w217=4200,model=TOSHIBA MK4004GAH" for a hard drive
++    pub id_words: Vec<(usize, u32)>,
++    pub id_model: Option<String>,
+ }
+ 
+ fn slot(a: u32) -> usize {
+@@ -169,7 +180,39 @@ impl Ata {
+             intrq: false,
+             devctl: 0,
+             resets: 0,
++            hang_arm: Self::hang_env(),
++            hung_until: 0,
++            hangs: 0,
++            id_words: Vec::new(),
++            id_model: None,
+         }
++        .with_id_env()
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    fn hang_env() -> Option<(u32, u64)> {
++        let v = std::env::var("EMUPOD_ATA_HANG").ok()?;
++        let mut it = v.split(',');
++        let skip = it.next()?.trim().parse().ok()?;
++        let ms: u64 = it.next().and_then(|m| m.trim().parse().ok()).unwrap_or(0);
++        Some((skip, ms * 1000))
++    }
++    #[cfg(target_arch = "wasm32")]
++    fn hang_env() -> Option<(u32, u64)> {
++        None
++    }
++
++    /// Arm the fault: after `skip` more read commands the next hangs the drive for `us` microseconds (0: until a soft reset).
++    pub fn hang(&mut self, skip: u32, us: u64) {
++        self.hang_arm = Some((skip, us));
++    }
++
++    /// Whether the drive is hung at `now` (the timed hang ends by itself).
++    pub fn hung(&mut self, now: u64) -> bool {
++        if self.hung_until != 0 && now >= self.hung_until {
++            self.hung_until = 0;
++        }
++        self.hung_until != 0
+     }
+ 
+     fn sector(&self, l: u64) -> [u8; 512] {
+@@ -210,7 +253,7 @@ impl Ata {
+         };
+         put(20, "OPENPOD00000001", 10);
+         put(46, "1.0", 4);
+-        put(54, "openpod disk", 20);
++        put(54, self.id_model.as_deref().unwrap_or("openpod disk"), 20);
+         let mut sw = |i: usize, v: u32| {
+             w[i * 2] = v as u8;
+             w[i * 2 + 1] = (v >> 8) as u8;
+@@ -231,9 +274,33 @@ impl Ata {
+                 sw(100 + i, ((self.total >> (16 * i)) & 0xffff) as u32);
+             }
+         }
++        for &(i, v) in &self.id_words {
++            if i < 256 {
++                w[i * 2] = v as u8;
++                w[i * 2 + 1] = (v >> 8) as u8;
++            }
++        }
+         w.to_vec()
+     }
+ 
++    fn with_id_env(mut self) -> Ata {
++        #[cfg(not(target_arch = "wasm32"))]
++        if let Ok(spec) = std::env::var("EMUPOD_ATA_ID") {
++            for part in spec.split(',') {
++                if let Some(m) = part.strip_prefix("model=") {
++                    self.id_model = Some(m.to_string());
++                } else if let Some((k, v)) = part.strip_prefix('w').and_then(|kv| kv.split_once('=')) {
++                    let v = v.trim();
++                    let v = if let Some(h) = v.strip_prefix("0x") { u32::from_str_radix(h, 16) } else { v.parse() };
++                    if let (Ok(k), Ok(v)) = (k.parse::<usize>(), v) {
++                        self.id_words.push((k, v));
++                    }
++                }
++            }
++        }
++        self
++    }
++
+     fn wait(&mut self, now: u64, us: u64) {
+         if us != 0 {
+             self.ready_at = now + us;
+@@ -251,6 +318,10 @@ impl Ata {
+     }
+ 
+     pub fn status(&mut self, now: u64) -> u32 {
++        if self.hung(now) {
++            self.bsy_served += 1;
++            return BSY;
++        }
+         if self.bsy > 0 {
+             self.bsy -= 1;
+             self.bsy_served += 1;
+@@ -371,10 +442,23 @@ impl Ata {
+         }
+     }
+ 
++    /// The device control register's last value (bit 1 = nIEN, bit 2 = SRST).
++    pub fn devctl(&self) -> u32 {
++        self.devctl
++    }
++
+     /// A write to the device control register (0xc00033f8). Clearing SRST after setting it resets the drive: what it was doing is
+     /// dropped and the registers hold the signature of an ATA device (count 1, sector 1, cylinder 0/0), with diagnostics passed.
+     pub fn control(&mut self, v: u32) {
+         if self.devctl & 4 != 0 && v & 4 == 0 {
++            if self.hangs != 0 {
++                // a drive that went away comes back as after power-up: no multiple mode, nothing pending
++                self.multiple = 0;
++                self.hung_until = 0;
++                self.ready_at = 0;
++                self.bsy = 0;
++                self.intrq = false;
++            }
+             self.r = [1, 1, 0, 0, 0, 0, 0, 0];
+             self.hob = [0; 4];
+             self.err = 1;
+@@ -402,6 +486,10 @@ impl Ata {
+     }
+ 
+     fn cmd(&mut self, mut c: u32, now: u64) {
++        if self.hung(now) {
++            self.log.push((c, self.feat, 0, 0, "IGNORED (drive hung)"));
++            return;
++        }
+         let opcode = c;
+         let (n, lba): (u64, u64);
+         if let Some(c2) = Self::ext(c) {
+@@ -443,6 +531,19 @@ impl Ata {
+             self.log.push((opcode, self.feat, n as u32, lba, "STALL (drive powered down)"));
+             return;
+         }
++        if matches!(c, 0x20 | 0x21 | 0xc4 | 0xc8) {
++            if let Some((skip, us)) = self.hang_arm {
++                if skip == 0 {
++                    self.hang_arm = None;
++                    self.hung_until = if us == 0 { u64::MAX } else { now + us };
++                    self.hangs += 1;
++                    self.intrq = false;
++                    self.log.push((opcode, self.feat, n as u32, lba, "HANG (drive stops answering)"));
++                    return;
++                }
++                self.hang_arm = Some((skip - 1, us));
++            }
++        }
+         if c == 0x90 {
+             self.err = 0x01;
+         } else if c == 0xec {
+diff --git a/rust/pp5002/src/lib.rs b/rust/pp5002/src/lib.rs
+index d03a3ed..7434044 100644
+--- a/rust/pp5002/src/lib.rs
++++ b/rust/pp5002/src/lib.rs
+@@ -35,6 +35,7 @@ const CHIP_ID: &[u8; 8] = b"PP5002E0";
+ /// divisor (the pitch) with the divisor latch open (LCR bit 7), then 8N1, then streaming 0xAA, a square wave, on its transmit line while
+ /// the click lasts (1.5's click routine, 0x374f8). Writes of the device-enable register 0xcf004040 come with a click but also without one.
+ const PIEZO_LCR: u32 = 0xc000_604c;
++const SERIAL_IRQ: u32 = 7;
+ const LRCK_PORT: u32 = 0xcf00_003c;
+ const LRCK_BIT: u32 = 0x40;
+ const PLL_CTL: u32 = 0xcf00_4010;
+@@ -49,6 +50,10 @@ const COP_INT_DIS: u32 = 0xcf00_1038;
+ const AUDIO_IRQ: u32 = 5;
+ const AUDIO_STATUS: u32 = 0xc000_2404;
+ const AUDIO_OUT: u32 = 0xc000_2440;
++/// 2.3's I2S FIFO (Rockbox's IISFIFO_WR) and its config/status word (IISFIFO_CFG: free slots from bit 23, the
++/// playback FIQ reads (v >> 23) & 14), beside the 0xc00024xx pair the 1.x firmware feeds
++const IIS_FIFO_WR: u32 = 0xc000_2540;
++const IIS_FIFO_CFG: u32 = 0xc000_251c;
+ const UNDERRUNS: u32 = 0x0454_731c;
+ const COP_ID: u32 = 0xaaaa_aaaa;
+ const CPU_ID: u32 = 0x5555_5555;
+@@ -69,6 +74,12 @@ const START_VOL_CODE: [u8; 0x44] = [
+ ];
+ 
+ pub struct Config {
++    /// where the firmware starts, and the drive's interrupt line: the 3G's software needs both
++    pub entry: Option<u32>,
++    /// the sound goes through a 16 sample buffer that empties at 44.1 kHz and interrupts while it is nearly empty,
++    /// as on the chip, not on a timetable of its own
++    pub fifo: bool,
++    pub ide_irq: Option<u32>,
+     pub ipus: u64,
+     pub cop_ipus: u64,
+     pub quantum: u64,
+@@ -120,6 +131,9 @@ impl Config {
+ impl Default for Config {
+     fn default() -> Config {
+         Config {
++            entry: None,
++            ide_irq: None,
++            fifo: false,
+             ipus: 13,
+             cop_ipus: 13,
+             quantum: 1000,
+@@ -163,12 +177,35 @@ pub struct Timer1 {
+     pub deadline: Option<u64>,
+ }
+ 
++/// The serial port that drives the piezo: a character is ten bits of square wave.
++pub struct Serial {
++    div: u32,
++    /// when what it was given has gone out
++    until: u64,
++    ier: u32,
++    lcr: u32,
++    /// "transmitter empty" waits to be acknowledged; it comes once more when the character goes out
++    empty: bool,
++    due: bool,
++    /// (time, pitch in Hz, length in us) of each tone
++    pub tones: Vec<(u64, u32, u32)>,
++}
++
++impl Serial {
++    /// When the next character can go in: as the last one starts to go out.
++    fn next(&self) -> u64 {
++        self.until.saturating_sub((self.div * 20 / 3) as u64)
++    }
++}
++
+ pub struct Audio {
+     pub on: bool,
+     pub t0: u64,
+     pub n: u64,
+     pub next: Option<u64>,
+     pub fiqs: u64,
++    /// the audio FIQ's source bit, from its delivery until the handler writes the FIFO (2.3's dispatcher)
++    pub irq: bool,
+     pub late: u64,
+     pub samples: Vec<i16>,
+     pub started: Vec<u64>,
+@@ -177,6 +214,9 @@ pub struct Audio {
+     pub seen: usize,
+     /// samples already handed out by `take`
+     pub taken: usize,
++    /// what the buffer holds, and how many samples' time has gone by (`Config::fifo`)
++    pub level: u64,
++    pub clock: u64,
+ }
+ 
+ /// Everything the two cores share: memory, devices, the clock. It is the `Bus` of both.
+@@ -276,6 +316,10 @@ pub struct Shared {
+     /// the piezo's divisor latch is open (a tone is being set up); the iPod times of the clicks: each closing of the latch
+     piezo_dlab: bool,
+     pub clicks: Vec<u64>,
++    /// the piezo's serial port as a real one: characters take time and interrupt when the next can go in
++    pub ser: Serial,
++    /// the display's control register: bit 1 is the 3G's backlight
++    pub lcd_ctl: u32,
+     /// (core 0 cpu / 1 cop, write?, word address) -> count, when `cfg.trace_io`
+     pub io: HashMap<(u8, bool, u32), u64>,
+     /// the last value written to each device address, when `cfg.trace_io`
+@@ -299,6 +343,14 @@ pub struct Shared {
+     pub fw: Option<fw::Engine>,
+     /// the storage controller's configuration word, 0xc0003024 (bit 0x40 always reads set: the drive answers)
+     ide_cfg: u32,
++    /// (3G study, EMUPOD_IDE_IRQ=<bit>) the interrupt-controller line the drive's INTRQ is wired to; None: never raised (1.x polls)
++    pub ide_irq: Option<u32>,
++    /// IDE interrupts delivered
++    pub ide_irqs: u64,
++    /// (3G study, with EMUPOD_IDE_IRQ) a key edge edge() could not deliver at once: delivered by ide_line() when IRQs open
++    pub gpio_late: bool,
++    /// (3G study) the clock/PLL block 0xcf005000..0xcf00503c as written, with non-zero defaults the 2.x clock code can divide by
++    pub clk: [u32; 16],
+ }
+ 
+ impl Audio {
+@@ -410,6 +462,12 @@ impl Shared {
+     }
+ 
+     /// The host's own read in call mode: memory as the function would see it, no checks, no log.
++    pub fn host_rd32(&mut self, a: u32) -> u32 {
++        (0..4).fold(0, |v, i| v | (self.host_rd(a + i) as u32) << (8 * i))
++    }
++    pub fn host_pending(&self) -> u32 {
++        self.pending
++    }
+     pub fn host_rd(&mut self, a: u32) -> u8 {
+         if self.call_on && !self.is_ram(a) {
+             self.call_page_read(a)
+@@ -514,7 +572,14 @@ impl Shared {
+     fn regval(&mut self, a: u32) -> u32 {
+         if ata::is_taskfile(a) || a == ata::ALT {
+             let now = self.now();
+-            return self.ata.read(a, now);
++            let v = self.ata.read(a, now);
++            if self.ide_irq.is_some() && a == ata::CMD && v & 0x80 == 0 {
++                self.ata.intrq = false;
++            }
++            return v;
++        }
++        if self.ide_irq.is_some() && (0xcf00_5000..=0xcf00_503c).contains(&a) {
++            return self.clk[((a - 0xcf00_5000) >> 2) as usize];
+         }
+         if a == USEC_TIMER {
+             if self.cfg.slice_clock && self.sub < self.qlen.saturating_sub(1) {
+@@ -528,12 +593,36 @@ impl Shared {
+                 Some(d) => d.saturating_sub(self.now()) as u32,
+             };
+         }
++        if self.cfg.fifo && (0xc000_6040..=0xc000_6054).contains(&a) {
++            let now = self.now();
++            let u = &mut self.ser;
++            return match a {
++                PIEZO_LCR => u.lcr,
++                0xc000_6044 => u.ier,
++                0xc000_6048 => if std::mem::take(&mut u.empty) { 2 } else { 1 },
++                0xc000_6054 => if u.until.saturating_sub(now) <= (u.div * 20 / 3) as u64 { 0x60 } else { 0 },
++                _ => 0,
++            };
++        }
+         if a == TIMER1_CFG {
+             return self.t1.cfg;
+         }
+         if a == 0xcf00_1020 && self.cfg.irq_mask && !self.cfg.irq_mask_raw && self.who == Who::Cpu {
+             return self.pending & self.cpu_en;
+         }
++        // which interrupts the coprocessor has on, as the CPU sees it: only the sound's is known
++        if self.who == Who::Cpu && a == 0xcf00_1030 {
++            return if self.audio.on { 1 << AUDIO_IRQ } else { 0 };
++        }
++        // 2.3's coprocessor FIQ (IRAM 0x40000000) takes the sound only when bit 5 (AUDIO_IRQ) is set both in its
++        // status (0xcf00100c) and in its enabled sources (0xcf001030), and goes round again until no source is
++        // left: the bit stands from the FIQ until the handler feeds the FIFO (AUDIO_OUT), as a FIFO below its mark.
++        if self.cfg.fifo && self.who == Who::Cop && (a == 0xcf00_100c || a == 0xcf00_1030) {
++            return if a == 0xcf00_1030 { (self.audio.on as u32) << AUDIO_IRQ } else { (self.fifo_low() as u32) << AUDIO_IRQ };
++        }
++        if self.who == Who::Cop && (a == 0xcf00_100c || a == 0xcf00_1030) && self.audio.on && self.audio.irq {
++            return self.pending | 1 << AUDIO_IRQ;
++        }
+         if matches!(a, 0xcf00_1000 | 0xcf00_1010 | 0xcf00_1020 | 0xcf00_1030) {
+             return self.pending;
+         }
+@@ -565,7 +654,7 @@ impl Shared {
+             0xc400_0000 => CPU_ID,
+             // The interrupt latch and the written bits are modelled for a machine booting from its chip (the bootloader and the disk-mode
+             // program wait on the latch); the firmware-in-DRAM machine keeps the constant its recordings were made with.
+-            0xc000_3024 if self.flash.is_none() => 0x40,
++            0xc000_3024 if self.flash.is_none() && self.ide_irq.is_none() => 0x40,
+             0xc000_3024 => (self.ide_cfg & !0x30) | 0x40 | if self.ata.intrq { 0x10 } else { 0 },
+             _ => 0,
+         }
+@@ -602,6 +691,13 @@ impl Shared {
+             if a == AUDIO_STATUS {
+                 return 16 << 16;
+             }
++            if a == IIS_FIFO_CFG && self.cfg.fifo {
++                self.fifo_low();
++                return ((16 - self.audio.level).min(15) as u32) << 23;
++            }
++            if a == IIS_FIFO_CFG {
++                return 14 << 23;
++            }
+             if a == SIGNAL {
+                 self.sig_taken += 1;
+                 self.pending &= !(1 << SIGNAL_IRQ);
+@@ -617,9 +713,28 @@ impl Shared {
+         self.regval(a)
+     }
+ 
++    /// Empty the sound buffer up to now; whether it asks for more.
++    fn fifo_low(&mut self) -> bool {
++        let t = self.now() * 882 / 10_000;
++        let a = &mut self.audio;
++        let n = t.saturating_sub(a.clock);
++        a.clock = a.clock.max(t);
++        if a.on && n > a.level {
++            a.late += n - a.level;
++        }
++        a.level = a.level.saturating_sub(n);
++        a.on && a.level <= 4
++    }
++
+     // ----------------------------------------------------------------------------------------- registers write
+     fn audio_enable(&mut self, on: bool) {
+         let now = self.now();
++        if self.cfg.fifo {
++            self.fifo_low();
++            self.audio.on = on;
++            self.audio.next = if on { Some(now) } else { None };
++            return;
++        }
+         if on && !self.audio.on {
+             self.audio.on = true;
+             self.audio.t0 = now;
+@@ -687,6 +802,9 @@ impl Shared {
+         if a & !0xfff == 0xc000_1000 {
+             self.lcd_count += 1;
+             self.lcd_log.push((a, val));
++            if a == 0xc000_1000 {
++                self.lcd_ctl = val;
++            }
+         } else if a == PIEZO_LCR {
+             // a tone starts when its divisor is set: the latch closes
+             let dlab = val & 0x80 != 0;
+@@ -695,6 +813,32 @@ impl Shared {
+                 self.clicks.push(t);
+             }
+             self.piezo_dlab = dlab;
++            self.ser.lcr = val & 0xff;
++        } else if self.cfg.fifo && (0xc000_6040..=0xc000_6048).contains(&a) {
++            let now = self.now();
++            let u = &mut self.ser;
++            match a {
++                0xc000_6040 if u.lcr & 0x80 != 0 => u.div = (u.div & 0xff00 | val & 0xff).max(1),
++                0xc000_6044 if u.lcr & 0x80 != 0 => u.div = (u.div & 0xff | (val & 0xff) << 8).max(1),
++                0xc000_6044 => {
++                    u.ier = val & 0xff;
++                    u.empty = true;
++                }
++                0xc000_6040 => {
++                    // ten bits at 24 MHz / 16 / divisor
++                    u.empty = false;
++                    u.due = true;
++                    let len = u.div * 20 / 3;
++                    let start = now.max(u.until);
++                    u.until = start + len as u64;
++                    let hz = 750_000 / u.div;
++                    match u.tones.last_mut() {
++                        Some(t) if t.1 == hz && start.saturating_sub(t.0 + t.2 as u64) < 3000 => t.2 = (u.until - t.0) as u32,
++                        _ => u.tones.push((start, hz, len)),
++                    }
++                }
++                _ => {}
++            }
+         } else if a == CPU_CTL || a == COP_CTL {
+             let v = val & 0xff;
+             if a == CPU_CTL {
+@@ -730,14 +874,25 @@ impl Shared {
+         } else if a == 0xcf00_1028 && self.who == Who::Cpu {
+             self.cpu_en &= !val;
+         } else if a == SIGNAL && self.has_cop {
++            self.stop_now |= self.cfg.fifo; // the other core's turn, before this one says more
+             self.sig_value = val;
+             self.sig_sent += 1;
+             self.pending |= 1 << SIGNAL_IRQ;
+         } else if a == MBX_SET && self.has_cop {
++            self.stop_now |= self.cfg.fifo;
+             self.sig_stat |= val;
+         } else if a == MBX_CLR && self.has_cop {
++            self.stop_now |= self.cfg.fifo;
+             self.sig_stat &= !val;
+-        } else if a == AUDIO_OUT && self.has_cop {
++        } else if (a == AUDIO_OUT || a == IIS_FIFO_WR) && self.has_cop {
++            self.audio.irq = false;
++            if self.cfg.fifo {
++                self.fifo_low();
++                if self.audio.level >= 16 {
++                    return;
++                }
++                self.audio.level += 1;
++            }
+             let v = (val >> 16) & 0xffff;
+             self.audio.samples.push(v as u16 as i16);
+         } else if (0xc000_8000..=0xc000_80ff).contains(&a) {
+@@ -751,6 +906,8 @@ impl Shared {
+             self.ata.write(a, val, now);
+         } else if a == ata::ALT {
+             self.ata.control(val);
++        } else if self.ide_irq.is_some() && (0xcf00_5000..=0xcf00_503c).contains(&a) && !(a == 0xcf00_5030 && val & 4 != 0 && self.flash.is_some()) {
++            self.clk[((a - 0xcf00_5000) >> 2) as usize] = val;
+         } else if a == 0xcf00_5030 && val & 4 != 0 && self.flash.is_some() {
+             // the system reset Apple's updater asks for when it has rewritten the chip (0x28007afc)
+             self.reset_req = true;
+@@ -1116,6 +1273,19 @@ impl Bus for Shared {
+     fn stop(&self) -> bool {
+         self.stop_now
+     }
++    /// (3G study, with EMUPOD_IDE_IRQ) end the run when the CPU unmasks IRQs with one waiting, so the slice loop delivers it now.
++    /// 2.3's idle routine (0x12efc8) unmasks for a few instructions only, then masks again and sleeps; a slice boundary never fell in
++    /// that window, so a disk interrupt that came while it was masked was never taken and playback deadlocked.
++    #[inline(always)]
++    fn irq_unmasked(&mut self) {
++        if self.ide_irq.is_some() && self.who == Who::Cpu && (self.pending & self.cpu_en != 0 || self.tick_due || self.ata.intrq || self.gpio_late) {
++            self.stop_now = true;
++        }
++        if self.cfg.fifo && self.who == Who::Cop && self.fifo_low() {
++            self.stop_now = true;
++            self.audio.irq = true;
++        }
++    }
+     #[inline(always)]
+     fn skip_enabled(&self) -> bool {
+         self.cfg.skip_loops
+@@ -1199,6 +1369,9 @@ pub struct Machine {
+     pub hook_log: Vec<(u64, u32, [u32; 16], u32)>,
+     /// With (reg, offset): each hook entry also records the word at r[reg] + offset (a message's type word, say); 0 if unmapped.
+     pub hook_peek: Option<(usize, u32)>,
++    /// With hook_count on, hooked pcs are counted into hook_counts instead of logged (no cap). hook_pcs must be sorted.
++    pub hook_count: bool,
++    pub hook_counts: std::collections::HashMap<u32, u64>,
+     pub cop_log: Vec<(u32, u32)>,
+     pub s: Shared,
+     pub cpu: Core<Shared>,
+@@ -1255,7 +1428,7 @@ impl Machine {
+             ata,
+             lcd_log: Vec::new(),
+             lcd_count: 0,
+-            audio: Audio { on: false, t0: 0, n: 0, next: None, fiqs: 0, late: 0, samples: Vec::new(), started: Vec::new(), fpf, due: 0, seen: 0, taken: 0 },
++            audio: Audio { on: false, t0: 0, n: 0, next: None, fiqs: 0, irq: false, late: 0, samples: Vec::new(), started: Vec::new(), fpf, due: 0, seen: 0, taken: 0, level: 0, clock: 0 },
+             cop_asleep: false,
+             cop_sleeps: 0,
+             cop_wakes: 0,
+@@ -1305,6 +1478,8 @@ impl Machine {
+             backlight_ok: false,
+             piezo_dlab: false,
+             clicks: Vec::new(),
++            lcd_ctl: 0,
++            ser: Serial { div: 1, until: 0, ier: 0, lcr: 0, empty: false, due: false, tones: Vec::new() },
+             io: HashMap::new(),
+             io_last: HashMap::new(),
+             ev_on: false,
+@@ -1315,6 +1490,10 @@ impl Machine {
+             mmap: [0; 12],
+             low_flash: false,
+             ide_cfg: 0,
++            ide_irqs: 0,
++            gpio_late: false,
++            ide_irq: cfg.ide_irq.or_else(|| std::env::var("EMUPOD_IDE_IRQ").ok().and_then(|v| v.parse().ok())),
++            clk: { let mut c = [0u32; 16]; c[0x18 / 4] = 1; c[0x1c / 4] = 3; c },
+             reset_req: false,
+             resets: 0,
+             fw: None,
+@@ -1338,10 +1517,12 @@ impl Machine {
+             Some(v) if s.backlight_ok && osos.len() >= DEFAULT_VOL_AT + 4 && word(DEFAULT_VOL_AT) == DEFAULT_VOL_INSN => Some(v.min(127)),
+             _ => None,
+         };
+-        let mut m = Machine { watch_on: false, watch_addr: 0, watch_hit: None, watch_regs: [0; 16], watch_stop: true, watch_log: Vec::new(), bp_pc: 0xffff_ffff, bp_mem: Vec::new(), ring: std::collections::VecDeque::new(), bp_hits: Vec::new(), snap_cpu: None, hook_pcs: Vec::new(), hook_log: Vec::new(), hook_peek: None, cop_trace_left: 0, cop_log: Vec::new(), s, cpu: Core::new(), cop: Core::new() };
++        let mut m = Machine { watch_on: false, watch_addr: 0, watch_hit: None, watch_regs: [0; 16], watch_stop: true, watch_log: Vec::new(), bp_pc: 0xffff_ffff, bp_mem: Vec::new(), ring: std::collections::VecDeque::new(), bp_hits: Vec::new(), snap_cpu: None, hook_pcs: Vec::new(), hook_log: Vec::new(), hook_peek: None, hook_count: false, hook_counts: std::collections::HashMap::new(), cop_trace_left: 0, cop_log: Vec::new(), s, cpu: Core::new(), cop: Core::new() };
+         m.cpu.cpu.r[13] = 0x4008_0000;
+         m.cop.cpu.r[13] = 0x4008_0000;
+-        let entry = if chip.is_some() { 0 } else { ENTRY };
++        // EMUPOD_ENTRY (hex) overrides the reset pc: the 3G's 2.x osos starts at its first word (0x28000000), not 1.x's 0x2800012c
++        let entry_override = std::env::var("EMUPOD_ENTRY").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok());
++        let entry = if chip.is_some() { 0 } else { m.s.cfg.entry.or(entry_override).unwrap_or(ENTRY) };
+         m.cpu.cpu.pc = entry;
+         m.cop.cpu.pc = entry;
+         if has_cop && chip.is_some() {
+@@ -1460,7 +1641,17 @@ impl Machine {
+                 break;
+             }
+         }
+-        let n = done + if self.s.stop_now { 0 } else { self.cop.run(&mut self.s, count - done) };
++        let mut n = done + if self.s.stop_now { 0 } else { self.cop.run(&mut self.s, count - done) };
++        // the sound's interrupt, the moment it is unmasked: 2.3's idle routine does that for a few instructions only
++        while self.s.cfg.fifo && self.s.audio.irq && !self.s.cop_asleep && n < count {
++            self.s.stop_now = false;
++            self.s.audio.irq = false;
++            if self.s.fifo_low() && self.cop.cpu.cpsr & armcore::BIT_F == 0 {
++                self.cop.cpu.fiq(&mut self.s);
++                self.s.audio.fiqs += 1;
++            }
++            n += self.cop.run(&mut self.s, count - n).max(1);
++        }
+         self.s.cop_instr += n;
+         self.s.stop_now = false;
+         self.s.who = Who::Cpu;
+@@ -1477,7 +1668,11 @@ impl Machine {
+             let mut done = 0u64;
+             while done < count {
+                 let pc = self.cpu.cpu.pc;
+-                if self.hook_pcs.contains(&pc) && self.hook_log.len() < 50_000 {
++                if self.hook_count {
++                    if self.hook_pcs.binary_search(&pc).is_ok() {
++                        *self.hook_counts.entry(pc).or_insert(0) += 1;
++                    }
++                } else if self.hook_log.len() < 50_000 && self.hook_pcs.binary_search(&pc).is_ok() {
+                     let peek = match self.hook_peek {
+                         Some((reg, off)) => { let a = self.cpu.cpu.r[reg].wrapping_add(off); self.s.rd(a, 4) }
+                         None => 0,
+@@ -1707,6 +1902,59 @@ impl Machine {
+         took
+     }
+ 
++    /// (3G study) the drive's interrupt as a level: pending while the drive asserts INTRQ, nIEN (device control bit 1) is clear and the
++    /// line is enabled; taken whenever the CPU has IRQs open. Checked at both ends of a slice, so it also wakes a CPU that went idle
++    /// right after a timer interrupt (the slice start always finds the timer's handler running then).
++    fn ide_line(&mut self) {
++        if self.s.gpio_late && self.cpu.cpu.cpsr & armcore::BIT_I == 0 {
++            self.s.pending = self.s.gpio_en_bit | (self.s.pending & (1 << SIGNAL_IRQ));
++            let took = self.cpu.cpu.irq(&mut self.s);
++            self.s.irqs += took as u64;
++            if took {
++                self.s.gpio_late = false;
++                self.s.slept = false;
++                return;
++            }
++        }
++        if self.s.cfg.fifo {
++            let now = self.s.now_base;
++            let u = &mut self.s.ser;
++            if u.due && now >= u.next() {
++                u.due = false;
++                u.empty = true;
++            }
++            let m = 1u32 << SERIAL_IRQ;
++            if u.empty && u.ier & 2 != 0 && self.s.cpu_en & m != 0 {
++                self.s.pending |= m;
++                if self.cpu.cpu.cpsr & armcore::BIT_I == 0 {
++                    let took = self.cpu.cpu.irq(&mut self.s);
++                    self.s.irqs += took as u64;
++                    if took {
++                        self.s.slept = false;
++                    }
++                }
++            } else {
++                self.s.pending &= !m;
++            }
++        }
++        if let Some(bit) = self.s.ide_irq {
++            let m = 1u32 << bit;
++            if self.s.ata.intrq && self.s.ata.devctl() & 2 == 0 && self.s.cpu_en & m != 0 {
++                self.s.pending |= m;
++                if self.cpu.cpu.cpsr & armcore::BIT_I == 0 {
++                    let took = self.cpu.cpu.irq(&mut self.s);
++                    self.s.irqs += took as u64;
++                    self.s.ide_irqs += took as u64;
++                    if took {
++                        self.s.slept = false;
++                    }
++                }
++            } else {
++                self.s.pending &= !m;
++            }
++        }
++    }
++
+     /// Deliver the timer tick if one is due and interrupts are enabled.
+     pub fn tick(&mut self) -> bool {
+         if !self.s.tick_due || !self.inject(11) {
+@@ -1723,6 +1971,7 @@ impl Machine {
+             return false;
+         }
+         self.cop.cpu.fiq(&mut self.s);
++        self.s.audio.irq = true;
+         self.s.cop_asleep = false;
+         let a = &mut self.s.audio;
+         let wrote = (a.samples.len() - a.seen) / 2;
+@@ -1751,7 +2000,20 @@ impl Machine {
+                 q = q.min(w - now);
+             }
+         }
+-        if let Some(mut nf) = s.audio.next {
++        if s.cfg.fifo && s.audio.on {
++            if s.fifo_low() {
++                if self.cop.cpu.cpsr & armcore::BIT_F == 0 {
++                    self.cop.cpu.fiq(&mut self.s);
++                    self.s.audio.fiqs += 1;
++                }
++                // a sleeping core wakes for an interrupt it has masked; it takes it once it unmasks it
++                self.s.cop_asleep = false;
++                self.s.audio.next = Some(now + 20);
++            } else {
++                s.audio.next = Some(((s.audio.clock + s.audio.level - 4) * 10_000).div_ceil(882));
++            }
++            q = q.min(20.max(self.s.audio.next.unwrap().saturating_sub(now)));
++        } else if let Some(mut nf) = s.audio.next {
+             if nf <= now {
+                 if self.fiq() {
+                     nf = self.s.audio.next.unwrap();
+@@ -1785,6 +2047,7 @@ impl Machine {
+                 }
+             }
+         }
++        self.ide_line();
+         if self.s.cfg.irq_mask && self.s.pending & self.s.cpu_en & self.s.gpio_en_bit != 0 && self.cpu.cpu.cpsr & armcore::BIT_I == 0 {
+             let took = self.cpu.cpu.irq(&mut self.s);
+             self.s.irqs += took as u64;
+@@ -1792,6 +2055,7 @@ impl Machine {
+         let ipus = self.s.cfg.ipus;
+         let w0 = if self.watch_on { self.s.rd(self.watch_addr, 4) } else { 0 };
+         self.run_cpu(q * ipus);
++        self.ide_line();
+         if self.watch_on && self.s.rd(self.watch_addr, 4) != w0 {
+             if self.watch_log.len() < 4000 {
+                 let v = self.s.rd(self.watch_addr, 4);
+@@ -1856,7 +2120,8 @@ impl Machine {
+         } else if s.tick_due || s.pending & (1 << SIGNAL_IRQ) != 0 {
+             s.now_base += sub_eq;
+         } else {
+-            let w = [dl, s.wake_at, s.audio.next].iter().flatten().copied().min().unwrap();
++            let ser = if s.ser.due { Some(s.ser.next()) } else { None };
++            let w = [dl, s.wake_at, s.audio.next, ser].iter().flatten().copied().min().unwrap();
+             s.now_base = (s.now_base + sub_eq).max(w);
+         }
+         s.sub = 0;
+@@ -1934,7 +2199,7 @@ impl Machine {
+ 
+     /// Run from reset until the first full frame is drawn, then let the menu become input-ready.
+     pub fn boot(&mut self) -> u32 {
+-        self.cpu.cpu.pc = ENTRY;
++        self.cpu.cpu.pc = self.s.cfg.entry.or_else(|| std::env::var("EMUPOD_ENTRY").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok())).unwrap_or(ENTRY);
+         for _ in 0..3000 {
+             self.run();
+             if self.s.lcd_count > FRAME - 1 {
+@@ -1961,6 +2226,16 @@ impl Machine {
+         }
+         self.s.wake_at = None;
+         self.s.gp[int_stat_idx(port)] |= mask;
++        if self.s.cfg.fifo {
++            // the 3G: taken at the next moment interrupts are on (see ide_line and irq_unmasked)
++            self.s.gpio_late = true;
++            let end = self.s.now_base + 20_000;
++            while self.s.gpio_late && self.s.now_base < end {
++                self.tick();
++                self.slice();
++            }
++            return true;
++        }
+         for _ in 0..400 {
+             let c = self.cpu.cpu.cpsr;
+             if self.s.cfg.irq_mask && self.s.cpu_en & self.s.gpio_en_bit == 0 {
+@@ -1976,6 +2251,11 @@ impl Machine {
+             }
+             self.slice();
+         }
++        if self.s.ide_irq.is_some() {
++            // the 3G's idle loop keeps IRQs masked at every point this loop looks: leave it to the end-of-slice check
++            self.s.gpio_late = true;
++            return true;
++        }
+         false
+     }
+ 
+diff --git a/rust/pybind/src/lib.rs b/rust/pybind/src/lib.rs
+index d7089a9..0bf68fa 100644
+--- a/rust/pybind/src/lib.rs
++++ b/rust/pybind/src/lib.rs
+@@ -246,6 +246,9 @@ impl Machine {
+         m.insert("cpu_ipus", s.cfg.ipus);
+         m.insert("cop_ipus", s.cfg.cop_ipus);
+         m.insert("ata_cmds", s.ata.n_cmds);
++        m.insert("ide_irqs", s.ide_irqs);
++        m.insert("ata_hangs", s.ata.hangs);
++        m.insert("ata_resets", s.ata.resets);
+         m.insert("ata_reads", s.ata.n_reads);
+         m.insert("ata_writes", s.ata.n_writes);
+         m.insert("ata_sectors_read", s.ata.sectors_read);
+@@ -290,12 +293,29 @@ impl Machine {
+     fn ata_power(&self) -> (Vec<(u64, u32, u32, u32, u32)>, u64) {
+         (self.m.s.ata.power_log.clone(), self.m.s.ata.stalled)
+     }
++    /// (fault injection) after `skip` more read commands the next one hangs the drive: BSY for good until a soft reset, or for `ms` ms.
++    #[pyo3(signature = (skip=0, ms=0))]
++    fn ata_hang(&mut self, skip: u32, ms: u64) {
++        self.m.s.ata.hang(skip, ms * 1000);
++    }
++    /// (fault injection) the ATA command log: (opcode, features, count, lba, outcome).
++    fn ata_log(&self) -> Vec<(u32, u32, u32, u64, String)> {
++        self.m.s.ata.log.iter().map(|(a, b, c, d, e)| (*a, *b, *c, *d, e.to_string())).collect()
++    }
+     /// (study) log every execution of these CPU addresses as (now_us, pc, [r0..r15], peek); peek_reg/peek_off also record the word at r[peek_reg]+peek_off; read with hook_log. Empty list: off.
+-    #[pyo3(signature = (pcs, peek_reg=None, peek_off=0))]
+-    fn hook_start(&mut self, pcs: Vec<u32>, peek_reg: Option<usize>, peek_off: u32) {
++    #[pyo3(signature = (pcs, peek_reg=None, peek_off=0, count=false))]
++    fn hook_start(&mut self, mut pcs: Vec<u32>, peek_reg: Option<usize>, peek_off: u32, count: bool) {
++        pcs.sort_unstable();
++        pcs.dedup();
+         self.m.hook_peek = peek_reg.map(|r| (r, peek_off));
+         self.m.hook_pcs = pcs;
++        self.m.hook_count = count;
+         self.m.hook_log.clear();
++        self.m.hook_counts.clear();
++    }
++    /// (count mode) {pc: executions} since hook_start.
++    fn hook_counts(&self) -> std::collections::HashMap<u32, u64> {
++        self.m.hook_counts.clone()
+     }
+     fn hook_log(&self) -> Vec<(u64, u32, Vec<u32>, u32)> {
+         self.m.hook_log.iter().map(|(t, pc, r, v)| (*t, *pc, r.to_vec(), *v)).collect()
+diff --git a/rust/wasm/src/lib.rs b/rust/wasm/src/lib.rs
+index 1e660f9..5bb4521 100644
+--- a/rust/wasm/src/lib.rs
++++ b/rust/wasm/src/lib.rs
+@@ -39,6 +39,7 @@ struct State {
+ }
+ static mut STATE: Option<State> = None;
+ static mut ERROR: String = String::new();
++static mut TONES: Vec<f64> = Vec::new();
+ 
+ #[allow(static_mut_refs)]
+ fn st() -> &'static mut State {
+@@ -63,12 +64,21 @@ pub extern "C" fn init(persist: u32, start_volume: i32, fpf: u32) -> i32 {
+         persist: persist != 0,
+         start_volume: if start_volume >= 0 { Some(start_volume as u32) } else { None },
+         audio_fpf: if fpf == 0 { None } else { Some(fpf as u64) },
+-        interleave_playing: 300,
+-        interleave_settle: 200_000,
+-        cop_ipus: 26,
++        entry: Some(0x2800_0000),
++        ide_irq: Some(1),
++        lazy_map: true,
++        slice_clock: false,
++        irq_mask: false,
++        fifo: true,
++        ipus: 40,
++        cop_ipus: 40,
++        interleave: 5,
++        interleave_playing: 0,
+         ..Config::default()
+     };
+-    let m = Machine::with_disk(&osos, Box::new(HostDisk), cfg);
++    let mut m = Machine::with_disk(&osos, Box::new(HostDisk), cfg);
++    m.set_pin(0, 1 << 5, false); // Hold off
++    m.set_pin(2, 1, true); // headphones in
+     unsafe { STATE = Some(State { m, screen: Screen::default(), screen_changed: false, audio: Vec::new(), error: String::new() }) };
+     0
+ }
+@@ -106,6 +116,58 @@ pub extern "C" fn tick() {
+     pump_lcd(s);
+ }
+ 
++/// Run until iPod time `us` since reset.
++#[no_mangle]
++pub extern "C" fn run_until(us: f64) {
++    let s = st();
++    while (s.m.now() as f64) < us {
++        s.m.tick();
++        s.m.slice();
++        if s.m.s.lcd_log.len() > 100_000 {
++            pump_lcd(s);
++        }
++    }
++    pump_lcd(s);
++}
++
++/// Turn the wheel one step, 1 or -1; run a little before the next.
++#[no_mangle]
++pub extern "C" fn wheel(d: i32) {
++    let s = st();
++    let (hi, lo) = (s.m.pin(0, 0x80), s.m.pin(0, 0x40));
++    // the lines go 0, 2, 3, 1 clockwise: one changes at a time
++    let mask = if (hi == lo) == (d > 0) { 0x80 } else { 0x40 };
++    let level = !s.m.pin(0, mask);
++    s.m.set_pin(0, mask, level);
++    s.m.edge(0, mask);
++}
++
++/// Headphones in (1) or out (0).
++#[no_mangle]
++pub extern "C" fn phones(i: u32) {
++    let s = st();
++    s.m.set_pin(2, 1, i != 0);
++    s.m.edge(2, 1);
++}
++
++/// The speaker's tones that began or grew since the last call: how many, as (start us, Hz, length us) at `tones_ptr`.
++#[no_mangle]
++#[allow(static_mut_refs)]
++pub extern "C" fn tones_take() -> u32 {
++    let s = st();
++    let v = std::mem::take(&mut s.m.s.ser.tones);
++    unsafe {
++        TONES.clear();
++        v.iter().for_each(|t| TONES.extend([t.0 as f64, t.1 as f64, t.2 as f64]));
++    }
++    v.len() as u32
++}
++#[no_mangle]
++#[allow(static_mut_refs)]
++pub extern "C" fn tones_ptr() -> *const f64 {
++    unsafe { TONES.as_ptr() }
++}
++
+ /// The iPod's time since reset, in microseconds.
+ #[no_mangle]
+ pub extern "C" fn now_us() -> f64 {
+@@ -246,7 +308,7 @@ pub extern "C" fn volume() -> u32 {
+ /// 1 when the player's backlight is on.
+ #[no_mangle]
+ pub extern "C" fn backlight() -> u32 {
+-    st().m.backlight() as u32
++    st().m.s.lcd_ctl >> 1 & 1
+ }
+ #[no_mangle]
+ pub extern "C" fn click_count() -> u32 {

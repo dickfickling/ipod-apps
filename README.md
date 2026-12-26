@@ -95,6 +95,7 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 - `tools/`: run the emulator from a script, and look inside the firmware. `docs/`: what was
   learned. [AGENTS.md](AGENTS.md): start here to work on it, person or agent.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
+- `phone/`: a page that runs it all in a phone's browser, on a second emulator (emupod).
 
 There is no Apple code here. The patcher works on your own firmware file, refuses
 anything but an unmodified 2.3, and never changes the input.
