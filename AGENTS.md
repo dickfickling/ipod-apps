@@ -27,7 +27,8 @@ the 26th and need only files copied, not flashing. Still unproven:
   which Apple pauses for itself, could start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
 - long songs that start where they were left: only in the emulator so far
-- `partition.sh` on a real Mac or card, and `flash.sh --restore` on a real iPod
+- `partition.sh` on a real card since its fix for "Resource busy" (with macOS's own tools it works on a disk image),
+  and `flash.sh --restore` on a real iPod
 
 The owner has a 3G (four touch buttons above a touch wheel) and a 5G. Only the 3G is
 supported; the 5G has a different chip, screen and OS, so none of the addresses apply.
@@ -80,7 +81,7 @@ events give the same result.
 | `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c820; they're really at the address the memory test shows |
 | `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. Do the memory test and Doom **while a song plays**, and play it again after: a long one starts 5 s before where it was. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |
 | `firmware/` | all of that; Brick still plays, pauses, and resumes after a visit to Apps; Solitaire and Contacts still open; both flash tests |
-| `flash.sh`, `partition.sh`, `ondisk.py`, `blankdisk.py` | `tests/flash_test.sh IPSW windows.img mac.img` (30 checks), `tests/partition_test.sh IPSW` (39 checks). windows.img: `mkdisk.py` with the unpatched `work/Firmware-2.2.3`; mac.img: `tools/mkdisk_hfs.py` with the same |
+| `flash.sh`, `partition.sh`, `ondisk.py`, `blankdisk.py` | `tests/flash_test.sh IPSW windows.img mac.img` (30 checks), `tests/partition_test.sh IPSW` (42 checks; needs Linux: Debian with `python3 hfsprogs perl`, in Docker for example). windows.img: `mkdisk.py` with the unpatched `work/Firmware-2.2.3`; mac.img: `tools/mkdisk_hfs.py` with the same |
 
 ## Rules
 
@@ -121,7 +122,9 @@ events give the same result.
    complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`). firmware.md has another hole.
 9. **Branching to a plain address in the loader's assembly.** `b 0xf4d70` goes somewhere else without a warning. Use
    `ldr pc, =0xf4d70`.
-10. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
+10. **Writing to a raw disk twice.** macOS mounts the disk again within half a second of a write, and the next write gets
+   "Resource busy". Unmount before every write (`write_at` in `partition.sh`). Disk images are fast enough to hide this.
+11. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
    commands. Write such files with an editor tool.
 11. **A test that couldn't fail.** The first memory test said "0 wrong" because it had been given no memory. Make tests say
     what they tested.

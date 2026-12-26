@@ -77,6 +77,17 @@ if [ -z "$out" ]; then
 fi
 case $out in "$FAKE"/*) ;; *) echo "fake sudo: refusing to write $out" >&2; exit 99 ;; esac
 echo "write ${out##*/r} seek=$seek" >>"$FAKE/writes"
+name=${out##*/r}
+busy() { echo "dd: $out: Resource busy" >&2; exit 1; }
+case $FAULT in
+    busy) busy ;;
+    busyonce) [ -e "$FAKE/was-busy" ] || { touch "$FAKE/was-busy"; busy; } ;;
+    remount) # as macOS does: no writing while mounted, and a write mounts it again
+        [ ! -e "$FAKE/mounted-$name" ] || busy
+        "$@" || exit 1
+        [ "$seek" = 0 ] || touch "$FAKE/mounted-$name"
+        exit 0 ;;
+esac
 half=$(($(wc -c <"$in") / 1024))
 part=start; [ "$seek" = 0 ] || part=end
 case $FAULT in
@@ -255,7 +266,7 @@ elif cmd == 'unmountDisk':
         conf['disks'][d]['name'] = 'Another reader'
         save()
     # changed between noticing the partitions and formatting
-    if n == 3 and FAULT == 'swaplate':
+    if n == 5 and FAULT == 'swaplate':
         scribble()
 elif cmd == 'mountDisk':
     log('mount ' + d)
@@ -475,6 +486,25 @@ for kind in blank old; do
     [ $kind = blank ] || check "rest of data partition left alone" canary "$FAKE/rdisk4"
     done_t
 done
+
+for fault in remount busyonce; do
+    t "disk busy because macOS mounted it again ($fault)"
+    setup old; FAULT=$fault; run "$ERASE"
+    check "exit 0" [ "$STATUS" -eq 0 ]
+    check "layout" check_disk "$FAKE/rdisk4"
+    check "HFS+ volume passes fsck" check_volume "$FAKE/rdisk4"
+    check "disk0 untouched" disk0_untouched
+    done_t
+done
+
+t "disk stays busy: gives up and says so"
+setup old; cp --sparse=always "$FAKE/rdisk4" "$T/before"; FAULT=busy; run "$ERASE"
+check "non-zero" [ "$STATUS" -ne 0 ]
+check "says why" has "Resource busy"
+check "says it failed" has "The write failed."
+check "tried five times" [ "$(grep -c write "$FAKE/writes")" = 5 ]
+check "identical" cmp -s "$FAKE/rdisk4" "$T/before"
+done_t
 
 t "startup, internal, synthesized, virtual and image disks are never offered"
 setup
