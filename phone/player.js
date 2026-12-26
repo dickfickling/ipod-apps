@@ -224,6 +224,11 @@ const SET = 'ipodapps-smear';
 try { $('smear').value = localStorage.getItem(SET) || 0; } catch {}
 $('smear').onchange = e => { try { localStorage.setItem(SET, e.target.value); } catch {} };
 
+// On an iPhone the Home Screen copy has its own storage, so suggest that before the files are picked.
+$('home').hidden = navigator.standalone !== false || self !== top;
+if (self === top) navigator.serviceWorker?.register('sw.js').catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
+
 requestAnimationFrame(frame);
 try {
   disk = await loadDisk();

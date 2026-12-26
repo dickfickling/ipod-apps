@@ -4,7 +4,8 @@
 <meta name="claude:search" content="An emulator that runs iPodApps, the Apps menu and games for a third generation iPod, in a phone's browser. The screen, a touch wheel and a row of four buttons fill a dark hand-held player. A person picks their own copy of the iPod software once, then opens Pinball, MAC-MAN, Simon, Snake or Doom, or adds an .app file to try it.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#16343a">
+<meta name="theme-color" content="#16343a"><meta name="apple-mobile-web-app-title" content="iPodApps">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <style>
 :root{color-scheme:dark;--case:#16343a;--deep:#0d2328;--key:#234b52;--ink:#e9f2ef;--dim:#9dbab8;--hot:#ff6b4a}
 *{box-sizing:border-box;min-width:0}
@@ -64,6 +65,7 @@ a{color:inherit}
 <dialog id="box">
  <div id="first"><h1>Add the iPod's own software</h1>
   <p>This page is a pretend third generation iPod. It needs your copy of Apple's software 2.3, the file <b>iPod_2.2.3.ipsw</b>. It stays in this browser and isn't uploaded.</p>
+  <p class="dim" id="home" hidden>First tap Share, then Add to Home Screen, and open it from there. The Home Screen copy fills the screen and keeps its own files.</p>
   <p class="dim">You can also pick <b>doom1.wad</b> at the same time, if you want Doom.</p></div>
  <div id="later" hidden><h1>Files and settings</h1>
   <p class="dim">Add an .app to try it, or doom1.wad for Doom. Adding or removing a file restarts the iPod. Scores and notes are kept.</p></div>

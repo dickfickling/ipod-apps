@@ -6,6 +6,9 @@ A page that runs the patched iPod software: the screen, a touch wheel and the fo
     phone/setup.sh                       build it: makes phone/assets.js
     cd phone && python3 -m http.server   then open http://localhost:8000
 
+GitHub builds it and puts it on Pages at each push to `main` (`.github/workflows/phone.yml`):
+https://dickfickling.github.io/ipod-apps/. Add it to the Home Screen and it opens full screen and offline.
+
 On a phone it has to come from an https address, or the browser won't check the firmware.
 
 - `player.js` is the page: time, screen, sound, keys, wheel, files. `disk.js` makes the disk image and patches the

@@ -96,6 +96,7 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
   learned. [AGENTS.md](AGENTS.md): start here to work on it, person or agent.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
 - `phone/`: a page that runs it all in a phone's browser, on a second emulator (emupod).
+  [Try it](https://dickfickling.github.io/ipod-apps/) with your own `iPod_2.2.3.ipsw`.
 
 There is no Apple code here. The patcher works on your own firmware file, refuses
 anything but an unmodified 2.3, and never changes the input.
