@@ -842,8 +842,10 @@ static void scroll(int delta) {
         top = chosen;
     if (chosen >= top + ROWS)
         top = chosen - ROWS + 1;
-    if (chosen != was)
+    if (chosen != was) {
+        os_click();
         sys_redraw();
+    }
 }
 
 static void draw_list(void) {
