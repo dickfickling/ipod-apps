@@ -57,6 +57,12 @@ The apps:
   Pinball lets it go on and beeps instead.
 - **Notes:** reads the same Notes folder Apple's did, up to 20 KB a note. Links show as
   plain text.
+- **Wikipedia:** all of the English one, offline, words only. The articles aren't in this repository: with the iPod or its
+  card plugged into a computer, `tools/wikipedia.py /Volumes/IPOD` downloads them, packs them and copies them over. It
+  needs a big card; `--intro` keeps just the top of each article, and `--simple` is Simple English. Turn the wheel to a
+  letter and press Select to add it, Previous to take it back, and Next for the results. In an article Next and Previous
+  go from link to link, Select opens one, or the contents if none is marked, and Menu goes back. Music plays on, and Play
+  still pauses it. Wikipedia's text is under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## On a real iPod
 

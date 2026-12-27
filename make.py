@@ -18,5 +18,5 @@ with tempfile.TemporaryDirectory() as t:
     print('system: %d bytes' % len(data))
 for c in sorted(glob.glob('apps/*.c')):
     n = os.path.splitext(os.path.basename(c))[0]
-    folder = '' if n == 'notes' else 'Games/'
+    folder = '' if n in ('notes', 'Wikipedia') else 'Games/'
     kit.build([c], 'ipod/Apps/%s%s.app' % (folder, n[:1].upper() + n[1:]))
