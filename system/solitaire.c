@@ -32,52 +32,68 @@ static int goes_up(u8 *card) {
     return 0;
 }
 
-static int all_up(void) {
+/* One card, and a whole move as far as the game knows, so anything can happen between two of them. 0 if none can go. */
+static int one_up(u32 *turned) {
     u8 *g = GAME;
     if (!g[G_PLAYING] || pile_count(g + G_HAND))
         return 0;
     u32 *places = (u32 *)(g + G_PLACES);
     u32 vt = places[0];
     u8 **(*place)(u32 *, int) = (void *)(vt + *(u32 *)(vt + 0x3c));
-    u8 *marked = WORD(g, G_PLACE_COUNT) ? *place(places, WORD(g, G_CHOSEN)) : 0;
-    int moved = 0, turned = 0;                                /* turned: columns that showed a new card */
-    for (int again = 1; again;) {
-        again = 0;
-        for (int i = 0; i < 8; i++) {                         /* the last is the turned cards */
-            u8 *from = g + (i < 7 ? G_COLUMNS + i * PILE_SIZE : G_TURNED);
-            int to = pile_count(from) && !(turned >> i & 1) ? goes_up(pile_last(from)) : 0;
-            if (!to)
-                continue;
-            if (!moved && marked)
-                card_mark(marked, 0);
-            pile_put(g + to, pile_take(from));
-            if (i < 7 && pile_count(from) && !card_is_up(pile_last(from))) {
-                pile_turn_up(from, 1);
-                turned |= 1 << i;
-            }
-            moved = again = 1;
+    for (int i = 0; i < 8; i++) {                             /* the last is the turned cards */
+        u8 *from = g + (i < 7 ? G_COLUMNS + i * PILE_SIZE : G_TURNED);
+        int to = pile_count(from) && !(*turned >> i & 1) ? goes_up(pile_last(from)) : 0;
+        if (!to)
+            continue;
+        if (WORD(g, G_PLACE_COUNT))
+            card_mark(*place(places, WORD(g, G_CHOSEN)), 0);
+        pile_put(g + to, pile_take(from));
+        if (i < 7 && pile_count(from) && !card_is_up(pile_last(from))) {
+            pile_turn_up(from, 1);
+            *turned |= 1 << i;
         }
-    }
-    if (moved) {
         os_click();
         game_moved(g, g + G_HAND);
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
-/* From on_script. The game does things when a button comes up, so that one must not reach it after a long press. */
+/* From on_script. The cards go one by one: the timer that says a button is held is set going again after each, also once
+ * Select is up. Another button takes that timer over; if it's Select, the rest go at once. The game does things when Select
+ * comes up, so that must not reach it after a long press. */
 static void solitaire(int id, Msg *m) {
-    static int held KEEP = 0;
+    static u32 going KEEP = 0, swallow KEEP = 0, turned KEEP = 0, last KEEP = 0;    /* turned: columns that showed a new card */
     u8 *nav;
-    if (id == SOLITAIRE && (nav = navigator()))
-        bind_key(nav, WHEN_HELD, K_SELECT, SOLITAIRE_KEY);
+    if (id == SOLITAIRE) {
+        going = swallow = 0;
+        if ((nav = navigator()))
+            bind_key(nav, WHEN_HELD, K_SELECT, SOLITAIRE_KEY);
+    }
     if (id != SOLITAIRE_KEY || m->code >> 16 != K_SELECT)
         return;
+    if (going && USEC - last > 400000)                        /* another button stopped it */
+        going = 0;
     if (m->what == M_HELD) {
-        held = held || all_up();
+        if (!going) {
+            if (!GAME[G_PLAYING] || pile_count(GAME + G_HAND))
+                return;
+            swallow = 1;
+            turned = 0;
+        }
+        going = one_up(&turned);
+        last = USEC;
     } else if (m->what == M_UP) {
-        if (held)
+        if (going && !swallow) {
+            while (one_up(&turned))
+                ;
+            going = 0;
+            swallow = 1;
+        }
+        if (swallow)
             m->what = M_HELD;                                 /* which it ignores */
-        held = 0;
+        swallow = 0;
     }
+    if (going)
+        hold_again(K_SELECT, 120);
 }

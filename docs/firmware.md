@@ -260,6 +260,8 @@ go are at +0x33c, their count +0x340, the chosen one +0x354. +0x360 says a game 
 - 0x43b30 counts a pile, 0x8349c is its last card, 0x62088 takes that, 0x36788 puts one, 0x6b14c turns one over.
 - Scripts: 0x2002 sets the screen up, 0x1ffa gets keys and the wheel with the message as its argument. The game acts when
   Select is let go. The end of that, from 0x33cf0, looks for a win, draws, and works out where the hand can go.
+- The pause between cards is the OS's own timer for held buttons, 0x380468: with the key at 0x3803c9, a period in ms (0xadf3c)
+  and a start (0xadf90), another `kHld` comes, even if the button is up. The next button to go down stops it.
 
 ## A freeze that is only in the emulators
 

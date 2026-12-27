@@ -34,6 +34,11 @@
 #define timer_period  OS(0x0dca54, void, void *, u32)
 #define timer_start   OS(0x0e3a3c, void, void *)
 #define cancel_hold() OS(0x0ae074, void, u32)(0x380468)   /* no kHld for the button that's down */
+static inline void hold_again(int key, u32 ms) {              /* a kHld for this key in that time, down or not */
+    *(volatile u8 *)0x3803c9 = key;
+    OS(0x0adf3c, void, u32, u32)(0x380468, ms);
+    OS(0x0adf90, void, u32)(0x380468);
+}
 #define USEC          (*(volatile u32 *)0xcf001110)
 #define os_tone        OS(0x0b692c, int, u32 divisor, u32 usec)
 #define MENU_ARROW     ((const u8 *)0x185f48)        /* Apple's > in menus: 9 rows of 32 pixels, 1 bit each */
