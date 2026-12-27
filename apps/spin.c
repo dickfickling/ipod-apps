@@ -2,7 +2,7 @@
  * turns the wrong way cost a point each. Nothing happens if you stop. The score is kept; hold Select to start over. */
 #include "ipod.h"
 
-enum { TURN = 96, MIDDLE_X = 53, MIDDLE_Y = 53, SOONEST = 3000, LATEST = 14000 };      /* ms between flips */
+enum { TURN = 96, MIDDLE_X = 53, MIDDLE_Y = 53, SOONEST = 30000, LATEST = 60000 };      /* ms between flips */
 static struct { int score, best, part; } S;                    /* part: steps towards the next point, or away from it */
 static int way, flip_at, held_since, spun;                     /* way: 1 right, -1 left; spun: where the finger's mark is */
 static const u8 SINE[25] = { 0, 7, 13, 20, 26, 33, 39, 45, 51, 56, 62, 67, 72, 77, 81, 85, 88, 92, 94, 97, 98, 100, 100, 100, 100 };
