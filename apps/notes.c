@@ -229,7 +229,8 @@ static void draw(void) {
         int on = top + i == chosen, y = 1 + i * ROW, shade = on ? WHITE : BLACK;
         ipod->fill(0, y, w, ROW, on ? BLACK : WHITE);
         ipod->text(it->name, 6, y + 1, FONT_MENU, LEFT, shade);
-        ipod->fill(w - 14, y, 200, ROW, on ? BLACK : WHITE);
+        ipod->fill(w - 14, y, 14, ROW, on ? BLACK : WHITE);
+        ipod->fill(w, y, 160 - w, ROW, WHITE);              /* long names run on into the gap before the bar */
         if (it->folder)
             ipod->arrow(w, y, shade);
     }

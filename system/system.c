@@ -873,6 +873,7 @@ static void draw_list(void) {
             sys_fill(0, y, w, ROW, BLACK);
         sys_text(names[top + i], 6, y + 1, FONT_MENU, LEFT, shade);
         sys_fill(w - 14, y, 14, ROW, on ? BLACK : WHITE);
+        sys_fill(w, y, 160 - w, ROW, WHITE);              /* long names run on into the gap before the bar */
         sys_arrow(w, y, shade);
     }
     if (count > ROWS) {
