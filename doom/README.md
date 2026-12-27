@@ -24,4 +24,4 @@ PC's beeper, on the iPod's own.
 **Building:** `python3 doom/build.py`. `ipod.c` is the iPod's side of it, `libc.c` and `include/` are the parts of the C library it
 needs, and `ipod.patch` is what's changed in Doom's source. About 30 frames a second in the emulator.
 
-**License:** Doom's source is under the GNU General Public License, version 2, so Doom.app and everything in this folder are too.
+**License:** Doom's source is under the GNU General Public License, version 2 or later, and so is everything in this folder. Doom.app also has code from `sdk/` in it, so as a whole it is under version 3.

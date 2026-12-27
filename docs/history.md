@@ -39,7 +39,8 @@ All in December 2026. Newest last; the commits follow the same order.
 - **Apps load at a fixed place, but relocate,** so `apps.sys` can move them. `sdk/appfile.h` has the format.
 - **Saves have a size and checksum,** in `Apps/Data/<app>`, so a half-written one reads as none.
 - **No clicky fork.** clicky has no license, so the repo has a patch and not a copy. This repo is
-  under the MIT license, the owner's choice, so don't copy code in from GPL projects such as RainbOS.
+  under the GPL, version 3 or later, the owner's choice, so that code from RainbOS (GPL 3) can be used. Say in the file
+  and in the README where any of it came from.
 
 ## Bugs worth remembering
 

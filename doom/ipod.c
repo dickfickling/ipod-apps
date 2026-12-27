@@ -1,5 +1,5 @@
 /* What Doom needs from the machine, on an iPod: screen, buttons, sound, files, time.
- * It is part of a program made from Doom's source, so like that it is under the GNU GPL, version 2.
+ * It is part of a program made from Doom's source, so like that it is under the GNU GPL, version 2 or later.
  *
  * Next and previous walk forward and back, the wheel turns, Select fires, Play opens doors.
  * With Play held, next and previous sidestep, the wheel changes weapon, and Menu shows the map. */

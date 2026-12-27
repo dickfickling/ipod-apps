@@ -107,7 +107,7 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 - `make.py`: rebuilds all of that; then run `./setup.sh` again.
 - `tests/check.c`: an app that tries everything in the interface and says what failed.
 - `mkdisk.py FIRMWARE OUT [folder | file:/Path/On/iPod ...]`: makes a disk image.
-- `doom/`: Doom, which is under its own license, the GPL.
+- `doom/`: Doom, and what it needs to run here.
 - `tools/`: run the emulator from a script, and look inside the firmware. `docs/`: what was
   learned. [AGENTS.md](AGENTS.md): start here to work on it, person or agent.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
@@ -119,9 +119,10 @@ anything but an unmodified 2.3, and never changes the input.
 
 ## License
 
-[MIT](LICENSE), except for what comes from others:
+Copyright © 2026 Dick Fickling. [GNU GPL](LICENSE), version 3 or, at your option, any later version. Some of it comes from others:
 
-- `doom/` and `Doom.app` are under the GNU GPL, version 2, like Doom's source.
+- `doom/`: Doom's source is under the GPL, version 2 or later. `Doom.app` also has our code in it, so as a whole it is
+  under version 3.
 - `system/music.c` is based on [Frogger](https://github.com/jrvgr/frogger), MIT, © 2026 jrvgr.
 - `phone/emupod-ipod3g.patch` changes emupod, MIT, © 2026 David Barnhart: `phone/LICENSE-emupod`.
 - `clicky-ipod3g.patch` changes [clicky](https://github.com/daniel5151/clicky), which has no license. The lines of
