@@ -44,6 +44,8 @@ The apps:
   picks a number. Play makes small notes instead. New puzzles are made on the iPod, in three
   levels, each with one answer. Menu keeps the game for later.
 - **Doom:** the real one, from its published source. It needs a data file: see [doom/](doom/README.md).
+- **Block Drop:** pieces fall and full rows go. The wheel slides the piece, Select turns it and Previous turns it back,
+  Play held down hurries it, Next drops it, and Menu pauses.
 - **Hard Drive:** an open road, five stages and a clock. Next is the gas, Play the brake, the wheel steers and Select
   pauses. Each stage ends in a fork, and the side you take picks the next place. Its menu can move the steering to
   Previous and Menu, hold the gas for you, or make it plainer: Look: Simple is meant for the iPod's slow screen.
