@@ -199,12 +199,12 @@ static void start(void) {
 static void draw_bar(int at, int shown, int total) {
     if (total <= shown)
         return;
-    ipod->fill(151, 0, 9, SCREEN_H, BLACK);
-    ipod->fill(152, 1, 7, SCREEN_H - 2, WHITE);
-    int room = SCREEN_H - 4, bar = room * shown / total;
+    ipod->fill(151, 0, 9, LIST_H, BLACK);
+    ipod->fill(152, 0, 7, LIST_H - 1, WHITE);
+    int room = LIST_H - 3, bar = room * shown / total;
     if (bar < 6)
         bar = 6;
-    ipod->fill(153, 2 + (room - bar) * at / (total - shown), 5, bar, BLACK);
+    ipod->fill(153, 1 + (room - bar) * at / (total - shown), 5, bar, BLACK);
 }
 
 static void draw(void) {

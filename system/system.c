@@ -876,10 +876,11 @@ static void draw_list(void) {
         sys_arrow(w, y, shade);
     }
     if (count > ROWS) {
-        sys_fill(151, 0, 9, SCREEN_H, BLACK);
-        sys_fill(152, 1, 7, SCREEN_H - 2, WHITE);
-        int room = SCREEN_H - 4, bar = room * ROWS / count;
-        sys_fill(153, 2 + (room - bar) * top / (count - ROWS), 5, bar, BLACK);
+        /* as Apple's: down to the last row, and the line under the title is its top */
+        sys_fill(151, 0, 9, LIST_H, BLACK);
+        sys_fill(152, 0, 7, LIST_H - 1, WHITE);
+        int room = LIST_H - 3, bar = room * ROWS / count;
+        sys_fill(153, 1 + (room - bar) * top / (count - ROWS), 5, bar, BLACK);
     }
 }
 

@@ -22,6 +22,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 enum { SCREEN_W = 160, SCREEN_H = 107, FULL_H = 128 };
+enum { LIST_H = 109 };                                 /* there are two more rows than SCREEN_H, which Apple's lists use */
 enum { BLACK, DARK, LIGHT, WHITE };
 enum { PREVIOUS, MENU, PLAY, NEXT, SELECT };           /* left to right, then the centre */
 enum { FONT_MENU, FONT_SMALL, FONT_TINY, FONT_BIG };   /* 15, 13, 11 and 19 pixels high */

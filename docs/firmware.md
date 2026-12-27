@@ -26,7 +26,7 @@ details here have not been checked on hardware one by one.
 ## Machine
 
 PP5002: two ARM7TDMI cores, no divide or floating point. 32 MB of RAM. A 160x128 screen, 2 bits a pixel;
-160x107 of it is below the title bar. The OS is a kernel called RTXC 3.2 under a UI toolkit from Pixo.
+160x109 of it is below the title bar (`SCREEN_H` says 107; Apple's lists and scroll bars use all 109). The OS is a kernel called RTXC 3.2 under a UI toolkit from Pixo.
 
 | Address | What |
 | --- | --- |
