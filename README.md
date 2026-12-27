@@ -33,6 +33,9 @@ pauses when headphones are unplugged. `setup.sh` makes a new disk, without old s
 Hold Select on the Now Playing screen for a second to go to the song's artist or album. Menu goes back up
 from there as usual.
 
+Artists goes by album artist where a song has one, so guests and compilations don't fill the list. Now Playing still
+shows the song's own artist.
+
 Songs of 20 minutes or more start where you left them, which is based on
 [Frogger](https://github.com/jrvgr/frogger).
 
@@ -89,7 +92,7 @@ The iPod's disk gets this folder (`ipod/Apps` here):
     Apps/System/apps.sys       the menu, and the interface apps use
     Apps/Data/Snake/best       what an app saved
 
-The firmware change is about 1.6 KB (`firmware/loader.c`). It loads `apps.sys` when the iPod starts, and hands it
+The firmware change is about 1.9 KB (`firmware/loader.c`). It loads `apps.sys` when the iPod starts, and hands it
 the screen and a few questions from the player, so most things can be updated without flashing again: copy
 the file and restart. If a bad `apps.sys` stops the iPod from starting, delete it in disk mode.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
@@ -124,6 +127,7 @@ Copyright © 2026 Dick Fickling. [GNU GPL](LICENSE), version 3 or, at your optio
 - `doom/`: Doom's source is under the GPL, version 2 or later. `Doom.app` also has our code in it, so as a whole it is
   under version 3.
 - `system/music.c` is based on [Frogger](https://github.com/jrvgr/frogger), MIT, © 2026 jrvgr.
+- `system/artists.c` learned from [RainbOS](https://github.com/rainbos-ipod/rainbos-extensions), GPL, version 3.
 - `phone/emupod-ipod3g.patch` changes emupod, MIT, © 2026 David Barnhart: `phone/LICENSE-emupod`.
 - `clicky-ipod3g.patch` changes [clicky](https://github.com/daniel5151/clicky), which has no license. The lines of
   clicky in it are its author's.

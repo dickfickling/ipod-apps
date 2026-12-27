@@ -72,7 +72,7 @@ enum { LIB_PREFS = 0, LIB_DATABASE = 0x868, PREFS_PLAYER = 4 };
 enum { LIB_ARTISTS = 0x880, LIB_ALBUMS = 0x890, LIB_SONGS = 0x898 };
                                                           /* ids in the order shown, and how many; songs are items */
 enum { SONG_TITLE = 0x24, SONG_ARTIST = 0x28, SONG_ALBUM = 0x30 };        /* ids */
-enum { DB_TITLES = 0xb0 };                      /* a table of text; artists 0xdc, albums 0x134 */
+enum { DB_TITLES = 0xb0, DB_ARTISTS = 0xdc };     /* tables of text; albums 0x134 */
 #define table_text    OS(0x0820b4, int, u8 *table, u32 id, u16 *to)       /* to: length, then up to 255 letters */
 #define utf8          OS(0x051324, void, int unused, char *to, const u16 *from)
 #define db_open       OS(0x0a5054, void, u8 *)
@@ -194,6 +194,18 @@ typedef struct {
     int (*call[5])(int value, void *what);
 } Extras;
 #define EXTRAS ((Extras *)(SYSTEM_BASE + sizeof(System)))
+
+/* And these, right after that, while the songs are loaded. */
+#define LIBRARY_MAGIC 0x3142494c  /* "LIB1" */
+typedef struct {
+    u32 magic;
+    int (*call[4])(int value, void *what);
+} LibraryHooks;
+#define LIBRARY_HOOKS ((LibraryHooks *)(SYSTEM_BASE + sizeof(System) + sizeof(Extras)))
+#define read_text     OS(0x0c62f8, int, void *stream, void *, int, int kind, u8 *table, u32 *id)  /* one of a song's; 0 if it worked */
+#define sort_artist   OS(0x043e30, void, u8 *song)                       /* work out where the song's artist belongs */
+#define os_alloc      OS(0x0aa10c, void *, u32)
+#define os_free       OS(0x0a9f70, void, void *)
 
 /* Sound in the headphones. When no song is loaded all of this is idle. The second CPU's fast interrupt sends
  * what's between READ and WRITE, 16 bit stereo at 44.1 kHz, and silence when there's nothing. The ring is at

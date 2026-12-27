@@ -20,7 +20,8 @@ All in December 2026. Newest last; the commits follow the same order.
    `memory`, `screen` and `held` and `take_buttons` were both "version 2" for a day: the first three became version 3.
 
 9. **Jump by letter and album artists** were added and taken out the same day. Jumping was too aggressive to use, and album
-   artists scattered over the list (see "Stored orders" in firmware.md). Commit 44b447e has both.
+   artists scattered over the list (see "Stored orders" in firmware.md). Commit 44b447e has both. Album artists came back
+   two days later, with the cause fixed and the real artist kept for Now Playing.
    So did holding Menu at startup to leave out `apps.sys`: it worked in the emulator and not on the iPod.
 
 10. **Pinball,** and full screen for it and Doom. What moves is solid, and what is shaded stays still, for a slow screen.

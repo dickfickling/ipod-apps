@@ -28,7 +28,8 @@ the 26th and need only files copied, not flashing. Still unproven:
 - pausing when headphones are unplugged works there; not reported yet is whether undocking,
   which Apple pauses for itself, could start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
-- the menu in Now Playing (hold Select): only in the emulator so far
+- the menu in Now Playing (hold Select) and album artists: only in the emulator so far. `tests/album_artists.py` makes libraries
+  for the second, with the orders that broke the first attempt
 - long songs that start where they were left: only in the emulator so far
 - `partition.sh` on a real card since its fix for "Resource busy" (with macOS's own tools it works on a disk image),
   and `flash.sh --restore` on a real iPod

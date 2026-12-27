@@ -657,6 +657,7 @@ static const iPod interface = {
 
 /* ---- the menu ---- */
 #include "nowplaying.c"
+#include "artists.c"
 
 static int is_dir(const char *name) {
     char path[PATH + NAME + 1];

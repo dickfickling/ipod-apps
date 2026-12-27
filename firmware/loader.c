@@ -64,10 +64,20 @@ IN(".c") int apps_command(u32 id, void *b, void *c, void *d) {
     return OS(0x0ab774, int, u32, void *, void *, void *)(id, b, c, d);
 }
 
+/* Once each time the iPod starts, from whichever comes first: the songs, usually. The OS is read from the disk
+ * then, and this with it, so it can't be left over from before a restart as the memory below the system can. */
+static u32 fresh __attribute__((section(".f.data"), used)) = 1;
+IN(".e") void start_up(void) {
+    if (fresh) {
+        fresh = 0;
+        load();
+    }
+}
+
 /* The screen is created once, when the iPod starts, and kept. */
 IN(".c") void apps_create(View *v) {
     MODE = BRICK;
-    load();
+    start_up();
     OS(0x049838, void, View *)(v);
 }
 
@@ -144,6 +154,9 @@ IN(".a") void headphones_out(u32 message) {
 
 /* ---- the music player ----
  * Each replaces one instruction, and does what that did as well. */
+IN(".f") int library(int value, void *what, int which) {
+    return LIBRARY_HOOKS->magic == LIBRARY_MAGIC ? LIBRARY_HOOKS->call[which](value, what) : value;
+}
 #define STR(x)  STR_(x)
 #define STR_(x) #x
 #define HOOK(in, name, code) __asm__(".section " in ",\"ax\",%progbits\n .global " #name "\n" #name ":\n" code)
@@ -155,6 +168,17 @@ HOOK(".b", song_left, "push {r1-r3, r12, lr}\n mov r1, r6\n mov r2, #3\n bl extr
                 "str r0, [r6, #0x60]\n pop {r1-r3, r12, pc}\n");
 HOOK(".b", counts_saved, "push {r0-r3, r12, lr}\n mov r2, #4\n bl extra\n pop {r0-r3, r12, lr}\n"
                    "push {r4-r11, lr}\n ldr pc, =0xf4d70\n .ltorg\n");
+/* ---- loading the songs, for album artists: system/artists.c ---- */
+HOOK(".e", songs_load, "push {r0-r3, r12, lr}\n bl start_up\n pop {r0-r3, r12, lr}\n push {r4-r11, lr}\n ldr pc, =0xc4a6c\n .ltorg\n");
+/* r0 says which of the texts of the song in r4 comes next. An album artist is read here, and others are left to the OS,
+ * which passes over the ones that it doesn't know. */
+HOOK(".f", song_text, "cmp r0, #22\n beq 1f\n 0: cmp r0, #12\n mov pc, lr\n"
+                 "1: push {r0-r3, r12, lr}\n mov r0, r4\n mov r1, r6\n mov r2, #0\n bl library\n cmp r0, #0\n"
+                 "pop {r0-r3, r12, lr}\n bne 0b\n mov r5, #0\n ldr pc, =0xc510c\n .ltorg\n");
+HOOK(".f", song_read, "ldr r1, [sp, #0x4bc]\n push {r1, lr}\n mov r0, r4\n mov r2, #1\n bl library\n pop {r1, pc}\n");
+HOOK(".f", stored_order, "push {r4, lr}\n ldr r3, =0x57534\n mov lr, pc\n mov pc, r3\n mov r2, #2\n bl library\n pop {r4, pc}\n .ltorg\n");
+HOOK(".f", artist_shown, "push {r0, r2, r3, r12, lr}\n mov r0, r4\n ldr r1, [r4, #0x28]\n mov r2, #3\n bl library\n"
+                 "cmp r0, r4\n ldreq r0, [r4, #0x28]\n mov r1, r0\n pop {r0, r2, r3, r12, pc}\n");
 /* The screen stays as it is while QUIET holds its own address, which it can't by chance. */
 HOOK(".c", show_picture_too, "ldr r3, =" STR(QUIET_AT) "\n ldr r2, [r3]\n cmp r2, r3\n moveq pc, lr\n"
                    "push {r4-r10, lr}\n ldr pc, =0xd2db8\n .ltorg\n");

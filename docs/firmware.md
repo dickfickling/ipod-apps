@@ -58,6 +58,8 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0x15c424, 0x15dcdc, 0x15db5e | "Notas" | "Apps", in Spanish |
 | 0xb9354, 0xb9550, 0xb903c, 0xf4d6c | loading, starting and leaving a song, and saving the play counts | ask `system/music.c`, for long songs |
 | 0xd2db4 | send part of the picture to the screen | does nothing while `QUIET` is set |
+| 0xc4a68, 0xc4e68, 0xc5140, 0xc4918, 0xf1464 | loading the songs, and the artist for Now Playing | load `apps.sys` first, then ask `system/artists.c` |
+| 0x172fd8-0x1730d8, 0x190dbc-0x190e50 | Notes' Instructions in Dutch and English | code for the line above |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
 | 0x81a68, 0x81a78 | the version in About: 2 and 0x30 | 3 and 0, so 3.0. What the iPod tells iTunes in `SysInfo` comes from the boot ROM's data and is untouched |
 
@@ -130,8 +132,15 @@ scripts, base about 0x191dcc. Ids: Notes 0x2136, Brick 0x1f9e, Parachute 0x1fbe,
   languages at once (their strings are 0x334b to 0x335a); Songs and Albums don't.
 - **Stored orders:** syncing apps put the songs in several ready-made orders in the iTunesDB (mhod 52: 3 by title, 4 album,
   5 artist, 7 genre, 18 composer), and the OS uses them as they are (0xc4938). Reading the album artist (mhod 22) as the
-  artist at 0xc4e64 therefore scattered "Various Artists" all over Artists. Ignoring the orders by artist should fix that; not tried.
-- Notes' Instructions, 0x190dbc-0x190e50, is unused: room for more code.
+  artist at 0xc4e64 therefore scattered "Various Artists" all over Artists. Now the order by artist is ignored if any song's
+  album artist differs, and the OS makes its own the first time it's needed: about 1 s for 1,700 songs and 2.5 s for 5,000
+  in the emulator, once per start.
+- **Album artists** (`system/artists.c`, *seen*): the texts of a song are read by the switch at 0xc4e68, into ids in the tables
+  of the database. 22 is read into the artists' table by the same function as the rest (0xc62f8), and when the song is done
+  its id replaces the artist's at +0x28; 0x43e30 then works out the sort key at +0x2c. Equal names have equal ids. Only Now
+  Playing reads the artist to show it, at 0xf1464, and it is told the song's own. Smart playlists that update on the iPod
+  probably see the album artist (*read*).
+- Notes' Instructions are unused, in every language: room for more code. English and Dutch are taken.
 - **Audiobooks:** 0x40 in the player's flags (+0x2380) makes the OS keep a song's place, at +0x60 in the song and in the
   Play Counts file. It sets that for .m4b files; we set it for long songs too.
 - With songs on the disk, screens are near the top of memory, not below 0x600000. **Test with a library as well.**
