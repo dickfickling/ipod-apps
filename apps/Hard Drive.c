@@ -437,7 +437,7 @@ static void open_list(void) { in_list = 1, row = 0; ipod->full_screen(0); }
 static void start(void) {
     ipod->use_menu(1);
     ipod->take_buttons(1);
-    ipod->load("settings", &settings, sizeof settings);
+    if (!ipod->load("settings", &settings, sizeof settings)) settings.always = CLICK_WHEEL;     /* no hand free for Next */
     make_dither();
     write_tune();
     going = ipod->load("drive", &G, sizeof G) && G.state != OVER && G.stage < STAGES && G.column < STAGES;

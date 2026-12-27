@@ -1,7 +1,8 @@
 #!/bin/bash
-# Put the Apps firmware on your own third-generation iPod, or put a backup back. See FLASHING.md.
+# Put the Apps firmware on your own third-generation iPod or monochrome 4G, or put a backup back. See FLASHING.md.
 #
-#   ./flash.sh [path/to/iPod_2.2.3.ipsw]
+#   ./flash.sh [path/to/iPod_2.2.3.ipsw]          a 3G
+#   ./flash.sh path/to/iPod_4.3.1.1.ipsw          a 4G; iPod_10.3.1.1.ipsw is the same
 #   ./flash.sh --restore ipod-backups/<folder>
 #
 # For macOS (bash 3.2). Writes only inside the firmware partition of the disk you pick.
@@ -16,7 +17,8 @@ say() { printf '%s\n' "$*"; }
 die() { printf '\n%s\n' "$*" >&2; exit 1; }
 
 usage() {
-    say "Usage: ./flash.sh [path/to/iPod_2.2.3.ipsw]"
+    say "Usage: ./flash.sh [path/to/iPod_2.2.3.ipsw]        a 3G"
+    say "       ./flash.sh path/to/iPod_4.3.1.1.ipsw        a monochrome 4G"
     say "       ./flash.sh --restore ipod-backups/<folder>"
     exit 1
 }
@@ -298,7 +300,7 @@ command -v diskutil >/dev/null 2>&1 || die "diskutil not found. This script is f
 python3 -c '' >/dev/null 2>&1 || die "python3 is needed. Install it with: xcode-select --install"
 command -v shasum >/dev/null 2>&1 || die "shasum not found."
 if [ "$MODE" = install ]; then
-    [ -f "$IPSW" ] || die "No firmware file at $IPSW. Give the path to your iPod_2.2.3.ipsw."
+    [ -f "$IPSW" ] || die "No firmware file at $IPSW. Give the path to your iPod_2.2.3.ipsw, or for a 4G iPod_4.3.1.1.ipsw."
     [ -d "$HERE/ipod/Apps" ] || die "$HERE/ipod/Apps is missing."
 else
     check_backup "$FROM"
@@ -309,7 +311,8 @@ WORK=$(mktemp -d) || die "Couldn't make a temporary folder."
 trap 'rm -rf "$WORK"' EXIT
 
 say "Charge the iPod first: a 3G does not charge over USB."
-say "Disk mode: hold Menu and Play until the Apple logo, then immediately hold Previous and Next."
+say "Disk mode, 3G: hold Menu and Play until the Apple logo, then immediately hold Previous and Next."
+say "           4G: hold Menu and Select until the Apple logo, then immediately hold Select and Play."
 say "Connect it to this Mac. Your password is needed to read and write the disk."
 say ""
 sudo -v || die "sudo failed. Nothing was changed."
@@ -322,6 +325,8 @@ if [ "$MODE" = install ]; then
     UNDO=$BACKUP
     plan=$(python3 "$ONDISK" plan "$CURRENT" "$IPSW" "$WORK/plan") || die "Nothing was changed."
     how=$(field "$plan" how)
+    model=$(field "$plan" model)
+    [ "$model" = 4G ] && software=3.1.1 || software=2.3
 else
     UNDO=$FROM
     plan=$(python3 "$ONDISK" undo "$CURRENT" "$FROM/start-of-disk.img" "$WORK/plan") ||
@@ -335,14 +340,15 @@ count=$(field "$plan" count)
 
 say ""
 case $how in
-    original) say "This iPod has Apple's unmodified 2.3. Only the changed part of it will be written." ;;
-    changed)  say "This iPod has 2.3 with other changes already, perhaps an earlier version of these."
+    original) say "This iPod has Apple's unmodified $software. Only the changed part of it will be written." ;;
+    changed)  say "This iPod has $software with other changes already, perhaps an earlier version of these."
               say "The backup just taken includes them: it is not untouched Apple firmware." ;;
     other|blank)
         if [ "$how" = other ]; then
-            say "This 3G has a different software version."
+            say "This $model has a different software version."
         else
-            say "The firmware partition is blank."
+            say "The firmware partition is blank, so there is no telling which model this is."
+            say "The firmware file is for a $model. Stop here if yours is anything else."
         fi
         say "The whole firmware will be written, and at the next start the iPod runs Apple's own"
         say "updater. Have a FireWire charger ready." ;;
@@ -369,7 +375,7 @@ fi
 [ "$result" -ne 0 ] || eject_disk
 
 say ""
-say "To restart the iPod: unplug it, then hold Menu and Play until the Apple logo."
+say "To restart the iPod: unplug it, then hold Menu and Play until the Apple logo (4G: Menu and Select)."
 case $how in other|blank) say "Then connect the FireWire charger and let Apple's updater finish." ;; esac
 if [ "$MODE" = install ]; then
     if [ "$count" -ne 0 ]; then
@@ -381,5 +387,5 @@ if [ "$MODE" = install ]; then
 else
     say "The Apps folder on the iPod was left alone; Apple's software ignores it."
 fi
-say "If it won't start, disk mode should still work: hold Menu and Play, then Previous and Next."
+say "If it won't start, disk mode should still work: see above."
 exit "$result"

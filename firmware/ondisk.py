@@ -35,22 +35,22 @@ def partition(d):
 
 def install(p, fw):
     """The partition as it should be, and how it was done"""
-    at, size = struct.unpack_from('<II', fw, patch.DIR + 12)
+    at, size = patch.os_at(fw)
     stock = fw[at:at + size]
     new = patch.patch_os(stock)
     if p[:S].strip(b'\0') and p[:8] != fw[:8]:
         sys.exit("The firmware partition holds something that isn't Apple's firmware.")
     if p[:8] == fw[:8]:
-        version, = struct.unpack_from('<H', p, 0x10a)
-        model = p[patch.DIR + 33]
-        if version != 2 or p[patch.DIR:patch.DIR + 8] != b'!ATAsoso' or model != 2:
-            sys.exit('This is an iPod, but not a third-generation one.')
+        # the format, and a byte that differs from model to model
+        if p[0x10a:0x10c] != fw[0x10a:0x10c] or p[patch.DIR:patch.DIR + 8] != b'!ATAsoso' or \
+                p[patch.DIR + 33] != fw[patch.DIR + 33]:
+            sys.exit('This is an iPod, but that firmware file is for another model: a %s.' % (patch.model_of(fw) or 'different one'))
         there, there_size, _, _, total = struct.unpack_from('<5I', p, patch.DIR + 12)
         # some iPods count from the partition's second sector
         for shift in (0, S) if there_size == size else ():
             i = there + shift
             now = p[i:i + size]
-            # software 2.3, possibly with an earlier version of these changes
+            # the same software, possibly with an earlier version of these changes
             if len(now) == size and sum(a != b for a, b in zip(now, stock)) < size // 100:
                 if patch.checksum(now) != total:
                     sys.exit("The OS on the iPod doesn't match its own checksum. Not touching it.")
@@ -79,8 +79,9 @@ def main(what, image, *rest):
     start, p = partition(d)
     d = d[:start * S + len(p)]
     if what == 'plan':
-        new, how = install(p, patch.stock(rest[0]))
-        print('how=' + how)
+        fw = patch.stock(rest[0])
+        new, how = install(p, fw)
+        print('how=%s\nmodel=%s' % (how, patch.model_of(fw)))
     else:
         b = open(rest[0], 'rb').read()
         there, new = partition(b)

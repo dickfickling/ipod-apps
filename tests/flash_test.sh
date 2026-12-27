@@ -2,15 +2,15 @@
 # Tests flash.sh against disk image files, with stand-ins for diskutil and sudo.
 # Never touches a real disk.
 #
-#   tests/flash_test.sh iPod_2.2.3.ipsw windows.img mac.img
+#   tests/flash_test.sh iPod_2.2.3.ipsw windows.img mac.img [ipsw of another model]
 #
 # windows.img: Windows-formatted iPod disk with unmodified 2.3. mac.img: Mac-formatted iPod
 # disk with 2.3, modified or not. Both are copied; the originals are only read.
 set -u -o pipefail
 
-[ $# -eq 3 ] || { echo "Usage: $0 ipsw windows.img mac.img" >&2; exit 2; }
+[ $# -eq 3 ] || [ $# -eq 4 ] || { echo "Usage: $0 ipsw windows.img mac.img" >&2; exit 2; }
 abs() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
-IPSW=$(abs "$1"); WIN=$(abs "$2"); MAC=$(abs "$3")
+IPSW=$(abs "$1"); WIN=$(abs "$2"); MAC=$(abs "$3"); OTHER=${4+$(abs "$4")}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d) || exit 2
 trap 'rm -rf "$T"' EXIT
@@ -22,10 +22,10 @@ export IPOD_RAW="$FAKE/r"
 export FAULT=""
 mkdir -p "$COPY/firmware" "$BIN" "$FAKE"
 cp "$REPO/flash.sh" "$COPY/"
-cp "$REPO/firmware/patch.py" "$REPO/firmware/ondisk.py" "$REPO/firmware/loader_patch.json" "$COPY/firmware/"
+cp "$REPO/firmware/patch.py" "$REPO/firmware/ondisk.py" "$REPO/firmware/loader_patch.json" "$REPO/firmware/loader_patch4g.json" "$COPY/firmware/"
 cp -R "$REPO/ipod" "$COPY/"
 (cd "$T" && python3 "$COPY/firmware/patch.py" "$IPSW" >/dev/null) || exit 2
-PATCHED="$T/Firmware-2.2.3-apps.bin"
+PATCHED=$(echo "$T"/Firmware-*-apps.bin)
 python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import patch
 open(sys.argv[3], "wb").write(patch.stock(sys.argv[2]))' "$COPY/firmware" "$IPSW" "$T/stock.bin" || exit 2
 
@@ -218,11 +218,11 @@ EOF
 cp "$MAC" "$T/mac-stock.img"; edit "$T/mac-stock.img" 'p[:fwlen] = fw'
 # and a copy with an "earlier version" of the changes: a few other bytes in the OS, checksum fixed
 cp "$T/mac-stock.img" "$T/mac-changed.img"
-edit "$T/mac-changed.img" 'o, n = struct.unpack_from("<II", p, patch.DIR + 12); p[o + 0x1000:o + 0x1010] = b"earlier version!"; struct.pack_into("<I", p, patch.DIR + 28, patch.checksum(p[o:o + n]))'
+edit "$T/mac-changed.img" 'o, n = patch.os_at(p); p[o + 0x1000:o + 0x1010] = b"earlier version!"; struct.pack_into("<I", p, patch.DIR + 28, patch.checksum(p[o:o + n]))'
 
 for fmt in Windows Mac; do
     if [ "$fmt" = Windows ]; then IMG=$WIN; else IMG="$T/mac-stock.img"; fi
-    how="unmodified 2.3"
+    how="unmodified "
 
     t "$fmt: install"
     setup "$IMG"; install
@@ -429,11 +429,11 @@ check "explains" has "different software version"
 check "matches patch.py, nothing else touched" verify_patched "$FAKE/rdisk4" "$T/other.img"
 done_t
 
-t "not-a-3G firmware refused"
+t "an iPod of another model refused"
 cp "$WIN" "$T/4g.img"; edit "$T/4g.img" 'p[patch.DIR + 33] = 5'
 setup "$T/4g.img"; install
 check "non-zero" [ "$STATUS" -ne 0 ]
-check "says so" has "not a third-generation"
+check "says so" has "for another model"
 check "nothing written" untouched "$T/4g.img"
 done_t
 
@@ -454,9 +454,10 @@ check "says so" has "checksum"
 check "nothing written" untouched "$T/sum.img"
 done_t
 
+if [ "$(basename "$PATCHED")" = Firmware-2.2.3-apps.bin ]; then      # all 4Gs are like that
 t "OS stored one sector further on (some iPods)"
 cp "$WIN" "$T/shift.img"
-edit "$T/shift.img" 'import struct; o, n = struct.unpack_from("<II", p, patch.DIR + 12); p[o + 512:o + 512 + n] = p[o:o + n]; p[o:o + 512] = bytes(512)'
+edit "$T/shift.img" 'import struct; o, n = patch.os_at(p); p[o + 512:o + 512 + n] = p[o:o + n]; p[o:o + 512] = bytes(512)'
 setup "$T/shift.img"; install
 check "exit 0" [ "$STATUS" -eq 0 ]
 check "treated as original" has "unmodified 2.3"
@@ -470,6 +471,7 @@ assert new[a + o + 512:a + o + 512 + n] == fw[o:o + n]
 run '1\nflash\n' --restore "$(backup_dir 1)"
 check "restore identical" same "$FAKE/rdisk4" "$T/shift.img"
 done_t
+fi
 
 t "wrong firmware file writes nothing"
 setup "$WIN"; echo junk >"$T/bad.ipsw"; run '1\nflash\n' "$T/bad.ipsw"
@@ -487,6 +489,15 @@ check "by hand" has "didn't mount"
 check "restore command" has "--restore"
 check "not ejected" sh -c '! grep -q ^eject "$1"' - "$FAKE/log"
 done_t
+
+if [ -n "$OTHER" ]; then
+    t "firmware for another model: refused"
+    setup "$WIN"; run '1\nflash\n' "$OTHER"
+    check "non-zero" [ "$STATUS" -ne 0 ]
+    check "says why" has "for another model"
+    check "nothing written" untouched "$WIN"
+    done_t
+fi
 
 echo
 echo "$PASSES passed, $FAILS failed"

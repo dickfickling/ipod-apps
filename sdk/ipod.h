@@ -84,6 +84,10 @@ typedef struct {
     /* ---- since version 6 ---- */
     void (*arrow)(int right, int y, int shade);         /* in draw() only: Apple's > for a row 18 high at y, that ends at right */
     void (*click)(void);                                /* the click of a list moving; silent if Clicker is off */
+    /* ---- since version 7 ---- */
+    int click_wheel;                                    /* 1 on a 4G, whose buttons are at the edges of the wheel: Menu on top,
+                                                           Play at the bottom. Pressing one while turning is awkward. Read it
+                                                           with CLICK_WHEEL, which works on older systems too */
 } iPod;
 
 typedef struct {
@@ -101,4 +105,5 @@ typedef struct {
 #define MEMORY(bytes) const int app_memory __attribute__((used)) = (bytes)
 
 extern const iPod *ipod;
+#define CLICK_WHEEL (ipod->version >= 7 && ipod->click_wheel)
 #define APP(...) const App app_main = { &ipod, __VA_ARGS__ }

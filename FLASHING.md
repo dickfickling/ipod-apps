@@ -1,6 +1,8 @@
 # Putting it on a real iPod
 
-For a third-generation iPod, from a Mac. `flash.sh` has worked on one real iPod: a 15 GB 3G,
+For a third-generation iPod or a monochrome fourth-generation one, from a Mac. **Nobody has put this on a real 4G yet**: it has
+only run in an emulator, and `flash.sh` on images of disks.
+ `flash.sh` has worked on one real iPod: a 15 GB 3G,
 Mac-formatted, with unmodified 2.3. Other cases have only been tested on disk image files, on
 Linux, so be ready to restore.
 
@@ -52,6 +54,10 @@ Put the iPod in disk mode: hold Menu and Play until the Apple logo, then immedia
 Previous and Next. Connect it, then:
 
     ./flash.sh ~/Downloads/iPod_2.2.3.ipsw
+
+For a **4G** the buttons are Menu and Select until the Apple logo, then Select and Play, and the file is `iPod_4.3.1.1.ipsw` or
+`iPod_10.3.1.1.ipsw`, which are the same inside. The script refuses a file for another model. If the firmware partition is
+blank it can't tell which model it is, so check. Restart a 4G with Menu and Select.
 
 Don't use `sudo` yourself; the script asks for your password. If macOS says "Operation not
 permitted", turn on your terminal app in System Settings > Privacy & Security > Full Disk

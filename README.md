@@ -1,7 +1,8 @@
 
 # iPodApps
 
-Adds an **Apps** menu to Apple's own software (version 2.3) for the third-generation iPod.
+Adds an **Apps** menu to Apple's own software for the third-generation iPod (version 2.3) and, new and so far only in an
+emulator, the monochrome fourth-generation one with the click wheel (version 3.1.1).
 It lists the apps in a folder on the iPod's disk, so adding one is copying a file.
 Folders inside it work too. Comes
 with **MAC-MAN**, **Snake**, **Simon**, **Sudoku** and **Notes**, a kit for writing more in C, and an iPod 3G system
@@ -39,13 +40,16 @@ shows the song's own artist.
 Songs of 20 minutes or more start where you left them, which is based on
 [Frogger](https://github.com/jrvgr/frogger).
 
+On a **4G** the apps, Notes and the games work, with the buttons on the click wheel. Not there yet: Doom, sound in the
+headphones, and the changes to the music player above.
+
 The apps:
 
 - **MAC-MAN:** a laptop eats the dots while iPods hunt it. Next and previous turn right and
   left at the next opening, and at a wall it stops until you press something. Select turns
   round, and batteries knock the iPods out for a while. A new maze every level.
 - **Snake:** next turns right, previous turns left.
-- **Simon:** the four buttons are the four squares. Menu exits except during your turn.
+- **Simon:** the four buttons are the four squares, laid out as they are on that iPod. Menu exits except during your turn.
 - **Sudoku:** the wheel moves between squares, previous and next go up and down a row, and Select
   picks a number. Play makes small notes instead. New puzzles are made on the iPod, in three
   levels, each with one answer. Menu keeps the game for later.

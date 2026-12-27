@@ -283,3 +283,24 @@ sound away but takes it at the right speed. Worked out with help from Frogger's 
 
 To find code that only one feature uses, record what runs with and without it (`T:cov:start`, `T:cov:FILE`)
 and compare with `tools/fw.py only`. That is how the space for the loader was found.
+
+## The 4G's software 3.1.1 (seen, in the emulator only)
+
+The same OS two years on. Most functions, objects, messages, key codes and the title label are the same but for their addresses,
+which are in `system/ipod4g.h`; the changes to it are in `firmware/mkpatch4g.py`. iPod_4.3.1.1 and iPod_10.3.1.1 hold the same
+file. What differs:
+
+- PP5020: registers are at 0x60000000 and 0x70000000. RAM is at 0x10000000; the OS maps it at 0 as well and runs its code there,
+  but uses its data and the heap at the high addresses. 0x14000000 is the same RAM without the cache. The cache goes by address,
+  so use one address for one thing: ours are all high.
+- The first megabyte is protected, as the first two are on the 3G.
+- The firmware file's directory counts from a sector later (`os_at` in `patch.py`).
+- 0x10356f14 to 0x10390000 is untouched, also with music playing: 228 KB. The system is at 0x10358000, apps at 0x10360000.
+- `fs_stat` fills in a smaller struct: a folder has 1 at +0x28.
+- The buttons are read by the OS from the wheel's controller, so `held` remembers the key messages. `key_class` also returns 8
+  and 9, for a key 0x46 that this iPod doesn't have.
+- Commands: Notes 0x2442, Brick 0x22aa, Parachute 0x22ca, Games 0x1ece, Extras 0x1ec6.
+- The beeper's pitch is 91225 divided by the number given, according to Rockbox; not checked by ear.
+- Two of clicky's bugs with the disk (an interrupt too many) stopped Mac disks and music from working; fixed in our patch. The
+  record that says which model it is must start with 'IsyS' at 0x40017f18.
+- While charging, the OS draws the battery over an app that has the whole screen.

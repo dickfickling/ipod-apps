@@ -4,8 +4,6 @@
 #include "../sdk/appfile.h"
 #include "../sdk/ipod.h"
 
-#define APP_BASE 0x34cc00
-#define APP_ROOM 0x13400
 #define LOADED   ((AppHeader *)APP_BASE)
 #define PROGRAM  ((u8 *)(APP_BASE + sizeof(AppHeader)))
 
@@ -29,12 +27,14 @@ static u8 is_folder[MAX_APPS];
 static char folder[PATH];                /* its path, like Apps\\Games */
 static int depth;                        /* 0 is Apps itself */
 static struct { u8 chosen, top, cut; } above[DEPTH];   /* cut: how long the path was */
-static char titles[2][32];
+static char titles[2][32] KEEP = { "" };   /* the OS asks for them before on_open has cleared the rest */
 
 enum { MAX_BLOCKS = 96 };
+#if MUSIC
 static u8 *lent;                         /* memory borrowed from the song cache, while an app has it */
 static int lent_size, blocks;
 static u32 between[MAX_BLOCKS] LOW;          /* the heap's own word in front of each block */
+#endif
 static u8 *spare;                        /* what's left of it for the app */
 static int spare_size, waited;
 
@@ -73,12 +73,7 @@ static void sys_fill(int x, int y, int w, int h, int shade) {
 }
 
 /* where the OS's table of {character map, font} pairs mentions each font */
-static const struct { const void **font; int ascent; } FONTS[] = {
-    { (const void **)0x315c30, 12 },    /* Chicago 12 */
-    { (const void **)0x315d70, 11 },    /* Espy Sans 10 */
-    { (const void **)0x314eb8, 9 },     /* Pixo, in several sizes */
-    { (const void **)0x314ef0, 15 },
-};
+static const struct { const void **font; int ascent; } FONTS[] = FONT_TABLE;
 static void set_font(Port *p, int font) {
     p->font = FONTS[font & 3].font[0];
     p->charmap = FONTS[font & 3].font[-1];
@@ -213,14 +208,14 @@ static int is_label(const Label *l) {
 /* It's low in memory if there's no music, and otherwise near the top */
 static void find_label(void) {
     static Label *found KEEP = 0;
-    u32 *p = (u32 *)0x37c000, *q = (u32 *)(0x2000000 - sizeof(Label));
+    u32 *p = (u32 *)HEAP_LOW, *q = (u32 *)(HEAP_TOP - sizeof(Label));
     if (!found || !is_label(found)) {
-        while (p < (u32 *)0x600000 && !is_label((Label *)p))
+        while (p < (u32 *)HEAP_MID && !is_label((Label *)p))
             p++;
-        if (p == (u32 *)0x600000)
-            for (p = q; p > (u32 *)0x600000 && !is_label((Label *)p); p--)
+        if (p == (u32 *)HEAP_MID)
+            for (p = q; p > (u32 *)HEAP_MID && !is_label((Label *)p); p--)
                 ;
-        if (p == (u32 *)0x600000)
+        if (p == (u32 *)HEAP_MID)
             return;
         found = (Label *)p;
     }
@@ -232,7 +227,7 @@ static void find_label(void) {
 static void return_label(void) {
     if (!label)
         return;
-    label->left = (Edge){ 0x25e9, 0x400, 5 };       /* 5 after the play symbol */
+    label->left = (Edge){ LEFT_OF_LIVES, 0x400, 5 };       /* 5 after the play symbol */
     label->right = (Edge){ 0, 0x80000014, LIVES_WIDTH };
     label->at.left = 37;
     label->at.right = 37 + LIVES_WIDTH;
@@ -281,7 +276,7 @@ static void sys_tone(int hz, int ms) {
     if (hz < 20)
         hz = 20;
     if (ms > 0)
-        os_tone(750000 / hz, ms * 1000);
+        os_tone(TONE_CLOCK / hz, ms * 1000);
 }
 
 static void sys_click(void) { os_click(); }
@@ -464,6 +459,7 @@ static int sys_list_folder(const char *path, int index, char *name, int size) {
 }
 
 /* ---- borrowing the song cache ---- */
+#if MUSIC
 #define STRIDE (0x40000 + 4)             /* a block and the word in front of it */
 
 static void give_back(void) {
@@ -525,6 +521,10 @@ static int borrow(int size) {
     return 1;
 }
 
+#else
+static void give_back(void) {}
+#endif
+
 static void *sys_memory(int *size) {
     if (size)
         *size = spare_size;
@@ -544,6 +544,17 @@ static void sys_screen(const u8 *rows) {
             *to++ = *from++;
 }
 
+#ifndef BUTTONS
+/* The buttons are on the wheel, which the OS reads: remember what it says */
+static int held_down;
+static void note_key(int code, int down) {
+    static const u8 KEY[] = { K_PREV, K_MENU, K_PLAY, K_NEXT, K_SELECT };
+    for (int i = 0; i < 5; i++)
+        if (KEY[i] == code)
+            held_down = down ? held_down | 1 << i : held_down & ~(1 << i);
+}
+static int sys_held(void) { return held_down; }
+#else
 static int sys_held(void) {
     static const u8 PIN[] = { 3, 4, 2, 0, 1 };        /* in the order of PREVIOUS, MENU, ... */
     u32 pins = BUTTONS;
@@ -552,8 +563,10 @@ static int sys_held(void) {
         down |= !(pins >> PIN[i] & 1) << i;
     return down;
 }
+#endif
 
 /* ---- sound in the headphones ---- */
+#if MUSIC
 enum { RING_SIZE = RING_END - RING_START, PIECE = 64, PIECE_SIZE = PIECE * 8 };    /* a sample is two frames of 4 bytes */
 static void (*fill_sound)(short *, int);
 static int sounding, ahead_by;
@@ -646,6 +659,12 @@ static int sys_sound(void (*fill)(short *, int)) {
     return 0;
 }
 
+#else
+static void sound_off(void) {}
+static void more_sound(void) {}
+static int sys_sound(void (*fill)(short *, int)) { return 0; }
+#endif
+
 static const iPod interface = {
     API_VERSION, sys_fill, sys_text, sys_image, sys_redraw, sys_title, sys_tone, sys_millis,
     sys_random, sys_format, sys_use_menu, sys_quit, sys_save,
@@ -653,11 +672,16 @@ static const iPod interface = {
     sys_memory, sys_screen, sys_held, sys_full_screen,
     sys_sound,
     sys_arrow, sys_click,
+    MODEL == 4,
 };
 
 /* ---- the menu ---- */
+#if MUSIC
 #include "nowplaying.c"
 #include "artists.c"
+#else
+#include "nomusic.c"
+#endif
 
 static int is_dir(const char *name) {
     char path[PATH + NAME + 1];
@@ -771,6 +795,7 @@ static const char *load_app(void) {
     u32 body = h->program + h->relocs * 4, all = h->program + h->zeroed;
     all = ((all > body ? all : body) + 31) & ~31;
     int big = all + sizeof *h > APP_ROOM;
+#if MUSIC
     if (h->memory || big) {
         int busy = player_state(player) || song_pool->in_use;
         if (busy && waited < 150) {
@@ -792,6 +817,12 @@ static const char *load_app(void) {
             spare_size -= all;
         }
     }
+#else
+    if (h->memory || big) {
+        fs_close(f);
+        return "Not on this iPod yet";
+    }
+#endif
     int n = fs_read(f, to, body);
     fs_close(f);
     if (n != (int)body || h->main > body || add_up(to, body, 1) != h->sum) {
@@ -888,9 +919,12 @@ static void draw_list(void) {
 /* ---- called by the loader ---- */
 static void on_open(View *v) {
     int from_song = held_in_now_playing;
+#if MUSIC
     held_in_now_playing = 0;
+#endif
     for (char *p = bss_start; p < bss_end; p++)
         *p = 0;
+    titles[0][0] = titles[1][0] = 0;
     view = v;
     rng = USEC;
     find_label();
@@ -1055,6 +1089,10 @@ static int on_key(View *v, int c, Msg *m) {
     int is_menu = c == 0 || c == 1 || c == 4, down = c == 0 || c == 2;
     if (c != 5)
         select_down = c == 2;
+#ifndef BUTTONS
+    if (c < 4)
+        note_key(m->code >> 16, down);
+#endif
     if (!down && (is_menu ? menu_held : press_used))
         m->code &= 0xff00ffff;
     if (!is_menu || !menu_held)
@@ -1067,4 +1105,6 @@ __attribute__((section(".header"), used)) const System header = {
     SYSTEM_MAGIC, (u32)file_size, on_open, on_draw, on_event, on_title, on_key,
 };
 
+#if MUSIC
 #include "music.c"
+#endif

@@ -16,6 +16,15 @@ with tempfile.TemporaryDirectory() as t:
     data = ELFFile(open(o('s.elf'), 'rb')).get_section_by_name('.image').data()
     open('ipod/Apps/System/apps.sys', 'wb').write(data)
     print('system: %d bytes' % len(data))
+    # the same for the 4G
+    kit.compile_c('firmware/loader.c', o('l4.o'), ['-DMODEL=4'])
+    kit.link([o('l4.o')], 'firmware/loader4g.ld', o('l4.elf'), ['--no-gc-sections', '-e', 'apps_draw'])
+    subprocess.run([sys.executable, 'firmware/mkpatch4g.py', o('l4.elf'), 'firmware/loader_patch4g.json'], check=True)
+    kit.compile_c('system/system.c', o('s4.o'), ['-DMODEL=4'])
+    kit.link([o('s4.o'), o('r.o')], 'system/system4g.ld', o('s4.elf'), ['--gc-sections', '-e', 'header'])
+    data = ELFFile(open(o('s4.elf'), 'rb')).get_section_by_name('.image').data()
+    open('ipod/Apps/System/apps4g.sys', 'wb').write(data)
+    print('system for the 4G: %d bytes' % len(data))
 for c in sorted(glob.glob('apps/*.c')):
     n = os.path.splitext(os.path.basename(c))[0]
     folder = '' if n in ('notes', 'Wikipedia') else 'Games/'

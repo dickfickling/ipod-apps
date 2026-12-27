@@ -34,13 +34,20 @@ the 26th and need only files copied, not flashing. Still unproven:
 - `partition.sh` on a real card since its fix for "Resource busy" (with macOS's own tools it works on a disk image),
   and `flash.sh --restore` on a real iPod
 
-The owner has a 3G (four touch buttons above a touch wheel) and a 5G. Only the 3G is
-supported; the 5G has a different chip, screen and OS, so none of the addresses apply.
+The owner has a 3G (four touch buttons above a touch wheel) and a 5G. The 5G has a different chip, screen and OS, so none of
+the addresses apply.
+
+**The monochrome 4G** (27 December 2026) runs Apps in the emulator and has never been on a real one. The code is shared:
+`MODEL` is 3 or 4, addresses are in `system/ipod3g.h` and `ipod4g.h`, `MUSIC` 0 leaves out what isn't done for a model, and it
+loads `apps4g.sys`. Both models' files go in the same `Apps` folder and the `.app` files are the same. **A change for one must
+leave the other's files as they were**: compare them before and after `make.py`. `tools/emu4g.py` runs it. Next are the two
+minis: 138x110, so every app needs a second layout; `tools/match_os.py` finds the addresses.
 
 ## Set up
 
     pip install ziglang pyelftools capstone pillow      # --break-system-packages if it complains
     export IPOD_IPSW=/path/to/iPod_2.2.3.ipsw           # ask the owner for it; never commit it
+    export IPOD4G_IPSW=/path/to/iPod_4.3.1.1.ipsw       # the same for the 4G
     NO_BUILD=1 ./setup.sh $IPOD_IPSW                    # clones and patches clicky, patches the firmware
     tools/fw.py unpack $IPOD_IPSW                       # work/osos.bin, for disassembly
 

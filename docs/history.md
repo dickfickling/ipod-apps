@@ -59,6 +59,9 @@ All in December 2026. Newest last; the commits follow the same order.
 - **The real iPod restarted over and over** (27 December) with a build that passed everything in the emulator: the loader kept a
   variable among the OS's texts, which are write-protected on the real chip. The emulator now stops with WRITE TO PROTECTED
   MEMORY, and the linker refuses variables in the loader. Found with the owner's own library and backup.
+- **The title was measured before it existed:** the OS asks for the titles when Apps is picked, before `on_open` has cleared our
+  variables, so it got whatever was in memory. On the 4G's emulator that took 4.7 s; a 3G usually found a zero soon. The titles
+  are now part of the file.
 
 ## Looked at and dropped
 

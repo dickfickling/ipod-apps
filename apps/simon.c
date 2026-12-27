@@ -1,5 +1,5 @@
-/* Simon. The four squares are the four buttons under the screen. Menu is one of
- * them during your turn, and closes the app the rest of the time. */
+/* Simon. The four squares are the four buttons under the screen, or on a click wheel. Menu is
+ * one of them during your turn, and closes the app the rest of the time. */
 #include "ipod.h"
 
 enum { READY, WATCH, TURN, DONE, OVER };
@@ -104,14 +104,14 @@ static int button(int b) {
 }
 
 /* / lines, \ lines, a grid, and a diagonal cross */
-static void hatch(int x0, int y0, int kind) {
-    for (int y = 0; y < 32; y++) {
+static void hatch(int x0, int y0, int size, int kind) {
+    for (int y = 0; y < size; y++) {
         int run = 0;
-        for (int x = 0; x <= 32; x++) {
+        for (int x = 0; x <= size; x++) {
             int a = (x + y) & 7, b = (x - y) & 7;
             int on = kind == 0 ? a < 2 : kind == 1 ? b < 2
                    : kind == 2 ? (x & 7) == 3 || (y & 7) == 3 : !a || !b;
-            if (on && x < 32) {
+            if (on && x < size) {
                 run++;
             } else if (run) {
                 ipod->fill(x0 + x - run, y0 + y, run, 1, BLACK);
@@ -121,16 +121,34 @@ static void hatch(int x0, int y0, int kind) {
     }
 }
 
+static void draw_square(int i, int x, int y, int size, int on) {
+    ipod->fill(x, y, size, size, BLACK);
+    if (!on) {
+        ipod->fill(x + 2, y + 2, size - 4, size - 4, WHITE);
+        hatch(x + 2, y + 2, size - 4, i);
+    }
+}
+
+/* on a click wheel they are where the buttons are */
+static void draw_wheel(void) {
+    static const char *const SAY[][2] = { { "Press", "Select" }, { "Watch", "" }, { "Your", "Turn" }, { "Your", "Turn" }, { "Game", "Over" } };
+    static const u8 AT[4][2] = { { 54, 36 }, { 89, 1 }, { 89, 71 }, { 124, 36 } };
+    ipod->text(SAY[state][0], 5, 6, FONT_MENU, LEFT, BLACK);
+    ipod->text(SAY[state][1], 5, 22, FONT_MENU, LEFT, BLACK);
+    for (int i = 0; i < 4; i++)
+        draw_square(i, AT[i][0], AT[i][1], 34, lit == i || lit == ALL);
+}
+
 static void draw(void) {
+    if (CLICK_WHEEL) {
+        draw_wheel();
+        return;
+    }
     static const char *const SAY[] = { "Press Select", "Watch", "Your Turn", "Your Turn", "Game Over" };
     ipod->text(SAY[state], 80, 8, FONT_BIG, CENTER, BLACK);
     for (int i = 0; i < 4; i++) {
         int x = 2 + 40 * i, on = lit == i || lit == ALL;
-        ipod->fill(x, 33, 36, 36, BLACK);
-        if (!on) {
-            ipod->fill(x + 2, 35, 32, 32, WHITE);
-            hatch(x + 2, 35, i);
-        }
+        draw_square(i, x, 33, 36, on);
         /* points at the button; filled when lit */
         for (int k = 0; k < 9; k++) {
             int w = 17 - 2 * k;

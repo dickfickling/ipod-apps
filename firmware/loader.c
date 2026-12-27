@@ -16,21 +16,49 @@
 #define MODE    (*(u32 *)(SYSTEM_BASE - 4))
 #define PAUSED  (*(u32 *)(SYSTEM_BASE - 8))   /* Brick's V_RUN while Apps has the screen */
 enum { BRICK, APPS };
+#if MODEL == 4
+#define SYSTEM_FILE "Apps\\System\\apps4g.sys"
+#else
+#define SYSTEM_FILE "Apps\\System\\apps.sys"
+#endif
 
 /* A patched function's first instruction is replaced by a branch to here; these run that
  * instruction and carry on with the original. */
 #define ORIGINAL(name, saved, next) \
     __asm__(".section .a,\"ax\",%progbits\n" #name ": push {" saved "}\n ldr pc, =" #next "\n .ltorg\n")
+#if MODEL == 4
+#define DO_COMMAND 0x09cf04
+#define NEW_GAME   0x0be8d4
+#define LOAD  ".e"                /* which hole each goes in: see loader4g.ld */
+#define KEY   ".f"
+#define EVENT ".d"
+#define TITLE ".g"
+ORIGINAL(brick_draw, "r4-r8, lr", 0x58bcc);
+ORIGINAL(brick_event, "r3-r7, lr", 0x7fbb8);
+ORIGINAL(brick_title, "r3-r9, lr", 0x72d84);
+#else
+#define DO_COMMAND 0x0ab774
+#define NEW_GAME   0x049838
+#define LOAD  ".c"
+#define KEY   ".c"
+#define EVENT ".b"
+#define TITLE ".a"
 ORIGINAL(brick_draw, "r4-r10, lr", 0x61a74);
 ORIGINAL(brick_event, "r3-r7, lr", 0x8af44);
 ORIGINAL(brick_title, "r3-r9, lr", 0x7d564);
+#endif
 extern void brick_draw(View *, int, int, int);
 extern int brick_event(View *, Msg *);
 extern int brick_title(void *, u32, u32, const char **);
 
+#if MUSIC
 IN(".b") int extra(int value, void *what, int which) {
     return EXTRAS->magic == EXTRAS_MAGIC ? EXTRAS->call[which](value, what) : value;
 }
+
+#else
+#define extra(value, what, which) (value)
+#endif
 
 IN(".b") static int ready(void) {
     return SYS->magic == SYSTEM_MAGIC;
@@ -38,12 +66,14 @@ IN(".b") static int ready(void) {
 
 static inline void unload(void) {
     SYS->magic = 0;
+#if MUSIC
     EXTRAS->magic = 0;
+#endif
 }
 
-IN(".c") static void load(void) {
+IN(LOAD) static void load(void) {
     unload();
-    int f = fs_open(main_volume(), "Apps\\System\\apps.sys", 1);
+    int f = fs_open(main_volume(), SYSTEM_FILE, 1);
     if (f < 0)
         return;
     int n = fs_read(f, SYS, SYSTEM_ROOM);
@@ -61,9 +91,10 @@ IN(".c") int apps_command(u32 id, void *b, void *c, void *d) {
     } else if (id == OPEN_BRICK) {
         MODE = BRICK;
     }
-    return OS(0x0ab774, int, u32, void *, void *, void *)(id, b, c, d);
+    return OS(DO_COMMAND, int, u32, void *, void *, void *)(id, b, c, d);
 }
 
+#if MUSIC
 /* Once each time the iPod starts, from whichever comes first: the songs, usually. The last word of the OS is a marker
  * that nothing uses. The OS is read from the disk at each start, and the marker with it, so it can't be left over from
  * before a restart as the memory below the system can. A variable of our own can't be here: the chip is set up so that
@@ -75,12 +106,15 @@ IN(".e") void start_up(void) {
         load();
     }
 }
+#else
+#define start_up load                /* only from the next function, which is once */
+#endif
 
 /* The screen is created once, when the iPod starts, and kept. */
 IN(".c") void apps_create(View *v) {
     MODE = BRICK;
     start_up();
-    OS(0x049838, void, View *)(v);
+    OS(NEW_GAME, void, View *)(v);
 }
 
 IN(".b") void apps_draw(View *v, int b, int c, int d) {
@@ -107,7 +141,7 @@ IN(".b") void apps_draw(View *v, int b, int c, int d) {
     port_free(&p, 0);
 }
 
-IN(".b") int apps_event(View *v, Msg *m) {
+IN(EVENT) int apps_event(View *v, Msg *m) {
     if (MODE != APPS)
         return brick_event(v, m);
     if (m->what == M_NEW) {
@@ -128,7 +162,7 @@ IN(".b") int apps_event(View *v, Msg *m) {
 }
 
 /* The title bar asks for string 0x4781 (right) and 0x2882 (left) */
-IN(".a") int apps_title(void *self, u32 type, u32 id, const char **out) {
+IN(TITLE) int apps_title(void *self, u32 type, u32 id, const char **out) {
     int right = id == 0x4781;
     if (MODE != APPS || type != 0x53747220 || !(right || id == 0x2882))
         return brick_title(self, type, id, out);
@@ -136,7 +170,7 @@ IN(".a") int apps_title(void *self, u32 type, u32 id, const char **out) {
     return 1;
 }
 
-IN(".c") int apps_key(void *self, Msg *m) {
+IN(KEY) int apps_key(void *self, Msg *m) {
     int c = key_class(self, m);
     View *v = *(View **)(app_object() + 0x28);
     if (c <= 5 && MODE == APPS && ready() && v && *(u32 *)v == BRICK_VT)
@@ -144,6 +178,7 @@ IN(".c") int apps_key(void *self, Msg *m) {
     return c;
 }
 
+#if MUSIC
 /* Headphones were unplugged. This runs on the player's own thread, in place of a call that
  * only passed the message on. The OS pauses the same way when an accessory is removed. */
 IN(".a") void headphones_out(u32 message) {
@@ -184,3 +219,4 @@ HOOK(".f", artist_shown, "push {r0, r2, r3, r12, lr}\n mov r0, r4\n ldr r1, [r4,
 /* The screen stays as it is while QUIET holds its own address, which it can't by chance. */
 HOOK(".c", show_picture_too, "ldr r3, =" STR(QUIET_AT) "\n ldr r2, [r3]\n cmp r2, r3\n moveq pc, lr\n"
                    "push {r4-r10, lr}\n ldr pc, =0xd2db8\n .ltorg\n");
+#endif

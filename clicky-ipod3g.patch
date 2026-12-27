@@ -1,3 +1,17 @@
+diff --git a/clicky-core/Cargo.toml b/clicky-core/Cargo.toml
+index 7a73861..c49c1ab 100644
+--- a/clicky-core/Cargo.toml
++++ b/clicky-core/Cargo.toml
+@@ -7,6 +7,9 @@ edition.workspace = true
+ [features]
+ wasm-bindgen = [ "relativity/wasm-bindgen", "chrono/wasmbind" ]
+ 
++# time moves with the instructions run, not with the clock on the wall: for examples/headless4g.rs
++manual-clock = [ "relativity/manual" ]
++
+ [dependencies]
+ # home-grown deps
+ relativity.workspace = true
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
 index 0000000..a56cb7f
@@ -348,8 +362,121 @@ index 0000000..a56cb7f
 +        println!("hot: {:x?}", &h[..h.len().min(40)]);
 +    }
 +}
+diff --git a/clicky-core/examples/headless4g.rs b/clicky-core/examples/headless4g.rs
+new file mode 100644
+index 0000000..f72b9d1
+--- /dev/null
++++ b/clicky-core/examples/headless4g.rs
+@@ -0,0 +1,107 @@
++//! Scripted, windowless iPod 4G runner. Needs --features manual-clock
++//! headless4g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:peek:ADDR:LEN | T:poke:ADDR:WORD | T:calls:start/FILE | T:log:FILE/end]...
++use clicky_core::{
++    block::backend,
++    gui::{IpodBinds, IpodKey, TakeControls},
++    sys::{BootKind, System, ipod4g::Ipod4g},
++};
++use std::io::Write;
++
++struct Quiet;
++impl log::Log for Quiet {
++    fn enabled(&self, _: &log::Metadata) -> bool { true }
++    fn log(&self, r: &log::Record) { println!("{} {} {}", r.level(), r.target(), r.args()) }
++    fn flush(&self) {}
++}
++fn shot(sys: &Ipod4g, path: &str) {
++    let mut fb = vec![];
++    let (w, h) = (sys.render_callback())(&mut fb);
++    let (sw, sh) = sys.screen_size();
++    let mut f = std::fs::File::create(path).unwrap();
++    write!(f, "P6\n{sw} {sh}\n255\n").unwrap();
++    let _ = h;
++    for p in fb.chunks(w).take(sh).flat_map(|r| &r[..sw]) {
++        f.write_all(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8]).unwrap();
++    }
++}
++fn main() {
++    let a: Vec<String> = std::env::args().collect();
++    if let Ok(l) = std::env::var("LOG") {
++        log::set_logger(&Quiet).unwrap();
++        log::set_max_level(l.parse().unwrap());
++    }
++    let hdd: Box<dyn clicky_core::block::BlockDev> = if std::env::var("KEEP").is_ok() {
++        let f = std::fs::OpenOptions::new().read(true).write(true).open(&a[2]);
++        Box::new(backend::Raw::new(f.unwrap()).unwrap())
++    } else {
++        Box::new(backend::Mem::new(std::fs::read(&a[2]).unwrap().into_boxed_slice()))
++    };
++    let fw = std::io::Cursor::new(std::fs::read(&a[1]).unwrap());
++    let mut sys = Ipod4g::new(hdd, None, BootKind::HLEBoot { fw_file: fw }).unwrap();
++    let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
++    if let Ok(t) = std::env::var("TRACE") {
++        sys.debug.trace = t.split(',').map(hex).collect();
++    }
++    let mut binds: IpodBinds = sys.take_controls().unwrap();
++    let end = (a[3].parse::<f64>().unwrap() * 1e6) as u64;
++    let mut ev: Vec<(u64, Vec<String>)> = vec![];
++    for s in &a[5..] {
++        let p: Vec<String> = s.split(':').map(Into::into).collect();
++        let t = (p[0].parse::<f64>().unwrap() * 1e6) as u64;
++        if p[1] == "key" {
++            ev.push((t, vec!["down".into(), p[2].clone()]));
++            ev.push((t + p[3].parse::<u64>().unwrap() * 1000, vec!["up".into(), p[2].clone()]));
++        } else if p[1] == "wheel" {
++            // a finger moves a step at a time
++            let n: i32 = p[2].parse().unwrap();
++            for i in 0..n.unsigned_abs() as u64 {
++                ev.push((t + i * 12_000, vec!["turn".into(), n.signum().to_string()]));
++            }
++        } else {
++            ev.push((t, p[1..].to_vec()));
++        }
++    }
++    ev.sort();
++    let mut ev = ev.into_iter().peekable();
++    let t0 = std::time::Instant::now();
++    while sys.usec() < end {
++        if let Err(e) = sys.run_cycles(4000) {
++            println!("FATAL {e:?}");
++            break;
++        }
++        while ev.peek().is_some_and(|e| e.0 <= sys.usec()) {
++            let (t, e) = ev.next().unwrap();
++            let k = |n: &str| match n {
++                "menu" => IpodKey::Up,
++                "play" => IpodKey::Down,
++                "prev" => IpodKey::Left,
++                "next" => IpodKey::Right,
++                "hold" => IpodKey::Hold,
++                _ => IpodKey::Action,
++            };
++            match e[0].as_str() {
++                "down" => (binds.keys.get_mut(&k(&e[1])).unwrap())(true),
++                "up" => (binds.keys.get_mut(&k(&e[1])).unwrap())(false),
++                "turn" => (binds.wheel.as_mut().unwrap())((0., -e[1].parse::<f32>().unwrap() / 2.)),
++                "poke" => sys.poke(hex(&e[1]), hex(&e[2])),
++                "peek" => println!("[{t}] {}: {:02x?}", e[1], sys.peek(hex(&e[1]), e[2].parse().unwrap())),
++                "dump" => std::fs::write(&e[3], sys.peek(hex(&e[1]), hex(&e[2]) as usize)).unwrap(),
++                "calls" if e[1] == "start" => sys.debug.calls = Some(Default::default()),
++                "calls" => {
++                    let mut c: Vec<_> = sys.debug.calls.take().unwrap().into_iter().collect();
++                    c.sort();
++                    let t: String = c.iter().map(|(a, n)| format!("{a:x} {n}\n")).collect();
++                    std::fs::write(&e[1], t).unwrap();
++                }
++                "log" if e[1] == "end" => sys.debug.log = None,
++                "log" => sys.debug.log = Some(std::io::BufWriter::new(std::fs::File::create(&e[1]).unwrap())),
++                _ => shot(&sys, &format!("{}/{:07.2}.ppm", a[4], t as f64 / 1e6)),
++            }
++        }
++    }
++    shot(&sys, &format!("{}/final.ppm", a[4]));
++    println!("{:.2}s emulated in {:.1?}", sys.usec() as f64 / 1e6, t0.elapsed());
++    for i in 0..2 {
++        println!("core{i} {:x?}", sys.regs(i));
++    }
++}
 diff --git a/clicky-core/src/devices/generic/ide/mod.rs b/clicky-core/src/devices/generic/ide/mod.rs
-index 654ac29..5940c1a 100644
+index 654ac29..82b9c74 100644
 --- a/clicky-core/src/devices/generic/ide/mod.rs
 +++ b/clicky-core/src/devices/generic/ide/mod.rs
 @@ -89,6 +89,7 @@ enum IdeCmd {
@@ -360,7 +487,68 @@ index 654ac29..5940c1a 100644
      InitializeDriveParameters = 0x91,
  
      Smart = 0xb0,
-@@ -521,6 +522,18 @@ impl IdeDrive {
+@@ -358,7 +359,7 @@ impl IdeDrive {
+         if self.iobuf.is_done_transfer() {
+             self.remaining_sectors -= 1; // TODO: this varies under `ReadMultiple`
+             if self.remaining_sectors == 0 {
+-                self.finish_command();
++                self.finish_command(self.dma);      // without DMA, it interrupted before each sector, and that's all
+             } else {
+                 // XXX: actually set error bits
+                 futures_executor::block_on(self.blockdev.read_exact(self.iobuf.as_raw()))?;
+@@ -410,7 +411,7 @@ impl IdeDrive {
+         match next {
+             DataPhase::Read => self.enter_data_phase(IdeDriveState::ReadReady, !self.dma),
+             DataPhase::Write => self.enter_data_phase(IdeDriveState::WriteReady, !self.dma),
+-            DataPhase::Done => self.finish_command(),
++            DataPhase::Done => self.finish_command(true),
+         }
+     }
+ 
+@@ -441,8 +442,9 @@ impl IdeDrive {
+ 
+     fn start_write(&mut self, dma: bool) -> MemResult<()> {
+         self.begin_transfer(dma)?;
+-        // TODO: ATA requests the first data-out block without an interrupt
+-        self.enter_data_phase(IdeDriveState::WriteReady, true);
++        // TODO: ATA requests the first data-out block without an interrupt. With DMA there must be none: it would
++        // look like the end of the command
++        self.enter_data_phase(IdeDriveState::WriteReady, !dma);
+         Ok(())
+     }
+ 
+@@ -474,7 +476,7 @@ impl IdeDrive {
+         }
+     }
+ 
+-    fn finish_command(&mut self) {
++    fn finish_command(&mut self, interrupt: bool) {
+         self.state = IdeDriveState::Idle;
+         (self.reg.status)
+             .set_bit(reg::STATUS::BSY, false)
+@@ -482,7 +484,9 @@ impl IdeDrive {
+             .set_bit(reg::STATUS::DRDY, true)
+             .set_bit(reg::STATUS::DRQ, false);
+ 
+-        self.assert_intrq();
++        if interrupt {
++            self.assert_intrq();
++        }
+         self.dmarq.set(false);
+     }
+ 
+@@ -513,6 +517,10 @@ impl IdeDrive {
+             );
+         }
+ 
++        #[cfg(feature = "manual-clock")]
++        if std::env::var("IDELOG").is_ok() {
++            println!("IDE {:?} {cmd:x} lba {:?} n {}", relativity::Instant::now(), self.get_sector_offset(), self.reg.sector_count);
++        }
+         if cmd & 0xf0 == 0x10 {
+             self.reg.status.set_bit(reg::STATUS::BSY, false);
+             self.assert_intrq();
+@@ -521,6 +529,18 @@ impl IdeDrive {
  
          use IdeCmd::*;
          match IdeCmd::try_from(cmd) {
@@ -379,13 +567,65 @@ index 654ac29..5940c1a 100644
              Ok(IdentifyDevice) => {
                  let len = self.blockdev.len();
  
-@@ -631,6 +644,7 @@ impl IdeDrive {
+@@ -631,6 +651,7 @@ impl IdeDrive {
                  }
  
                  (self.reg.status).set_bit(reg::STATUS::BSY, false);
 +                self.assert_intrq();
                  Ok(())
              }
+ 
+diff --git a/clicky-core/src/devices/platform/pp/memcon.rs b/clicky-core/src/devices/platform/pp/memcon.rs
+index 5226e4e..0c33618 100644
+--- a/clicky-core/src/devices/platform/pp/memcon.rs
++++ b/clicky-core/src/devices/platform/pp/memcon.rs
+@@ -189,11 +189,17 @@ impl MemConImpl {
+                 MemAccessKind::Write => prot.w && prot.d,
+                 MemAccessKind::Execute => prot.r && prot.x,
+             };
+-            if !access_applies {
++            if (addr & mask) != (logical & mask) {
+                 continue;
+             }
+ 
+-            if (addr & mask) != (logical & mask) {
++            // Apple's software maps its code like this, so that nothing changes it. A real iPod restarts
++            if cfg!(feature = "manual-clock") && access == MemAccessKind::Write && prot.w && !prot.r && !prot.d {
++                println!("WRITE TO PROTECTED MEMORY {addr:x}: a real iPod restarts here");
++                std::process::exit(3);
++            }
++
++            if !access_applies {
+                 continue;
+             }
+ 
+diff --git a/clicky-core/src/executor/mod.rs b/clicky-core/src/executor/mod.rs
+index 4cf51d7..f587f95 100644
+--- a/clicky-core/src/executor/mod.rs
++++ b/clicky-core/src/executor/mod.rs
+@@ -6,7 +6,7 @@ use futures::task::Spawn;
+ pub use futures::task::SpawnExt;
+ 
+ cfg_if::cfg_if! {
+-    if #[cfg(target_arch = "wasm32")] {
++    if #[cfg(any(target_arch = "wasm32", feature = "manual-clock"))] {
+         pub type Executor = local::LocalExecutor;
+         pub type Spawner = local::LocalSpawner;
+     } else {
+@@ -60,6 +60,14 @@ mod local {
+     #[derive(Debug)]
+     pub struct LocalExecutor(futures_executor::LocalPool);
+ 
++    // Everything runs on one thread with the manual clock
++    #[cfg(feature = "manual-clock")]
++    unsafe impl Send for LocalExecutor {}
++    #[cfg(feature = "manual-clock")]
++    unsafe impl Send for LocalSpawner {}
++    #[cfg(feature = "manual-clock")]
++    unsafe impl Sync for LocalSpawner {}
++
+     impl ClickyExecutor for LocalExecutor {
+         type Spawner = LocalSpawner;
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
@@ -1442,6 +1682,161 @@ index 0000000..8d546d3
 +        Some(binds)
 +    }
 +}
+diff --git a/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs b/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs
+index c4153cd..6a441ec 100644
+--- a/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs
++++ b/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs
+@@ -49,6 +49,10 @@ pub(super) fn run_hle_bootloader(
+     let mut os_image_data = vec![0; os_image.len as usize];
+     fw_file.read_exact(&mut os_image_data)?;
+ 
++    // a real iPod's memory isn't empty at the start
++    if let Ok(junk) = std::env::var("JUNK") {
++        ipod.devices.sdram.bulk_write(0, &vec![junk.parse().unwrap_or(0xa5u8); 32 << 20]);
++    }
+     ipod.devices.sdram.bulk_write(0, &os_image_data);
+ 
+     // set the CPU to start execution from the image entry address
+@@ -68,6 +72,7 @@ pub(super) fn run_hle_bootloader(
+     const SYSINFO_PTR: u32 = 0x4001_7f1c;
+     const SYSINFO_LOC: u32 = 0x4000_ff18;
+     ipod.devices.w32(SYSINFO_PTR, SYSINFO_LOC).unwrap(); // pointer to sysinfo
++    ipod.devices.w32(SYSINFO_PTR - 4, u32::from_le_bytes(*b"IsyS")).unwrap(); // 3.1.1 checks this
+     ipod.devices.soc.fastram.bulk_write(
+         SYSINFO_LOC - 0x4000_0000,
+         // FIXME?: this will break on big-endian systems
+diff --git a/clicky-core/src/sys/ipod4g/mod.rs b/clicky-core/src/sys/ipod4g/mod.rs
+index 3358d01..6a835a5 100644
+--- a/clicky-core/src/sys/ipod4g/mod.rs
++++ b/clicky-core/src/sys/ipod4g/mod.rs
+@@ -41,6 +41,9 @@ mod devices {
+ /// How "--hold-keys" are held down for
+ const BOOT_HOLD_DURATION: Duration = Duration::from_millis(3000);
+ 
++/// about 40 million a second, which is roughly what waiting for its memory leaves of 75 MHz
++pub const STEPS_PER_USEC: u64 = 40;
++
+ enum BlockMode {
+     Blocking,
+     NonBlocking,
+@@ -68,6 +71,23 @@ pub struct Ipod4g {
+     reset_requested: std::sync::Arc<std::sync::atomic::AtomicBool>,
+ 
+     executor: Executor,
++
++    /// for examples/headless4g.rs
++    pub debug: Debugging,
++}
++
++#[derive(Debug, Default)]
++pub struct Debugging {
++    pub steps: u64,
++    /// print each arrival at these addresses
++    pub trace: Vec<u32>,
++    /// every function called, and how often
++    pub calls: Option<std::collections::HashMap<u32, u64>>,
++    /// write TIME SP TO FROM R0-R3 for each call
++    pub log: Option<std::io::BufWriter<std::fs::File>>,
++    /// print writes between these
++    pub watch: (u32, u32),
++    last_pc: u32,
+ }
+ 
+ /// Helper function for calling vectors of EVP
+@@ -123,6 +143,7 @@ impl Ipod4g {
+             reset_requested: Default::default(),
+ 
+             executor,
++            debug: Default::default(),
+         };
+ 
+         sys.reset_requested = sys.devices.soc.devcon.reset_requested();
+@@ -178,6 +199,63 @@ impl Ipod4g {
+         Ok(sys)
+     }
+ 
++    pub fn usec(&self) -> u64 {
++        self.debug.steps / STEPS_PER_USEC
++    }
++    pub fn frozen(&self) -> bool {
++        self.frozen
++    }
++    pub fn regs(&self, core: usize) -> Vec<u32> {
++        let c = if core == 0 { &self.cpu } else { &self.cop };
++        (0..16).map(|r| c.reg_get(c.mode(), r)).collect()
++    }
++    /// Through the memory map, as the main processor sees it
++    pub fn peek(&mut self, at: u32, len: usize) -> Vec<u8> {
++        self.devices.soc.cpuid.set_cpuid(CpuId::Cpu);
++        self.devices.soc.memcon.set_cpuid(CpuId::Cpu);
++        (0..len as u32).map(|i| self.devices.r8(at + i).unwrap_or(0xee)).collect()
++    }
++    pub fn poke(&mut self, at: u32, val: u32) {
++        self.devices.soc.memcon.set_cpuid(CpuId::Cpu);
++        let _ = self.devices.w32(at, val);
++    }
++
++    #[cfg(feature = "manual-clock")]
++    fn debug_step(&mut self) {
++        relativity::manual::advance(1000 / STEPS_PER_USEC);
++        let pc = self.cpu.reg_get(self.cpu.mode(), reg::PC);
++        let last = std::mem::replace(&mut self.debug.last_pc, pc);
++        if self.debug.trace.contains(&pc) {
++            let r = self.regs(0);
++            // PEEKAT: also print the memory there, each time
++            if let Ok(at) = std::env::var("PEEKAT") {
++                println!("PEEKAT {:02x?}", self.peek(u32::from_str_radix(&at, 16).unwrap(), 64));
++            }
++            let stack = self.peek(r[13], 400);
++            let word = |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap());
++            let from: Vec<u32> = stack.chunks(4).map(word).filter(|v| v % 4 == 0 && (0x4000..0x170000).contains(v)).collect();
++            let show = |b: Vec<u8>| b.iter().map(|c| if (32..127).contains(c) { *c as char } else { '.' }).collect::<String>();
++            let (a, b) = (self.peek(r[0], 32), self.peek(r[1], 32));
++            let hex = |b: &[u8]| b.chunks(4).map(word).map(|w| format!("{w:x}")).collect::<Vec<_>>().join(" ");
++            println!("@{pc:x} {:.4}s r0-3={:x?} lr={:x} sp={:x} [r0]={} {} [r1]={} {} bt={from:x?}", self.usec() as f64 / 1e6, &r[..4], r[14], r[13],
++                hex(&a), show(a.clone()), hex(&b), show(b.clone()));
++        }
++        if pc.wrapping_sub(last) > 4 && (self.debug.calls.is_some() || self.debug.log.is_some()) {
++            let lr = self.cpu.reg_get(self.cpu.mode(), reg::LR);
++            if lr.wrapping_sub(last) < 0x40 && pc != lr {
++                if let Some(c) = &mut self.debug.calls {
++                    *c.entry(pc).or_default() += 1;
++                }
++                if self.debug.log.is_some() {
++                    use std::io::Write;
++                    let r = self.regs(0);
++                    let t = self.usec() as f64 / 1e6;
++                    let _ = writeln!(self.debug.log.as_mut().unwrap(), "{t:.5} {:x} {pc:x} {lr:x} {:x} {:x} {:x} {:x}", r[13], r[0], r[1], r[2], r[3]);
++                }
++            }
++        }
++    }
++
+     fn warm_reset(&mut self) {
+         self.devices.soc.warm_reset();
+ 
+@@ -230,6 +308,10 @@ impl Ipod4g {
+ 
+         // TODO: if neither CPU is running, efficiently block until the next IRQ
+ 
++        self.debug.steps += 1;
++        #[cfg(feature = "manual-clock")]
++        self.debug_step();
++
+         let devices = &mut self.devices;
+         for (cpu, cpuid) in [(&mut self.cpu, CpuId::Cpu), (&mut self.cop, CpuId::Cop)].iter_mut() {
+             if !devices.soc.cpucon.is_cpu_running(*cpuid) {
+@@ -274,7 +356,9 @@ impl Ipod4g {
+         }
+ 
+         // TODO: don't run this on every cycle?
+-        self.executor.run_until_stalled();
++        if !cfg!(feature = "manual-clock") || self.debug.steps % 64 == 0 {
++            self.executor.run_until_stalled();
++        }
+ 
+         // XXX: this is terrible. truly god awful. it _really_ needs to be rewritten,
+         // reorganized, and moved somewhere more appropriate.
 diff --git a/clicky-core/src/sys/mod.rs b/clicky-core/src/sys/mod.rs
 index bc4ca94..ce12602 100644
 --- a/clicky-core/src/sys/mod.rs
@@ -1474,3 +1869,111 @@ index 63acccd..4bea1bf 100644
          Some(PMPModel::IpodMini1g) => {
              System::Bare(Box::new(IpodMini1g::new(hdd, flash_rom, boot_kind)?))
          }
+diff --git a/relativity/Cargo.toml b/relativity/Cargo.toml
+index 0295a31..b4b481c 100644
+--- a/relativity/Cargo.toml
++++ b/relativity/Cargo.toml
+@@ -6,6 +6,7 @@ edition.workspace = true
+ 
+ [features]
+ wasm-bindgen = [ "instant/wasm-bindgen" ]
++manual = []
+ 
+ [dependencies]
+ cfg-if.workspace = true
+diff --git a/relativity/src/lib.rs b/relativity/src/lib.rs
+index 724f69a..53c6a32 100644
+--- a/relativity/src/lib.rs
++++ b/relativity/src/lib.rs
+@@ -1,7 +1,81 @@
++#[cfg(not(feature = "manual"))]
+ pub use instant::Instant;
++#[cfg(feature = "manual")]
++pub use manual::Instant;
++
++/// A clock that only moves when told to, so that every run is the same.
++#[cfg(feature = "manual")]
++pub mod manual {
++    use std::cell::{Cell, RefCell};
++    use std::future::Future;
++    use std::ops::{Add, AddAssign, Sub};
++    use std::pin::Pin;
++    use std::task::{Context, Poll, Waker};
++    use std::time::Duration;
++
++    thread_local! {
++        static NOW: Cell<u64> = const { Cell::new(1_000_000_000) };
++        static NEXT: Cell<u64> = const { Cell::new(u64::MAX) };
++        static WAITING: RefCell<Vec<(u64, Waker)>> = const { RefCell::new(vec![]) };
++    }
++    /// Move on; true if something was waiting for this
++    pub fn advance(ns: u64) -> bool {
++        let now = NOW.get() + ns;
++        NOW.set(now);
++        if now < NEXT.get() {
++            return false;
++        }
++        let mut due = vec![];
++        WAITING.with_borrow_mut(|w| {
++            w.retain(|(at, waker)| *at > now || { due.push(waker.clone()); false });
++            NEXT.set(w.iter().map(|x| x.0).min().unwrap_or(u64::MAX));
++        });
++        due.into_iter().for_each(Waker::wake);
++        true
++    }
++    #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
++    pub struct Instant(u64);
++    impl Instant {
++        pub fn now() -> Instant { Instant(NOW.get()) }
++        pub fn duration_since(&self, o: Instant) -> Duration { Duration::from_nanos(self.0.saturating_sub(o.0)) }
++        pub fn elapsed(&self) -> Duration { Instant::now().duration_since(*self) }
++    }
++    impl Add<Duration> for Instant {
++        type Output = Instant;
++        fn add(self, d: Duration) -> Instant { Instant(self.0 + d.as_nanos() as u64) }
++    }
++    impl AddAssign<Duration> for Instant {
++        fn add_assign(&mut self, d: Duration) { *self = *self + d }
++    }
++    impl Sub<Duration> for Instant {
++        type Output = Instant;
++        fn sub(self, d: Duration) -> Instant { Instant(self.0 - d.as_nanos() as u64) }
++    }
++    impl Sub<Instant> for Instant {
++        type Output = Duration;
++        fn sub(self, o: Instant) -> Duration { self.duration_since(o) }
++    }
++    pub struct Timer(u64);
++    impl Timer {
++        pub fn new(d: Duration) -> Timer { Timer(NOW.get() + d.as_nanos() as u64) }
++    }
++    impl Future for Timer {
++        type Output = ();
++        fn poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<()> {
++            if NOW.get() >= self.0 {
++                return Poll::Ready(());
++            }
++            WAITING.with_borrow_mut(|w| w.push((self.0, cx.waker().clone())));
++            NEXT.set(NEXT.get().min(self.0));
++            Poll::Pending
++        }
++    }
++}
+ 
+ cfg_if::cfg_if! {
+-    if #[cfg(target_arch = "wasm32")] {
++    if #[cfg(feature = "manual")] {
++        pub type Timeout = manual::Timer;
++    } else if #[cfg(target_arch = "wasm32")] {
+         pub type Timeout = wasm::WasmTimer;
+     } else {
+         pub type Timeout = default::Timer;
+@@ -38,7 +112,7 @@ mod wasm {
+     unsafe impl Send for WasmTimer {}
+ }
+ 
+-#[cfg(not(target_arch = "wasm32"))]
++#[cfg(not(any(target_arch = "wasm32", feature = "manual")))]
+ mod default {
+     use std::future::Future;
+     use std::pin::Pin;
