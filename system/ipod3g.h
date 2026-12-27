@@ -1,7 +1,7 @@
 /* Where things are in iPod 3G software 2.3. Included by os.h. */
 #define MUSIC 1                  /* the music player's changes, sound in the headphones and borrowed memory work here */
-#define APP_BASE      0x34cc00
-#define APP_ROOM      0x13400
+#define APP_BASE      0x34cfc0
+#define APP_ROOM      0x13040
 #define HEAP_LOW      0x37c000   /* where a title label can be: low if there's no music, and otherwise near the top */
 #define HEAP_MID      0x600000
 #define HEAP_TOP      0x2000000
@@ -83,7 +83,7 @@
 #define bind_key      OS(0x01fbc8, void, u8 *nav, int when, int key, u32 script)
 #define LIST_CHOOSE   0x0d609c           /* a list's method at 0x140 that moves to a row; 0 is All */
 #define SYSTEM_BASE  0x347000
-#define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34cc00, and apps get the rest, up to 0x360000 */
+#define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34cfc0, and apps get the rest, up to 0x360000 */
 #define read_text     OS(0x0c62f8, int, void *stream, void *, int, int kind, u8 *table, u32 *id)  /* one of a song's; 0 if it worked */
 #define sort_artist   OS(0x043e30, void, u8 *song)                       /* work out where the song's artist belongs */
 #define os_alloc      OS(0x0aa10c, void *, u32)

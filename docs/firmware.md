@@ -36,7 +36,7 @@ PP5002: two ARM7TDMI cores, no divide or floating point. 32 MB of RAM. A 160x128
 | 0x360000-0x36fc00 | used by code the OS copies in |
 | 0x37c000-0x600000 | screens and labels are in here |
 
-Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34cc00 (0x13400, of which the first 32 are the
+Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34cfc0 (0x13040, of which the first 32 are the
 header). Just below 0x347000: 0x346ffc which mode Brick's screen is in, 0x346ff8 whether Brick was
 paused, 0x346ff4 the title label's old width.
 
@@ -248,6 +248,18 @@ For the menu in Now Playing, `system/nowplaying.c`. Names are in `system/os.h`.
   everything Apple keeps track of is right. The rows are chosen with the list's method 0xd609c.
 - Albums with the same name are one album to Apple's Albums list, whoever they're by.
 - 0x506ec copies a list item to the end of a playlist, On-The-Go being library +0x48. Not used: the owner dropped it.
+
+## Solitaire (seen)
+
+For the long press, `system/solitaire.c`. The game object stays at 0x41fea8. Each pile is 0x34 bytes with its count at +8:
+turned cards +0x5c, the four at the top +0x90, seven columns +0x160, stock +0x2cc, the hand +0x304. The places the hand can
+go are at +0x33c, their count +0x340, the chosen one +0x354. +0x360 says a game is on.
+
+- A card: +0 its pile, +4 rank 1 to 13, +8 suit (1 hearts, 2 diamonds, 3 clubs, 4 spades, 0 is the pile's own place),
+  +0xc face up, +0xd marked by the hand.
+- 0x43b30 counts a pile, 0x8349c is its last card, 0x62088 takes that, 0x36788 puts one, 0x6b14c turns one over.
+- Scripts: 0x2002 sets the screen up, 0x1ffa gets keys and the wheel with the message as its argument. The game acts when
+  Select is let go. The end of that, from 0x33cf0, looks for a win, draws, and works out where the hand can go.
 
 ## A freeze that is only in the emulators
 

@@ -24,11 +24,11 @@ app can provide, and what it can call. A few things to know:
 - **Buttons** control the music unless the app uses them. A game should call
   `ipod->take_buttons(1)` in `start()`, so that none of them do. Notes doesn't, so you can
   skip a track while reading.
-- **Memory:** 77 KB for code and variables together. There's no `malloc`; use static arrays.
+- **Memory:** 76 KB for code and variables together. There's no `malloc`; use static arrays.
   Keep big arrays off the stack, which is small.
 - **Lots of memory:** put `MEMORY(4 << 20);` outside any function, and `ipod->memory(&size)` says where that
   much is, up to about 20 MB. It's the iPod's song cache, so the music stops when the app opens, and it goes back when
-  the app closes. A program over 77 KB can live there too: build it with `--big`.
+  the app closes. A program over 76 KB can live there too: build it with `--big`.
 - **Fast games:** `ipod->screen(rows)` draws the whole screen from a buffer of your own, and `ipod->held()` says which
   buttons are down now. If you use `held`, wait for all of them to be let go before calling `quit`, or the last press
   lands on the Apps menu. See `doom/ipod.c`.

@@ -34,6 +34,8 @@ pauses when headphones are unplugged. `setup.sh` makes a new disk, without old s
 Hold Select on the Now Playing screen for a second to go to the song's artist or album. Menu goes back up
 from there as usual.
 
+In Apple's Solitaire, hold Select to send every card that can go to the four piles at the top. Cards that are face down stay.
+
 Artists goes by album artist where a song has one, so guests and compilations don't fill the list. Now Playing still
 shows the song's own artist.
 
@@ -101,7 +103,7 @@ the screen and a few questions from the player, so most things can be updated wi
 the file and restart. If a bad `apps.sys` stops the iPod from starting, delete it in disk mode.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
 
-- Apps run at 0x34cc00, above the OS, in memory nothing else was seen to use: 77 KB each.
+- Apps run at 0x34cfc0, above the OS, in memory nothing else was seen to use: 76 KB each.
 - Nothing protects the iPod from an app: one that crashes or never returns hangs it until
   it's reset (hold Menu and Play).
 - The iPod setting that starts it in a notes-only mode no longer works.

@@ -106,6 +106,8 @@ enum { OPEN_MUSIC = 0x1da6, OPEN_ARTISTS = 0x1e06, OPEN_ALBUMS = 0x1dee, /* item
 #define M_TICK  0x74696d65   /* 'time' */
 #define M_WHEEL 0x5765656c   /* 'Weel' */
 #define M_KEY   0x6b44776e   /* 'kDwn' */
+#define M_UP    0x6b557020   /* 'kUp ' */
+#define M_HELD  0x6b486c64   /* 'kHld' */
 #define M_NEW   0x47800001
 #define M_PLAY  0x47800002   /* the first press of Select arrives as this */
 #define M_LEAVE 0x47800003

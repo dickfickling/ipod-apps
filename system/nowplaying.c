@@ -23,9 +23,12 @@ static u8 *playing(void) {
     return item && WORD(item, ITEM_SONG) ? item : 0;
 }
 
+#include "solitaire.c"
+
 /* Anything with a script is about to happen */
 static int on_script(int id, void *args) {
     u8 *nav;
+    solitaire(id, args);
     if (id == NOW_PLAYING && (nav = navigator()))
         bind_key(nav, WHEN_HELD, K_SELECT, OPEN_NOTES);
     else if (id == OPEN_NOTES) {

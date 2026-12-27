@@ -13,9 +13,9 @@ ZIG = [sys.executable, '-m', 'ziglang']
 FLAGS = ('-target arm-freestanding-eabi -mcpu=arm7tdmi -Os -marm -ffreestanding -fno-builtin '
          '-fomit-frame-pointer -fno-sanitize=all -fno-unwind-tables -ffunction-sections '
          '-fdata-sections -std=c11 -Wall').split()
-MAGIC, ROOM = 0x31505041, 0x13400 - 32
+MAGIC, ROOM = 0x31505041, 0x13040 - 32
 SINCE = {'take_buttons': 2, 'memory': 3, 'screen': 3, 'held': 3, 'full_screen': 4, 'sound': 5, 'arrow': 6, 'click': 6}     # calls that older systems don't have
-LOAD = 0x34cc20     # where the current system happens to put an app; only used by --symbols
+LOAD = 0x34cfe0     # where the current system happens to put an app; only used by --symbols
 
 def compile_c(src, obj, extra=()):
     r = subprocess.run(ZIG + ['cc', *FLAGS, '-I', HERE, *extra, '-c', src, '-o', obj])
@@ -73,7 +73,7 @@ if __name__ == '__main__':
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('sources', nargs='+'); a.add_argument('-o', '--output')
     a.add_argument('--symbols', action='store_true', help='also list where variables end up, for debugging')
-    a.add_argument('--big', action='store_true', help='allow more than 77 KB, using the song cache')
+    a.add_argument('--big', action='store_true', help='allow more than 76 KB, using the song cache')
     a = a.parse_args()
     name = os.path.splitext(os.path.basename(a.sources[0]))[0]
     build(a.sources, a.output or name[:1].upper() + name[1:] + '.app', a.symbols, a.big)
