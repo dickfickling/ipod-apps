@@ -59,6 +59,7 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0xb9354, 0xb9550, 0xb903c, 0xf4d6c | loading, starting and leaving a song, and saving the play counts | ask `system/music.c`, for long songs |
 | 0xd2db4 | send part of the picture to the screen | does nothing while `QUIET` is set |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
+| 0x81a68, 0x81a78 | the version in About: 2 and 0x30 | 3 and 0, so 3.0. What the iPod tells iTunes in `SysInfo` comes from the boot ROM's data and is untouched |
 
 The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
 back, and a paused game of Brick must stay paused. A screen of our own would avoid both, but means

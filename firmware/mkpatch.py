@@ -28,5 +28,7 @@ word(0x1193d4, 0xe3a00030)               # mov r0, #0x30; was: moveq r0, #0x20
 word(0x13b91c, 0xe3a00000)               # keep telling the remote control task there are none
 branch(0x8ddd4, 'headphones_out', 0xeb)  # was: bl tell_everyone
 for at in MENU_NAMES: P.append([at, b'Apps\0'.hex()])   # was "Notes" or "Notas"
+word(0x81a68, 0xe3a00003)                # About says 3.0; was: mov r0, #2
+word(0x81a78, 0xe3a01000)                # was: mov r1, #0x30
 json.dump(P, open(sys.argv[2], 'w'))
 print('loader: %d bytes' % sum(len(d) // 2 for _, d in P))
