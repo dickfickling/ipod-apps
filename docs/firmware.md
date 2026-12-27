@@ -233,14 +233,19 @@ For the menu in Now Playing, `system/nowplaying.c`. Names are in `system/os.h`.
 - Albums with the same name are one album to Apple's Albums list, whoever they're by.
 - 0x506ec copies a list item to the end of a playlist, On-The-Go being library +0x48. Not used: the owner dropped it.
 
-## A freeze that is not understood
+## A freeze that is only in the emulators
 
-In both clicky and emupod: choose Shuffle Songs, press Menu, choose Shuffle Songs again. It freezes every time. Playing
-the last song in Songs first and then Shuffle Songs does it too; playing the first song doesn't. Headphones in or out
-makes no difference. Apple's unpatched software doesn't do it. Apple's with only our change at 0x1193d4 (headphone detection)
-does, and ours without that change doesn't. In clicky the sound task then loops around 0x13d9b4: what it waits on comes
-back at once with something it doesn't know. No headphone message is sent. It was there before the Now Playing menu.
-The owner tried once on the real iPod and saw no freeze, but maybe not with these steps.
+Choose Shuffle Songs, press Menu, choose Shuffle Songs again: it freezes in clicky and in emupod, with Apple's unpatched
+software too. The owner could not make it happen on the real iPod. So it's something both emulators get wrong, not ours to fix
+in the firmware. What was seen in clicky:
+
+- About 0.2 s after the second song starts, something writes over the interrupt vectors at address 0, as if through a null pointer.
+  The next interrupt then goes nowhere. The first writes come from 0x4000e1d4 and 0x4000c138 in the fast memory, where the
+  MP3 decoder is (`sys.board.watch` in headless3g.rs records writes to a range).
+- Probably how the second CPU is stopped and started between songs. Not proved.
+- It isn't the headphone change at 0x1193d4, which looked guilty for a while: with other steps (play the last song in Songs, then
+  Shuffle Songs) only software with that change froze. Compare with --stock on exactly the same steps first.
+- Nor separate or shared song files, headphones in or out, or the CPU's speed. A disk delay of 0.3 ms avoided it, 0, 1, 3 and 10 didn't.
 
 ## What the emulator needed (seen)
 
