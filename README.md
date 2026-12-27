@@ -30,6 +30,9 @@ Apps is under Extras, where Notes was, and can be put on the main menu in Settin
 All of Apple's games are still there. Apps are silent when Clicker is off in Settings. Music also
 pauses when headphones are unplugged. `setup.sh` makes a new disk, without old saves.
 
+Hold Select on the Now Playing screen for a second to go to the song's artist or album. Menu goes back up
+from there as usual.
+
 Songs of 20 minutes or more start where you left them, which is based on
 [Frogger](https://github.com/jrvgr/frogger).
 
@@ -91,7 +94,7 @@ the screen and a few questions from the player, so most things can be updated wi
 the file and restart. If a bad `apps.sys` stops the iPod from starting, delete it in disk mode.
 It borrows Brick's screen, and lives where the code for the Notes screen was.
 
-- Apps run at 0x34c800, above the OS, in memory nothing else was seen to use: 78 KB each.
+- Apps run at 0x34cc00, above the OS, in memory nothing else was seen to use: 77 KB each.
 - Nothing protects the iPod from an app: one that crashes or never returns hangs it until
   it's reset (hold Menu and Play).
 - The iPod setting that starts it in a notes-only mode no longer works.

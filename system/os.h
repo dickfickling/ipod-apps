@@ -65,6 +65,18 @@ enum { SONG_LENGTH = 0x54, SONG_PLACE = 0x60, ITEM_SONG = 0x20 };              /
 enum { PLAYER_ITEM = 0x2a8, PLAYER_MS = 0x2164, PLAYER_FLAGS = 0x2380, COUNTS_CHANGED = 0xb41 };
 #define player_stop   OS(0x0462cc, int, void *)      /* lets go of the song and the list, keeping an audiobook's place */
 
+/* the library: what's being looked at, which is not always what's playing. It is also the player above */
+#define LIBRARY       ((u8 *)player)
+enum { LIB_PREFS = 0, LIB_DATABASE = 0x868, PREFS_PLAYER = 4 };
+enum { LIB_ARTISTS = 0x880, LIB_ALBUMS = 0x890, LIB_SONGS = 0x898 };
+                                                          /* ids in the order shown, and how many; songs are items */
+enum { SONG_TITLE = 0x24, SONG_ARTIST = 0x28, SONG_ALBUM = 0x30 };        /* ids */
+enum { DB_TITLES = 0xb0 };                      /* a table of text; artists 0xdc, albums 0x134 */
+#define table_text    OS(0x0820b4, int, u8 *table, u32 id, u16 *to)       /* to: length, then up to 255 letters */
+#define utf8          OS(0x051324, void, int unused, char *to, const u16 *from)
+#define db_open       OS(0x0a5054, void, u8 *)
+#define db_close      OS(0x0ef76c, void, u8 *)
+
 /* The song cache: a pool of 256 KB blocks, taken from the heap at boot until it runs out, about 87
  * of them. Apple's code takes and returns them holding the lock, after a purge. */
 typedef struct Block { struct Block *next; struct Pool *pool; u32 size, used; } Block;
@@ -81,6 +93,10 @@ typedef struct Pool { u32 magic, stride, size, total, free, in_use; Block *first
 
 /* the buttons, 0 while pressed: next, select, play, previous, menu */
 #define BUTTONS       (*(volatile u32 *)0xcf000030)
+
+/* Set to QUIET_AT to leave the screen as it is. Older firmware doesn't look at it. */
+#define QUIET_AT      0x346ff0
+#define QUIET         (*(volatile u32 *)QUIET_AT)
 
 /* files; paths look like Apps\Snake.app, and results below 0 are errors */
 #define main_volume   OS(0x0b1d50, u32, void)
@@ -127,6 +143,24 @@ _Static_assert(__builtin_offsetof(Label, too_long) == 0xb4, "");
 #define OPEN_NOTES 0x2136
 #define OPEN_BRICK 0x1f9e
 
+/* Screens. The navigator keeps a stack of the open ones, each named by the script that sets it up; scripts are
+ * the same thing as what menu items do. A screen's keys are bound to scripts as well. */
+#define run_script    OS(0x09d89c, int, u32 id, void *message)           /* the message it was picked with */
+#define empty_message OS(0x10037c, void *, void *, u32 what)
+#define handlers(it)  OS(0x0fbc80, void, u32 *it, void *list, int)(it, *(void **)(app_object() + 0x2c), -2)
+#define next_handler  OS(0x0acda0, int, u32 *it, u8 **)
+#define NAVIGATOR_VT  0x28764
+typedef struct Screen { u32 vt; struct Screen *below; u32 id, leave; } Screen;
+#define NAV_TOP(nav)  (*(Screen **)((nav) + 0x104))
+#define close_until   OS(0x0bac80, void, u8 *nav, u32 id)                /* that screen is on top */
+#define bind_key      OS(0x01fbc8, void, u8 *nav, int when, int key, u32 script)
+enum { WHEN_DOWN, WHEN_HELD = 2, WHEN_UP };
+enum { MAIN_MENU = 0x1b02, NOW_PLAYING = 0x1ce2 };                       /* screens */
+enum { OPEN_MUSIC = 0x1da6, OPEN_ARTISTS = 0x1e06, OPEN_ALBUMS = 0x1dee, /* items */
+       PICK_ARTIST = 0x1e12, PICK_ALBUM = 0x1df6 };                      /* the chosen row of those lists */
+
+#define LIST_CHOOSE   0x0d609c           /* a list's method at 0x140 that moves to a row; 0 is All */
+
 /* message types */
 #define M_TICK  0x74696d65   /* 'time' */
 #define M_WHEEL 0x5765656c   /* 'Weel' */
@@ -139,7 +173,7 @@ enum { K_PREV = 0x59, K_MENU = 0x6e, K_PLAY = 0x10, K_NEXT = 0x5a, K_SELECT = 0x
 /* ---- what the loader in the firmware expects at the start of Apps\System\apps.sys.
  * The firmware is only flashed once, so THIS MUST NEVER CHANGE. ---- */
 #define SYSTEM_BASE  0x347000
-#define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34c800, and apps get the rest, up to 0x360000 */
+#define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34cc00, and apps get the rest, up to 0x360000 */
 #define SYSTEM_MAGIC 0x31535950  /* "PYS1" */
 typedef struct {
     u32 magic, file_size;
@@ -153,7 +187,7 @@ typedef struct {
 /* What the hooks outside Apps call, right after System. value is what the OS was about to use,
  * and the result is used instead. More can be added at the end. */
 #define EXTRAS_MAGIC 0x41525458   /* "XTRA" */
-enum { ON_ROLL /* no longer used */, ON_LOAD, ON_START, ON_LEAVE, ON_COUNTS };
+enum { ON_SCRIPT, ON_LOAD, ON_START, ON_LEAVE, ON_COUNTS };
 typedef struct {
     u32 magic;
     int (*call[5])(int value, void *what);

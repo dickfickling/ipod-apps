@@ -28,6 +28,10 @@ extern void brick_draw(View *, int, int, int);
 extern int brick_event(View *, Msg *);
 extern int brick_title(void *, u32, u32, const char **);
 
+IN(".b") int extra(int value, void *what, int which) {
+    return EXTRAS->magic == EXTRAS_MAGIC ? EXTRAS->call[which](value, what) : value;
+}
+
 IN(".b") static int ready(void) {
     return SYS->magic == SYSTEM_MAGIC;
 }
@@ -48,8 +52,9 @@ IN(".c") static void load(void) {
         unload();
 }
 
-/* A menu item was chosen; id says what it does. */
+/* A menu item was chosen, or something else that has a script; id says which. */
 IN(".c") int apps_command(u32 id, void *b, void *c, void *d) {
+    id = extra(id, b, ON_SCRIPT);
     if (id == OPEN_NOTES) {
         id = OPEN_BRICK;
         MODE = APPS;
@@ -86,7 +91,7 @@ IN(".b") void apps_draw(View *v, int b, int c, int d) {
     p.charmap = MAP_CHICAGO;
     p.x = 0;
     p.y = 50;
-    draw_text(&p, "Apps folder missing", 160, 1);
+    draw_text(&p, "No Apps folder", 160, 1);
     port_free(&p, 0);
 }
 
@@ -137,12 +142,10 @@ IN(".a") void headphones_out(u32 message) {
     tell_everyone(message);
 }
 
-/* ---- the music player ---- */
-IN(".b") int extra(int value, void *what, int which) {
-    return EXTRAS->magic == EXTRAS_MAGIC ? EXTRAS->call[which](value, what) : value;
-}
-
-/* Each replaces one instruction, and does what that did as well. */
+/* ---- the music player ----
+ * Each replaces one instruction, and does what that did as well. */
+#define STR(x)  STR_(x)
+#define STR_(x) #x
 #define HOOK(in, name, code) __asm__(".section " in ",\"ax\",%progbits\n .global " #name "\n" #name ":\n" code)
 HOOK(".c", song_loads, "push {r1-r3, r12, lr}\n ldr r0, [sp, #580]\n mov r1, r6\n mov r2, #1\n bl extra\n"
                  "pop {r1-r3, r12, pc}\n");
@@ -152,3 +155,6 @@ HOOK(".b", song_left, "push {r1-r3, r12, lr}\n mov r1, r6\n mov r2, #3\n bl extr
                 "str r0, [r6, #0x60]\n pop {r1-r3, r12, pc}\n");
 HOOK(".b", counts_saved, "push {r0-r3, r12, lr}\n mov r2, #4\n bl extra\n pop {r0-r3, r12, lr}\n"
                    "push {r4-r11, lr}\n ldr pc, =0xf4d70\n .ltorg\n");
+/* The screen stays as it is while QUIET holds its own address, which it can't by chance. */
+HOOK(".c", show_picture_too, "ldr r3, =" STR(QUIET_AT) "\n ldr r2, [r3]\n cmp r2, r3\n moveq pc, lr\n"
+                   "push {r4-r10, lr}\n ldr pc, =0xd2db8\n .ltorg\n");

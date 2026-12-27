@@ -4,8 +4,8 @@
 #include "../sdk/appfile.h"
 #include "../sdk/ipod.h"
 
-#define APP_BASE 0x34c800
-#define APP_ROOM 0x13800
+#define APP_BASE 0x34cc00
+#define APP_ROOM 0x13400
 #define LOADED   ((AppHeader *)APP_BASE)
 #define PROGRAM  ((u8 *)(APP_BASE + sizeof(AppHeader)))
 
@@ -651,6 +651,8 @@ static const iPod interface = {
 };
 
 /* ---- the menu ---- */
+#include "nowplaying.c"
+
 static int is_dir(const char *name) {
     char path[PATH + NAME + 1];
     u32 info[STAT_SIZE / 4 + 1];
@@ -864,10 +866,7 @@ static void draw_list(void) {
         if (on)
             sys_fill(0, y, w, ROW, BLACK);
         sys_text(names[top + i], 6, y + 1, FONT_MENU, LEFT, shade);
-        if (on)
-            sys_fill(w - 14, y, 14, ROW, BLACK);
-        else
-            sys_fill(w - 14, y, 14, ROW, WHITE);
+        sys_fill(w - 14, y, 14, ROW, on ? BLACK : WHITE);
         for (int k = 0; k < 9; k++)   /* > */
             sys_fill(w - 11 + (k < 5 ? k : 8 - k), y + 5 + k, 2, 1, shade);
     }
@@ -881,11 +880,17 @@ static void draw_list(void) {
 
 /* ---- called by the loader ---- */
 static void on_open(View *v) {
+    int from_song = held_in_now_playing;
+    held_in_now_playing = 0;
     for (char *p = bss_start; p < bss_end; p++)
         *p = 0;
     view = v;
     rng = USEC;
     find_label();
+    if (from_song && open_actions()) {
+        press_used = 1;                  /* Select is still down */
+        return;
+    }
     copy(folder, "Apps", PATH);
     find_apps();
     show_list();
@@ -935,7 +940,9 @@ static int press(int k) {
         return 1;
     }
     if (mode == LIST && b == SELECT) {
-        if (count && is_folder[chosen])
+        if (actions)
+            act();
+        else if (count && is_folder[chosen])
             open_folder();
         else if (count)
             open_app();
@@ -977,7 +984,7 @@ static int on_event(View *v, Msg *m) {
         end_slide();
     switch (m->what) {
     case M_TICK:
-        if (V_VISIBLE(v)) {
+        if (V_VISIBLE(v) && (!actions || !act_later())) {
             /* The OS counts in 10 ms, from here, so asking for 20 makes a busy app wait 30. Ask twice as often,
              * and leave out those that come early. */
             static u32 ticked;
@@ -1039,6 +1046,8 @@ static int on_key(View *v, int c, Msg *m) {
     if (c == 0)
         menu_held = mode != LIST || depth;
     int is_menu = c == 0 || c == 1 || c == 4, down = c == 0 || c == 2;
+    if (c != 5)
+        select_down = c == 2;
     if (!down && (is_menu ? menu_held : press_used))
         m->code &= 0xff00ffff;
     if (!is_menu || !menu_held)

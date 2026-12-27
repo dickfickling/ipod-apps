@@ -36,7 +36,7 @@ PP5002: two ARM7TDMI cores, no divide or floating point. 32 MB of RAM. A 160x128
 | 0x360000-0x36fc00 | used by code the OS copies in |
 | 0x37c000-0x600000 | screens and labels are in here |
 
-Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34c800 (0x13800, of which the first 32 are the
+Ours: `apps.sys` at 0x347000 (0x5000), apps at 0x34cc00 (0x13400, of which the first 32 are the
 header). Just below 0x347000: 0x346ffc which mode Brick's screen is in, 0x346ff8 whether Brick was
 paused, 0x346ff4 the title label's old width.
 
@@ -47,7 +47,7 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 
 | At | Was | Now |
 | --- | --- | --- |
-| 0x9d8b0, 0x9d868 | call 0xab774, "do this menu command" | notes which of Notes (0x2136) or Brick (0x1f9e) was picked, opens Brick's screen for both |
+| 0x9d8b0, 0x9d868 | call 0xab774, "do this menu command" | shows the id to `on_script` in apps.sys, notes which of Notes (0x2136) or Brick (0x1f9e) was picked, opens Brick's screen for both |
 | 0x61a70 | Brick: draw | to us in Apps mode |
 | 0x8af40 | Brick: handle a message | same |
 | 0x7d560 | Brick: text for the title bar | same |
@@ -57,6 +57,7 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0x18fe70, 0x1918b4, 0x19172a | "Notes" | "Apps", in English |
 | 0x15c424, 0x15dcdc, 0x15db5e | "Notas" | "Apps", in Spanish |
 | 0xb9354, 0xb9550, 0xb903c, 0xf4d6c | loading, starting and leaving a song, and saving the play counts | ask `system/music.c`, for long songs |
+| 0xd2db4 | send part of the picture to the screen | does nothing while `QUIET` is set |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
 
 The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
@@ -214,6 +215,30 @@ When no song is loaded, the way songs are played is free to use:
   always got, so that nothing else changes.
 - Volume and play buttons on modern earphones: the 3G's socket has no microphone contact, so there's
   nothing to read. Its remote uses a separate connector beside the socket.
+
+## Going from screen to screen (seen)
+
+For the menu in Now Playing, `system/nowplaying.c`. Names are in `system/os.h`.
+
+- What a menu item, a key or a screen's opening does is a script, found by id at 0x191dcc + id. 0x9d89c runs one.
+- The navigator (an object with vtable 0x28764, in the list at app_object() + 0x2c) keeps the open screens as a chain from
+  +0x104: {vtable, below, id of its set-up script, id of the one for leaving}. 0xc054c opens one, 0xbac80 goes back
+  to a given one. Going back runs the set-up script of each on the way.
+- 0x1fbc8(navigator, 0 down / 2 held / 3 up, key, script) binds a key for the screen on top. Holding Select is unused in Now
+  Playing, so we bind it there each time that screen is set up (0x1ce2), to Notes' script, and see where it came from.
+- The library ([0x43580c] + 0x1c) has the lists being looked at: artists +0x880, albums +0x890, songs +0x898, each with its
+  count after it. The first two hold the ids that songs have at +0x28 and +0x30. "All" is row 0 and isn't in them.
+- Going to an artist is done as a person would: back to the main menu, then Music, Artists, choose the row, pick it. So
+  everything Apple keeps track of is right. The rows are chosen with the list's method 0xd609c.
+- Albums with the same name are one album to Apple's Albums list, whoever they're by.
+- 0x506ec copies a list item to the end of a playlist, On-The-Go being library +0x48. Not used: the owner dropped it.
+
+## A freeze that is not understood
+
+In the emulator, playing a song, going back to the main menu and choosing Shuffle Songs usually freezes the iPod. Apple's
+unpatched software doesn't do it, and neither does ours without the change at 0x1193d4 (headphone detection). The sound
+task then loops around 0x13d9b4: what it waits on comes back at once with something it doesn't know. No headphone message
+is sent. It was there before the Now Playing menu. Not tried on a real iPod.
 
 ## What the emulator needed (seen)
 

@@ -28,6 +28,8 @@ the 26th and need only files copied, not flashing. Still unproven:
 - pausing when headphones are unplugged works there; not reported yet is whether undocking,
   which Apple pauses for itself, could start the music again
 - speed: the emulator's 40 instructions a microsecond is an estimate, not a measurement
+- the freeze after Shuffle Songs in docs/firmware.md: does it happen on the real iPod? If so, take out 0x1193d4
+- the menu in Now Playing (hold Select): only in the emulator so far
 - long songs that start where they were left: only in the emulator so far
 - `partition.sh` on a real card since its fix for "Resource busy" (with macOS's own tools it works on a disk image),
   and `flash.sh --restore` on a real iPod

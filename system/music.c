@@ -26,7 +26,6 @@
  * SOFTWARE.
  */
 
-#define WORD(base, at) (*(u32 *)((u8 *)(base) + (at)))
 
 /* ---- long songs ----
  * Apple keeps the place in audiobooks, and saves it with the play counts. A flag on the song
@@ -73,8 +72,6 @@ static int on_counts(int lib, void *unused) {
     return lib;
 }
 
-static int unused(int value, void *what) { return value; }
-
 __attribute__((section(".header.extras"), used)) const Extras extras = {
-    EXTRAS_MAGIC, { unused, on_load, on_start, on_leave, on_counts },
+    EXTRAS_MAGIC, { on_script, on_load, on_start, on_leave, on_counts },
 };

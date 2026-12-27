@@ -15,6 +15,7 @@ branch(0xf937c, 'apps_create', 0xeb)   # was: bl <new game>, while creating the 
 branch(0x9d8b0, 'apps_command', 0xeb)  # was: bl <do what a menu item says>
 branch(0x9d868, 'apps_command', 0xeb)  # the same
 branch(0xbe8b8, 'apps_key', 0xeb)      # was: bl key_class
+branch(0xd2db4, 'show_picture_too', 0xea) # was: push {r4-r10, lr}; sending a part of the picture to the screen
 branch(0xb9354, 'song_loads', 0xeb)    # was: ldr r0, [sp, #0x230]; flags for the song in r6
 branch(0xb9550, 'song_starts', 0xeb)   # was: str r0, [r4, #0x164]; where it starts, in ms
 branch(0xb903c, 'song_left', 0xeb)     # was: str r0, [r6, #0x60]; where it was left
