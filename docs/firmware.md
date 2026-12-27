@@ -235,11 +235,12 @@ For the menu in Now Playing, `system/nowplaying.c`. Names are in `system/os.h`.
 
 ## A freeze that is not understood
 
-In the emulator, playing a song, going back to the main menu and choosing Shuffle Songs usually freezes the iPod. Apple's
-unpatched software doesn't do it, and neither does ours without the change at 0x1193d4 (headphone detection). The sound
-task then loops around 0x13d9b4: what it waits on comes back at once with something it doesn't know. No headphone message
-is sent. It was there before the Now Playing menu. The owner tried it on
-the real iPod and it did not freeze, so it may be the emulator.
+In both clicky and emupod: choose Shuffle Songs, press Menu, choose Shuffle Songs again. It freezes every time. Playing
+the last song in Songs first and then Shuffle Songs does it too; playing the first song doesn't. Headphones in or out
+makes no difference. Apple's unpatched software doesn't do it. Apple's with only our change at 0x1193d4 (headphone detection)
+does, and ours without that change doesn't. In clicky the sound task then loops around 0x13d9b4: what it waits on comes
+back at once with something it doesn't know. No headphone message is sent. It was there before the Now Playing menu.
+The owner tried once on the real iPod and saw no freeze, but maybe not with these steps.
 
 ## What the emulator needed (seen)
 
