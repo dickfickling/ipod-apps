@@ -125,7 +125,9 @@ events give the same result.
    own screens pixel by pixel (rows are 18 px, the first starts 1 px down).
 7. **Setting up the app when its screen is created.** The screen is made once, at boot. The
    message `M_NEW` is what arrives each time it opens.
-8. **Running out of room in the loader.** Its three holes are nearly full. If the linker
+8. **Variables in the loader.** It lives in the first 2 MB, which is write-protected on a real iPod: writing there restarts
+   it. The emulator stops with WRITE TO PROTECTED MEMORY; if yours is older, delete `clicky/` and run `setup.sh`.
+9. **Running out of room in the loader.** Its three holes are nearly full. If the linker
    complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`). firmware.md has another hole.
 9. **Branching to a plain address in the loader's assembly.** `b 0xf4d70` goes somewhere else without a warning. Use
    `ldr pc, =0xf4d70`.

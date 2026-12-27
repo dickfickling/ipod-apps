@@ -13,6 +13,9 @@ SECTIONS {
   .q : { *(.c) *(.rodata*) } > HOLE2
   .r : { *(.a) } > HOLE3
   .s : { *(.e) } > HOLE4
-  .t : { *(.f) *(.f.data) } > HOLE5
+  .t : { *(.f) } > HOLE5
+  /* nothing here can change: writing below 0x200000 crashes a real iPod */
+  .x : { *(.data*) *(.bss*) } > HOLE4
   /DISCARD/ : { *(.comment) *(.ARM*) *(.note*) }
 }
+ASSERT(SIZEOF(.x) == 0, "the loader can't have variables: that memory is write-protected")

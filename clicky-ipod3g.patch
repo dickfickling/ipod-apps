@@ -389,10 +389,10 @@ index 654ac29..5940c1a 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..b691a8a
+index 0000000..8d546d3
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,1041 @@
+@@ -0,0 +1,1049 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -495,6 +495,8 @@ index 0000000..b691a8a
 +
 +pub struct Board {
 +    ram: Vec<u8>,
++    /// the OS maps writes to its first 2 MB away from the RAM
++    protect: bool,
 +    iram: Vec<u8>,
 +    lcd: MonoLcdBridge,
 +    pub lcd_writes: u64,
@@ -851,6 +853,7 @@ index 0000000..b691a8a
 +                self.signal_irq = true;
 +            }
 +            // cache tags & cache/MMU control
++            0xf000_f004 => self.protect = val & 0xf00 == 0xa00,
 +            0xf000_0000..=0xf000_ffff => {}
 +            0xcf00_1018 => self.forced |= val,
 +            0xcf00_101c => self.forced &= !val,
@@ -895,6 +898,10 @@ index 0000000..b691a8a
 +                if off >= self.watch.0 && off < self.watch.1 && self.watch_hits.len() < 64 {
 +                    self.watch_hits.push((off, val as u32, self.pc));
 +                }
++            }
++            if self.protect && addr < 0x20_0000 {
++                println!("WRITE TO PROTECTED MEMORY {addr:x} = {:x} pc={:x} {}us: a real iPod restarts here", val as u32, self.pc, self.now);
++                std::process::exit(3);
 +            }
 +            if let Some((m, o)) = self.mem(addr) {
 +                m[o..o + N].copy_from_slice(&val.to_le_bytes());
@@ -968,6 +975,7 @@ index 0000000..b691a8a
 +        let mut board = Box::new(Board {
 +            ram: vec![0; RAM_SIZE + 4],
 +            iram: vec![0; IRAM_SIZE + 4],
++            protect: false,
 +            lcd,
 +            lcd_writes: 0,
 +            ide,

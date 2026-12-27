@@ -60,8 +60,13 @@ says which of Brick and Apps the screen is at the moment. Every change is in `fi
 | 0xd2db4 | send part of the picture to the screen | does nothing while `QUIET` is set |
 | 0xc4a68, 0xc4e68, 0xc5140, 0xc4918, 0xf1464 | loading the songs, and the artist for Now Playing | load `apps.sys` first, then ask `system/artists.c` |
 | 0x172fd8-0x1730d8, 0x190dbc-0x190e50 | Notes' Instructions in Dutch and English | code for the line above |
+| 0x346364 | 0xaa55aa55, a marker at the end that nothing uses | cleared once apps.sys has been loaded |
 | 0x1193d4, 0x13b91c, 0x8ddd4 | headphones, below | |
 | 0x81a68, 0x81a78 | the version in About: 2 and 0x30 | 3 and 0, so 3.0. What the iPod tells iTunes in `SysInfo` comes from the boot ROM's data and is untouched |
+
+**Nothing below 0x200000 can be written** (confirmed on a real iPod, the hard way). At 0xa92d8 the OS sets the chip's memory map
+(0xf000f000 and up) so that writes to its first 2 MB don't go to the RAM. Reading and running code there is fine, so code can be
+placed there but variables can't. One in 0x1730a4 made a real iPod restart over and over, 0.9 s after each start.
 
 The cost of borrowing: the title label is set up for Brick's lives and must be laid out again and put
 back, and a paused game of Brick must stay paused. A screen of our own would avoid both, but means

@@ -56,6 +56,9 @@ All in December 2026. Newest last; the commits follow the same order.
 - **Pausing would have resumed instead:** the player's 1 and 2 were first read the wrong way round. That call is a toggle,
   so check for playing before using it.
 - **Headphone detection did nothing at first:** its task quietly ends on a 3G.
+- **The real iPod restarted over and over** (27 December) with a build that passed everything in the emulator: the loader kept a
+  variable among the OS's texts, which are write-protected on the real chip. The emulator now stops with WRITE TO PROTECTED
+  MEMORY, and the linker refuses variables in the loader. Found with the owner's own library and backup.
 
 ## Looked at and dropped
 

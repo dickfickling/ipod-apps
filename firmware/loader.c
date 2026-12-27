@@ -64,12 +64,14 @@ IN(".c") int apps_command(u32 id, void *b, void *c, void *d) {
     return OS(0x0ab774, int, u32, void *, void *, void *)(id, b, c, d);
 }
 
-/* Once each time the iPod starts, from whichever comes first: the songs, usually. The OS is read from the disk
- * then, and this with it, so it can't be left over from before a restart as the memory below the system can. */
-static u32 fresh __attribute__((section(".f.data"), used)) = 1;
+/* Once each time the iPod starts, from whichever comes first: the songs, usually. The last word of the OS is a marker
+ * that nothing uses. The OS is read from the disk at each start, and the marker with it, so it can't be left over from
+ * before a restart as the memory below the system can. A variable of our own can't be here: the chip is set up so that
+ * writing below 0x200000 crashes. */
+#define MARKER (*(volatile u32 *)0x346364)
 IN(".e") void start_up(void) {
-    if (fresh) {
-        fresh = 0;
+    if (MARKER == 0xaa55aa55) {
+        MARKER = 0;
         load();
     }
 }
