@@ -187,7 +187,8 @@ driver builds a command, keeping 28 bits and dropping the rest without an error 
   gives its real size in words 100 to 103. What uses the result (+0x28) hasn't been traced.
 - Disk mode is a separate program in flash ROM. Apple's updater (`aupd`, which writes that ROM) has three copies of
   a disk driver, at 0xf020, 0x1b614 and 0xe7198 in it, each building 28-bit commands 0x20 and 0x30. So
-  expect disk mode to have the limit whatever is done to the OS. Reflashing the ROM is the one step that could brick an iPod.
+  expect disk mode to have the limit whatever is done to the OS. It doesn't trim the sector number (0xe7198): bit 28 lands on the bit
+  that picks the drive, so just past the limit it probably fails instead of wrapping round. Reflashing the ROM is the one step that could brick an iPod.
 
 A sector past the limit wraps round to the start of the disk, so **a write there would land on the partition map or
 firmware**. Don't format a card bigger than that for an unpatched OS or use it in disk mode.
