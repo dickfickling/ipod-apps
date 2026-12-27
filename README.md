@@ -116,3 +116,13 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 
 There is no Apple code here. The patcher works on your own firmware file, refuses
 anything but an unmodified 2.3, and never changes the input.
+
+## License
+
+[MIT](LICENSE), except for what comes from others:
+
+- `doom/` and `Doom.app` are under the GNU GPL, version 2, like Doom's source.
+- `system/music.c` is based on [Frogger](https://github.com/jrvgr/frogger), MIT, © 2026 jrvgr.
+- `phone/emupod-ipod3g.patch` changes emupod, MIT, © 2026 David Barnhart: `phone/LICENSE-emupod`.
+- `clicky-ipod3g.patch` changes [clicky](https://github.com/daniel5151/clicky), which has no license. The lines of
+  clicky in it are its author's.
