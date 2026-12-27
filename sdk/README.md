@@ -32,6 +32,7 @@ app can provide, and what it can call. A few things to know:
 - **Fast games:** `ipod->screen(rows)` draws the whole screen from a buffer of your own, and `ipod->held()` says which
   buttons are down now. If you use `held`, wait for all of them to be let go before calling `quit`, or the last press
   lands on the Apps menu. See `doom/ipod.c`.
+- **Lists:** `ipod->click()` when the chosen row changes, and `ipod->arrow()` for Apple's own `>`.
 - **Sound:** `ipod->tone()` beeps. `ipod->sound(fill)`, called in every `tick()`, plays samples in the headphones, and says if
   it can. Include [chip.h](chip.h) for notes, noises and tunes to give it; `apps/pinball.c` uses all of it. `fill` is called between
   ticks as well, so it should only make samples. What it makes is heard about 0.06 s later.

@@ -386,8 +386,11 @@ static void wheel(int n) {
         else if (state == BOARD)
             move(d);
     }
-    if (was != (state == LISTING ? row : state == PICKING ? pick : at))
+    if (was != (state == LISTING ? row : state == PICKING ? pick : at)) {
+        if (state != BOARD)
+            ipod->click();
         ipod->redraw();
+    }
 }
 
 /* the nearest square to fill in, a row or more up or down */

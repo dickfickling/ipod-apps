@@ -80,6 +80,9 @@ typedef struct {
        headphones or a song is playing, so use tone() then. 0 instead of a function turns it off. sdk/chip.h
        makes notes and noises to put in. */
     int (*sound)(void (*fill)(short *samples, int count));
+    /* ---- since version 6 ---- */
+    void (*arrow)(int right, int y, int shade);         /* in draw() only: Apple's > for a row 18 high at y, that ends at right */
+    void (*click)(void);                                /* the click of a list moving; silent if Clicker is off */
 } iPod;
 
 typedef struct {

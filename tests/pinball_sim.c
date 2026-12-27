@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include "../apps/pinball.c"
+static void s_click(void) {}
 static int scores[100000]; static u32 T; static int H; const iPod *ipod;
 static void s_none() {} static void s_int(int a) {} static void s_tone(int a, int b) {}
 static u32 s_ms(void) { return T; } static int s_rand(int n) { return rand() % n; }
@@ -18,7 +19,7 @@ static int cmp(const void *a, const void *b) { return *(int *)a - *(int *)b; }
 int main(int c, char **v) {
     int games = c > 1 ? atoi(v[1]) : 100, late = c > 2 ? atoi(v[2]) / 20 : 0, jack = 0, drains[3] = {0}, pushes = 0;
     double seconds = 0, fast = 0; long ticks = 0; int balls = 0, mult = 0;
-    static iPod I = { .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none,
+    static iPod I = {.click = s_click,  .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none,
         .tone = s_tone, .millis = s_ms, .random = s_rand, .format = s_fmt, .use_menu = s_int, .quit = s_none, .save = s_save, .load = s_load,
         .take_buttons = s_int, .screen = (void *)s_none, .held = s_held, .full_screen = s_int, .sound = s_sound };
     ipod = &I; start();

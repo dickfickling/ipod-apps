@@ -230,14 +230,14 @@ static void draw(void) {
         ipod->fill(0, y, w, ROW, on ? BLACK : WHITE);
         ipod->text(it->name, 6, y + 1, FONT_MENU, LEFT, shade);
         ipod->fill(w - 14, y, 200, ROW, on ? BLACK : WHITE);
-        for (int k = 0; it->folder && k < 9; k++)
-            ipod->fill(w - 11 + (k < 5 ? k : 8 - k), y + 5 + k, 2, 1, shade);
+        if (it->folder)
+            ipod->arrow(w, y, shade);
     }
     draw_bar(top, ROWS, count);
 }
 
 static void wheel(int n) {
-    int notch = reading ? 3 : 6, by;
+    int notch = reading ? 3 : 6, by, was = chosen;
     turned += n;
     by = turned / notch;
     turned -= by * notch;
@@ -254,6 +254,8 @@ static void wheel(int n) {
         if (chosen >= top + ROWS)
             top = chosen - ROWS + 1;
     }
+    if (chosen != was)
+        ipod->click();
     if (by)
         ipod->redraw();
 }

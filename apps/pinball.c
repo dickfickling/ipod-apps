@@ -476,10 +476,12 @@ static void wheel(int n) {
     if (in_list) {
         int rows = 5 + going;
         if (flicked >= 6 || flicked <= -6) {
+            int was = row;
             row += flicked > 0 ? 1 : -1;
             flicked = 0;
             if (row < 0) row = 0;
             if (row >= rows) row = rows - 1;
+            if (row != was) ipod->click();
             ipod->redraw();
         }
     } else if (flicked >= 8 || flicked <= -8) {

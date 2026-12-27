@@ -14,8 +14,8 @@ FLAGS = ('-target arm-freestanding-eabi -mcpu=arm7tdmi -Os -marm -ffreestanding 
          '-fomit-frame-pointer -fno-sanitize=all -fno-unwind-tables -ffunction-sections '
          '-fdata-sections -std=c11 -Wall').split()
 MAGIC, ROOM = 0x31505041, 0x13400 - 32
-SINCE = {'take_buttons': 2, 'memory': 3, 'screen': 3, 'held': 3, 'full_screen': 4, 'sound': 5}     # calls that older systems don't have
-LOAD = 0x34c820     # where the current system happens to put an app; only used by --symbols
+SINCE = {'take_buttons': 2, 'memory': 3, 'screen': 3, 'held': 3, 'full_screen': 4, 'sound': 5, 'arrow': 6, 'click': 6}     # calls that older systems don't have
+LOAD = 0x34cc20     # where the current system happens to put an app; only used by --symbols
 
 def compile_c(src, obj, extra=()):
     r = subprocess.run(ZIG + ['cc', *FLAGS, '-I', HERE, *extra, '-c', src, '-o', obj])

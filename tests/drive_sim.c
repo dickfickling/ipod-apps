@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include "../apps/Hard Drive.c"
+static void s_click(void) {}
 static u32 T; static int H; const iPod *ipod;
 static void s_none() {} static void s_int(int a) {} static void s_tone(int a, int b) {}
 static u32 s_ms(void) { return T; } static int s_rand(int n) { return rand() % n; }
@@ -21,7 +22,7 @@ static void photo(const char *dir, int n) {
 int main(int c, char **v) {
     int games = c > 1 ? atoi(v[1]) : 20, late = c > 2 ? atoi(v[2]) / 20 : 0, reached[6] = {0}, crashes = 0, bumps = 0, offs = 0; const char *dir = c > 3 && v[3][0] ? v[3] : 0;
     double spare[5] = {0}; long ticks = 0, turning = 0; int gates[5] = {0};
-    static iPod I = { .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none,
+    static iPod I = {.click = s_click,  .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none,
         .tone = s_tone, .millis = s_ms, .random = s_rand, .format = s_fmt, .use_menu = s_int, .quit = s_none, .save = s_save, .load = s_load,
         .take_buttons = s_int, .screen = (void *)s_none, .held = s_held, .full_screen = s_int, .sound = s_sound, .text_width = (void *)s_wide };
     ipod = &I; start(); settings.buttons = c > 4 && atoi(v[4]); settings.simple = c > 5;

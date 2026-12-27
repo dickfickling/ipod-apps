@@ -50,6 +50,7 @@ enum { PICTURE_W = 40, PICTURE_H = 128 };            /* bytes, rows */
 
 /* sound: a square wave of 750000 / divisor Hz */
 #define os_tone        OS(0x0b692c, int, u32 divisor, u32 usec)
+#define MENU_ARROW     ((const u8 *)0x185f48)        /* Apple's > in menus: 9 rows of 32 pixels, 1 bit each */
 #define os_click       OS(0x0f461c, void, void)      /* the click of a list moving, if the setting is on */
 #define CLICKER        (*(volatile u32 *)0x420a34)   /* the setting; bit 0 is clicks from the speaker */
 

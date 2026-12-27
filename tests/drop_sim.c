@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include "../apps/Block Drop.c"
+static void s_click(void) {}
 static u32 T; static int H; const iPod *ipod;
 static void s_none() {} static void s_int(int a) {} static u32 s_ms(void) { return T; } static int s_rand(int n) { return rand() % n; }
 static int s_fmt(char *o, const char *f, ...) { va_list a; va_start(a, f); int n = vsprintf(o, f, a); va_end(a); return n; }
@@ -22,7 +23,7 @@ static double judge(int turn, int x) {                         /* how good it wo
 }
 int main(int c, char **v) {
     int games = c > 1 ? atoi(v[1]) : 10, wrong = c > 2 ? atoi(v[2]) : 0, most = c > 3 ? atoi(v[3]) : 2000; long lines = 0, score = 0, secs = 0, pieces = 0; int top = 0, shapes = 0;
-    static iPod I = { .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none, .tone = (void *)s_none, .millis = s_ms, .random = s_rand,
+    static iPod I = {.click = s_click,  .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none, .tone = (void *)s_none, .millis = s_ms, .random = s_rand,
         .format = s_fmt, .use_menu = s_int, .quit = s_none, .save = s_save, .load = s_load, .take_buttons = s_int, .screen = (void *)s_none, .held = s_held, .full_screen = s_int, .sound = s_sound, .text_width = (void *)s_none };
     ipod = &I; start();
     for (int k = 0; k < 7; k++) for (int t = 0; t < 4; t++) { int n = 0; for (int i = 0; i < 16; i++) n += part(k, t, i & 3, i >> 2); if (n != 4) printf("shape %d turn %d has %d parts\n", k, t, n); shapes += n; }

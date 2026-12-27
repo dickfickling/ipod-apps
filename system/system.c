@@ -119,6 +119,8 @@ static void sys_image(const u8 *bits, int x, int y, int w, int h, int shade) {
         }
 }
 
+static void sys_arrow(int right, int y, int shade) { sys_image(MENU_ARROW, right - 14, y + 5, 32, 9, shade); }
+
 static void sys_redraw(void) { view_redraw(view); }
 
 /* Ours is the part of the screen below the title bar. For the whole screen we draw in the window that
@@ -281,6 +283,8 @@ static void sys_tone(int hz, int ms) {
     if (ms > 0)
         os_tone(750000 / hz, ms * 1000);
 }
+
+static void sys_click(void) { os_click(); }
 
 static void run_clock(void) {
     u32 now = USEC;
@@ -648,6 +652,7 @@ static const iPod interface = {
     sys_load, sys_read_file, sys_list_folder, sys_text_width, sys_take_buttons,
     sys_memory, sys_screen, sys_held, sys_full_screen,
     sys_sound,
+    sys_arrow, sys_click,
 };
 
 /* ---- the menu ---- */
@@ -867,8 +872,7 @@ static void draw_list(void) {
             sys_fill(0, y, w, ROW, BLACK);
         sys_text(names[top + i], 6, y + 1, FONT_MENU, LEFT, shade);
         sys_fill(w - 14, y, 14, ROW, on ? BLACK : WHITE);
-        for (int k = 0; k < 9; k++)   /* > */
-            sys_fill(w - 11 + (k < 5 ? k : 8 - k), y + 5 + k, 2, 1, shade);
+        sys_arrow(w, y, shade);
     }
     if (count > ROWS) {
         sys_fill(151, 0, 9, SCREEN_H, BLACK);

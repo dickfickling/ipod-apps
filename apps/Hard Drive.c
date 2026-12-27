@@ -510,11 +510,13 @@ static int button(int b) {
 static void wheel(int n) {
     turned += n;
     if (!in_list) return;
+    int was = row;
     while (turned >= 6 || turned <= -6) {
         row = clamp(row + (turned > 0 ? 1 : -1), 0, 4 + going);
         turned += turned > 0 ? -6 : 6;
         ipod->redraw();
     }
+    if (row != was) ipod->click();
 }
 static void stop(void) { ipod->save("drive", &G, sizeof G); }
 

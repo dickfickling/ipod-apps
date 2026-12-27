@@ -206,7 +206,7 @@ static void wheel(int n) {
     turned += n;
     for (; turned >= each || turned <= -each; turned += turned > 0 ? -each : each) {
         int by = turned > 0 ? 1 : -1;
-        if (in_list) { if (row + by >= 0 && row + by < 3 + going) row += by; }
+        if (in_list) { if (row + by >= 0 && row + by < 3 + going) row += by, ipod->click(); }
         else if (!G.over && !G.flash) slide(by);
         ipod->redraw();
     }

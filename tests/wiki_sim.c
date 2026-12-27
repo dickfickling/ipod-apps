@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include "../apps/Wikipedia.c"
+static void s_click(void) {}
 static u32 T; static const char *dir; const iPod *ipod; static int quits, reads;
 static void s_none() {} static void s_int(int a) {} static u32 s_ms(void) { return T; } static int s_rand(int n) { return rand() % n; }
 static int s_fmt(char *o, const char *f, ...) { va_list a; va_start(a, f); int n = vsprintf(o, f, a); va_end(a); return n; }
@@ -15,7 +16,7 @@ static int s_read(const char *p, int at, void *d, int n) { char s[300]; sprintf(
 static void s_quit(void) { quits++; }
 #define MUST(x) do { if (!(x)) { printf("line %d: %s  (%s, part %d)\n", __LINE__, #x, title, part); exit(1); } } while (0)
 int main(int c, char **v) {
-    static iPod I = { .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none, .tone = (void *)s_none, .millis = s_ms, .random = s_rand, .format = s_fmt,
+    static iPod I = {.click = s_click,  .fill = (void *)s_none, .text = (void *)s_none, .image = (void *)s_none, .redraw = s_none, .title = (void *)s_none, .tone = (void *)s_none, .millis = s_ms, .random = s_rand, .format = s_fmt,
         .use_menu = s_int, .quit = s_quit, .save = s_save, .load = s_load, .read_file = s_read, .take_buttons = s_int, .text_width = s_wide };
     ipod = &I, dir = v[1]; start(); MUST(screen == HOME);
     Cursor k = { 0, 0 }; Entry e; char last[64] = ""; int titles = 0, links = 0, lost = 0; long letters = 0;

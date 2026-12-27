@@ -551,6 +551,7 @@ static void wheel(int n) {
     int each = screen == READ ? 3 : screen == SEARCH ? 4 : 5, rows = screen == HOME ? home_rows() : screen == CONTENTS ? toc_rows() : 0;
     if ((n > 0) != (turned > 0)) turned = 0;
     turned += n;
+    int was = picked + row, first = first_hit.n;
     while (turned >= each || turned <= -each) {
         int by = turned > 0 ? 1 : -1;
         turned -= by * each;
@@ -568,6 +569,7 @@ static void wheel(int n) {
             }
         } else if (row + by >= 0 && row + by < rows) row += by;
     }
+    if (picked + row != was || first_hit.n != first) ipod->click();
     ipod->redraw();
 }
 
@@ -577,7 +579,7 @@ static void list_row(int y, const char *s, int inset, int on, int arrow) {
     ipod->text(s, 6 + inset, y + 1, FONT_MENU, LEFT, on ? WHITE : BLACK);
     if (arrow) {
         ipod->fill(SCREEN_W - 12, y, 12, 18, on ? BLACK : WHITE);
-        ipod->text(">", SCREEN_W - 3, y + 1, FONT_MENU, RIGHT, on ? WHITE : BLACK);
+        ipod->arrow(SCREEN_W, y, on ? WHITE : BLACK);
     }
 }
 static int first_shown(int rows, int shown) { int f = row - shown / 2; return rows <= shown || f < 0 ? 0 : f > rows - shown ? rows - shown : f; }
