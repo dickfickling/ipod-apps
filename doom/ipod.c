@@ -66,6 +66,10 @@ __attribute__((naked, noinline)) static void call_on(void (*f)(void), void *top)
 __attribute__((naked, noreturn)) static void leave(void) {
     __asm__("ldr r2, =outer\n ldr sp, [r2]\n pop {r4-r11, lr}\n bx lr\n .ltorg");
 }
+#elif defined __wasm__          /* the web page: site/player.js catches it */
+__attribute__((import_module("js"), import_name("protect"))) void protect(void (*f)(void));
+__attribute__((import_module("js"), import_name("leave"), noreturn)) void leave(void);
+static void call_on(void (*f)(void), void *top) { protect(f); }
 #else
 #include <setjmp.h>
 static jmp_buf outer;

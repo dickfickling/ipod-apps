@@ -18,3 +18,7 @@ doom/source/
 # the phone page: fetched and built by phone/setup.sh
 phone/emupod/
 phone/assets.js
+# the site: built by site/build.sh
+site/apps/
+site/files/
+site/out/

@@ -1,0 +1,73 @@
+= About this sample =
+'''These articles''' were written for this page, so that the app has something to show. They aren't from Wikipedia.
+
+On an iPod the app holds all of the English one, about seven million articles, on a big memory card. The list, the search, the links and the contents work the same there as they do here.
+
+== Finding something ==
+Turn the wheel to a letter and press Select to add it. Next shows the results. Try [[iPod]], [[Pinball]] or [[Sudoku]].
+
+== Reading ==
+Next and Previous go from link to link, and Select opens the one that's marked. With none marked, Select shows the contents. Menu goes back.
+= iPod =
+The '''iPod''' was a line of portable music players made by Apple from 2001 to 2022. The first one had a small [[Hard disk drive|hard drive]] that held 5 GB, a wheel for scrolling, and a [[FireWire]] connection to a Mac.
+
+== Third generation ==
+The third generation came out in 2003. Nothing on its front moves: the wheel feels a finger, and so do the four round buttons in a row above it. They glow red when the backlight is on. It was the first with the wide dock connector, which later iPods, iPhones and iPads used for years. The biggest held 40 GB.
+
+== Fourth generation ==
+In 2004 the buttons went into the wheel, as on the iPod mini. That [[Click wheel|click wheel]] stayed until the last iPod classic.
+
+== Screen ==
+Both have a screen of 160 by 128 dots that can be black, white or one of two greys.
+
+== Processor ==
+Inside are two [[ARM architecture|ARM]] cores on a chip by a company called PortalPlayer.
+= Click wheel =
+A '''click wheel''' is the round control on the front of an [[iPod]]. A finger moving around it scrolls, and pressing its edge works one of four buttons: Menu at the top, Next and Previous at the sides, and Play at the bottom. A separate button is in the centre.
+
+It appeared on the iPod mini in 2004 and later that year on the fourth generation iPod. On the third generation the buttons were apart, in a row above the wheel.
+= FireWire =
+'''FireWire''' is Apple's name for the IEEE 1394 connection, a fast way to join computers, cameras and drives. The first version moves 400 million bits a second and can also power a device or charge its battery.
+
+The first [[iPod]] used it. The third generation could also copy music over USB, but charged only over FireWire.
+= Hard disk drive =
+A '''hard disk drive''' keeps data on spinning plates with a magnetic coating. An arm moves heads across them to read and write. It keeps its data without power.
+
+The larger models of [[iPod]] had one with plates 1.8 inches across. To save the battery the iPod read several songs into memory and let the disk stop. Many old ones have since been given a memory card in its place.
+= ARM architecture =
+'''ARM''' is a family of processor designs known for using little power. The first was made at Acorn Computers in Britain in 1985. Most phones have one, and so does the [[iPod]].
+
+The one in early iPods, the ARM7TDMI, has no instruction for dividing. A program there has to divide in small steps.
+= Doom =
+'''Doom''' is a game from 1993 by id Software, seen through the eyes of a marine on the moons of Mars. Its first part was given away, and it was one of the most copied programs of its time.
+
+Its source was published in 1997. Since then people have made it run on printers, calculators, cameras and the [[iPod]].
+
+== Freedoom ==
+Freedoom is a project that makes new levels, monsters and sounds for it that anyone may share.
+= Pinball =
+'''Pinball''' is a game played on a sloping table under glass. The player shoots a steel ball up the table with a plunger and keeps it from draining with a pair of flippers.
+
+== Flippers ==
+Early tables had none, and the ball fell where it liked. Humpty Dumpty, a table from 1947, was the first with electric ones. 
+
+== Tilt ==
+Players push the table to steer the ball. A table that's pushed too hard says "tilt", and the flippers stop.
+= Sudoku =
+'''Sudoku''' is a puzzle with numbers on a square of nine by nine. Each row, each column and each of the nine boxes must have every number from 1 to 9 once.
+
+The modern form was designed by Howard Garns and first printed in the United States in 1979, as Number Place. It got its name in Japan in the 1980s and spread around the world in 2004 and 2005.
+
+== How many ==
+There are 6,670,903,752,021,072,936,960 ways to fill the square. A puzzle needs at least 17 numbers to have just one answer.
+= Simon =
+'''Simon''' is an electronic game of memory from 1978, designed by Ralph Baer and Howard Morrison. It has four coloured buttons, each with a note. The game plays a tune and the player repeats it, and each time it gets one note longer.
+= Snake =
+'''Snake''' is a kind of game in which a line that grows must not run into itself. The first was Blockade, in arcades in 1976. It became famous on Nokia's phones from 1997.
+= Klondike =
+'''Klondike''' is the card game that most people mean by solitaire. The cards are dealt into seven columns, and the aim is to build four piles by suit, from ace to king.
+
+== On the iPod ==
+The [[iPod]] has it as Solitaire. With iPodApps, holding Select sends every card that can go to those four piles.
+= Wikipedia =
+'''Wikipedia''' is an encyclopedia that anyone can edit. It was started by Jimmy Wales and Larry Sanger on 15 January 2001, the same year as the [[iPod]]. Its text can be shared and changed freely, as long as its authors are named and copies stay free.

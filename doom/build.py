@@ -15,12 +15,15 @@ hu_lib hu_stuff info m_argv m_bbox m_cheat m_controls m_fixed m_menu m_misc m_ra
 p_floor p_inter p_lights p_map p_maputl p_mobj p_plats p_pspr p_saveg p_setup p_sight p_spec p_switch p_telept
 p_tick p_user r_bsp r_data r_draw r_main r_plane r_segs r_sky r_things sounds st_lib st_stuff s_sound tables
 v_video wi_stuff w_main w_wad z_zone'''.split()
-if not os.path.exists(SOURCE):
+SOURCES = [os.path.join(HERE, 'ipod.c'), os.path.join(HERE, 'libc.c')] + [os.path.join(SOURCE, 'doomgeneric', f + '.c') for f in FILES]
+FLAGS = ['-w', '-std=gnu11', '-D__arm_ipod__', '-I', os.path.join(HERE, 'include'), '-I', os.path.join(SOURCE, 'doomgeneric')]
+def get():
+    if os.path.exists(SOURCE): return
     run = lambda *a: subprocess.run(['git', *a], check=True)
     run('clone', '-q', 'https://github.com/ozkl/doomgeneric', SOURCE)
     run('-C', SOURCE, 'checkout', '-q', COMMIT)
     run('-C', SOURCE, 'apply', os.path.join(HERE, 'ipod.patch'))
-c = [os.path.join(HERE, 'ipod.c'), os.path.join(HERE, 'libc.c')] + [os.path.join(SOURCE, 'doomgeneric', f + '.c') for f in FILES]
-flags = ['-O2', '-w', '-std=gnu11', '-D__arm_ipod__', '-I', os.path.join(HERE, 'include'), '-I', os.path.join(SOURCE, 'doomgeneric')]
-build.build(c, os.path.join(ROOT, 'ipod/Apps/Games/Doom.app') if len(sys.argv) < 2 or sys.argv[1][0] == '-' else sys.argv[1],
-            '--symbols' in sys.argv, big=True, flags=flags)
+if __name__ == '__main__':
+    get()
+    build.build(SOURCES, os.path.join(ROOT, 'ipod/Apps/Games/Doom.app') if len(sys.argv) < 2 or sys.argv[1][0] == '-' else sys.argv[1],
+                '--symbols' in sys.argv, big=True, flags=['-O2'] + FLAGS)

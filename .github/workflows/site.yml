@@ -1,9 +1,9 @@
-# Builds the phone page and puts it on GitHub Pages.
-name: Phone page
+# Builds the site and puts it on GitHub Pages: the home page (site/), and the full emulator (phone/).
+name: Site
 on:
   push:
     branches: [main]
-    paths: [phone/**, ipod/**, firmware/loader_patch.json, .github/workflows/phone.yml]
+    paths: [site/**, apps/**, doom/**, sdk/**, phone/**, ipod/**, firmware/loader_patch.json, .github/workflows/site.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,12 +21,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
-      - run: phone/setup.sh
-      - run: |
-          mkdir site
-          cd phone && cp index.html player.js disk.js assets.js sw.js app.webmanifest icon*.png LICENSE-emupod ../site/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ziglang==0.17.1
+      - run: site/build.sh
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: site/out
       - id: deploy
         uses: actions/deploy-pages@v4

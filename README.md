@@ -8,6 +8,8 @@ Folders inside it work too. Comes
 with **MAC-MAN**, **Snake**, **Simon**, **Sudoku** and **Notes**, a kit for writing more in C, and an iPod 3G system
 for the [clicky](https://github.com/daniel5151/clicky) emulator to run it all in.
 
+**[Play the apps in your browser](https://dickfickling.github.io/ipod-apps/)**, with nothing to install.
+
 https://github.com/user-attachments/assets/8de35700-738c-485e-a87c-a2ebcedf73b0
 
 **Runs on a real iPod**: installed with `flash.sh` on a 15 GB 3G in December 2026.
@@ -121,8 +123,9 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
 - `tools/`: run the emulator from a script, and look inside the firmware. `docs/`: what was
   learned. [AGENTS.md](AGENTS.md): start here to work on it, person or agent.
 - `clicky-ipod3g.patch`: the emulator changes, for the clicky commit named in `setup.sh`.
+- `site/`: the project's page, with the apps compiled for the browser. See [site/README.md](site/README.md).
 - `phone/`: a page that runs it all in a phone's browser, on a second emulator (emupod).
-  [Try it](https://dickfickling.github.io/ipod-apps/) with your own `iPod_2.2.3.ipsw`.
+  [Try it](https://dickfickling.github.io/ipod-apps/phone/) with your own `iPod_2.2.3.ipsw`.
 
 There is no Apple code here. The patcher works on your own firmware file, refuses
 anything but an unmodified 2.3, and never changes the input.
@@ -135,6 +138,8 @@ Copyright © 2026 Dick Fickling. [GNU GPL](LICENSE), version 3 or, at your optio
   under version 3.
 - `system/music.c` is based on [Frogger](https://github.com/jrvgr/frogger), MIT, © 2026 jrvgr.
 - `system/artists.c` learned from [RainbOS](https://github.com/rainbos-ipod/rainbos-extensions), GPL, version 3.
+- `site/fonts.h` is X11's Helvetica, © Adobe Systems and Digital Equipment Corporation, under the terms in it; `site/fonts/` has
+  Jersey 10 and Hanken Grotesk, under the SIL Open Font License. The site's Doom levels are Freedoom's: `site/freedoom-license.txt`.
 - `phone/emupod-ipod3g.patch` changes emupod, MIT, © 2026 David Barnhart: `phone/LICENSE-emupod`.
 - `clicky-ipod3g.patch` changes [clicky](https://github.com/daniel5151/clicky), which has no license. The lines of
   clicky in it are its author's.

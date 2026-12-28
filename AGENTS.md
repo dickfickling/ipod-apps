@@ -115,6 +115,8 @@ events give the same result.
   and check it applies to a fresh clone. An existing `clicky/` isn't updated by `setup.sh`.
 - `phone/emupod-ipod3g.patch` is made the same way from `phone/emupod`, `git diff -- rust`. See `phone/README.md`. After
   changing `apps.sys` or an app, rerun `phone/setup.sh`: the page carries copies.
+- `site/` compiles the apps themselves to WebAssembly over its own copy of the interface, `site/host.c`. A new call in `sdk/ipod.h`
+  has to be added there too, and a new app to the lists at the top of `site/player.js` and in `site/index.html`.
 - Say which things were tested and which weren't. "Works in the emulator" isn't "works".
 
 ## Mistakes already made, so you needn't

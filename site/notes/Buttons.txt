@@ -1,0 +1,13 @@
+The middle button is Select. The wheel scrolls. Menu goes back.
+
+In most games, Previous and Next are your left and right hands.
+
+MAC-MAN: Next and Previous turn at the next corner. Select turns round.
+
+Snake: Next turns right, Previous turns left.
+
+Pinball: Previous and Next are the flippers. Select pulls the plunger. Flick the wheel to nudge the table.
+
+Hard Drive: Next is the gas, Play is the brake, the wheel steers.
+
+Block Drop: the wheel slides the piece, Select turns it, Next drops it.
