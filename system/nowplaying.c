@@ -24,10 +24,12 @@ static u8 *playing(void) {
 }
 
 #include "solitaire.c"
+#include "hide.c"
 
 /* Anything with a script is about to happen */
 static int on_script(int id, void *args) {
     u8 *nav;
+    hide_songs();
     solitaire(id, args);
     if (id == NOW_PLAYING && (nav = navigator()))
         bind_key(nav, WHEN_HELD, K_SELECT, OPEN_NOTES);
@@ -57,7 +59,7 @@ static int open_actions(void) {
     count = 0;
     if (WORD(song, SONG_ARTIST))
         add_action(ARTIST, "Go to Artist");
-    if (WORD(song, SONG_ALBUM))
+    if (WORD(song, SONG_ALBUM) && is_in(song, (u8 **)(db + 0x2c), 1))        /* not from a hidden list */
         add_action(ALBUM, "Go to Album");
     text[0] = 0;
     db_open(db);

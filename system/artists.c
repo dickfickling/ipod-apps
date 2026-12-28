@@ -39,6 +39,7 @@ static int on_song(int song, void *index) {
     if (!index) {                                                /* the first: a new library */
         guest_count = 0;
         asked.song = 0;
+        new_library = (u8 *)WORD(song, 0);
     }
     u32 artist = album_artist;
     album_artist = 0;

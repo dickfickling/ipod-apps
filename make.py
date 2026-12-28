@@ -10,7 +10,8 @@ with tempfile.TemporaryDirectory() as t:
     kit.compile_c('firmware/loader.c', o('l.o'))
     kit.link([o('l.o')], 'firmware/loader.ld', o('l.elf'), ['--no-gc-sections', '-e', 'apps_draw'])
     subprocess.run([sys.executable, 'firmware/mkpatch.py', o('l.elf'), 'firmware/loader_patch.json'], check=True)
-    kit.compile_c('system/system.c', o('s.o')); kit.compile_c('sdk/runtime.c', o('r.o'))
+    # without the limit, short functions are repeated so often that it doesn't fit in the 0x5000 bytes the loader reads
+    kit.compile_c('system/system.c', o('s.o'), ['-mllvm', '-inline-threshold=25']); kit.compile_c('sdk/runtime.c', o('r.o'))
     kit.link([o('s.o'), o('r.o')], 'system/system.ld', o('s.elf'), ['--gc-sections', '-e', 'header'])
     from elftools.elf.elffile import ELFFile
     data = ELFFile(open(o('s.elf'), 'rb')).get_section_by_name('.image').data()

@@ -36,6 +36,9 @@ pauses when headphones are unplugged. `setup.sh` makes a new disk, without old s
 Hold Select on the Now Playing screen for a second to go to the song's artist or album. Menu goes back up
 from there as usual.
 
+Start a playlist's name with a dot, like `.Random`, and its songs play only from there: they aren't in Artists, Albums, Songs or
+Shuffle Songs. The iPod shows the name without the dot. Songs from an album you have more of stay with their album.
+
 In Apple's Solitaire, hold Select to send every card that can go to the four piles at the top, one by one. Press Select again
 to send the rest at once. Cards that are face down stay.
 

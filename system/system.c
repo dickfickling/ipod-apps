@@ -139,11 +139,20 @@ static void sys_full_screen(int on) {
 enum { SLIDE_TOP = 19, SLIDE_ROWS = PICTURE_H - SLIDE_TOP, SLIDE_US = 31000 };
 enum { STILL, WAITING, SLIDING };                /* waiting for the new picture to be drawn */
 static const u8 SLID[] = { 0, 1, 4, 9, 15, 21, 27, 33, 37, 39, PICTURE_W };   /* bytes; the OS's own pace */
-static u8 other[SLIDE_ROWS][PICTURE_W];          /* the old picture, and once that's back on the screen, the new one */
+/* The old picture, and once that's back on the screen, the new one */
+#ifdef os_alloc
+static u8 (*other)[PICTURE_W] KEEP = 0;          /* from the OS the first time, and kept: 4 KB */
+static int have_other(void) { return other || (other = os_alloc(SLIDE_ROWS * PICTURE_W)); }
+#else
+static u8 other[SLIDE_ROWS][PICTURE_W];
+static int have_other(void) { return 1; }
+#endif
 static int slide, forward, slid, wheel_waiting;
 static u32 slide_began;
 
 static void start_slide(int is_forward) {
+    if (!have_other())
+        return;
     for (int i = 0; i < SLIDE_ROWS * PICTURE_W; i++)
         other[0][i] = PICTURE[SLIDE_TOP * PICTURE_W + i];
     forward = is_forward;
@@ -482,6 +491,8 @@ static void give_back(void) {
 
 /* Get the blocks that aren't in use, keep enough of them in a row, and return the others. */
 static int borrow(int size) {
+    if (!have_other())
+        return 0;
     Block **got = (Block **)other;               /* no slide is on now */
     Pool *p = song_pool;
     int n = 0, need = (size + sizeof(Block) + STRIDE - 1) / STRIDE, start = -1;

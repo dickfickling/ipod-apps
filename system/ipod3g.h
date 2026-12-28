@@ -90,6 +90,8 @@ static inline void hold_again(int key, u32 ms) {              /* a kHld for this
 #define SYSTEM_BASE  0x347000
 #define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34cfc0, and apps get the rest, up to 0x360000 */
 #define read_text     OS(0x0c62f8, int, void *stream, void *, int, int kind, u8 *table, u32 *id)  /* one of a song's; 0 if it worked */
+#define list_order    OS(0x040ef4, int, u8 *list, int order)           /* makes a list's items in that order, if it hasn't yet */
+#define remove_item   OS(0x05b2ec, int, u8 *item)                       /* takes a song off its list */
 #define sort_artist   OS(0x043e30, void, u8 *song)                       /* work out where the song's artist belongs */
 #define os_alloc      OS(0x0aa10c, void *, u32)
 #define os_free       OS(0x0a9f70, void, void *)
