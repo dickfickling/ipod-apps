@@ -15,12 +15,28 @@ static int is_in(u8 *song, u8 *const *lists, int n) {
     return 0;
 }
 
+/* No On-The-Go: not in Playlists, where it's the last, and holding Select on a song, an album or anything else with songs
+ * doesn't add to it. A file brings it back. */
+enum { LIB_PLAYLISTS = 0x870, LIB_ON_THE_GO = 0x48, DO_NOTHING = 0x1aba };
+static u8 on_the_go KEEP = 1;
+
+static void hide_on_the_go(void) {
+    u8 *lib = LIBRARY, info[0x140];
+    u32 *lists = (u32 *)WORD(lib, LIB_PLAYLISTS), n = WORD(lib, LIB_PLAYLISTS + 4);
+    on_the_go = fs_stat(main_volume(), "Apps\\System\\On-The-Go", info) >= 0;
+    if (!on_the_go && lists && n && lists[n - 1] == WORD(lib, LIB_ON_THE_GO)) {
+        WORD(lib, LIB_PLAYLISTS + 4) = n - 1;
+        count_playlists(*(u8 **)0x43580c);
+    }
+}
+
 static void hide_songs(void) {
     u8 *db = new_library, *hidden[8], *all = db ? (u8 *)WORD(db, 0x2c) : 0;
     int n = 0;
     new_library = 0;
     if (!all)
         return;
+    hide_on_the_go();
     for (u8 *list = (u8 *)WORD(all, 0); list && n < 8; list = (u8 *)WORD(list, 0)) {
         u32 *names = (u32 *)WORD(list, PL_NAMES), *letters = (u32 *)WORD(list, PL_LETTERS);
         if (!names || !letters)

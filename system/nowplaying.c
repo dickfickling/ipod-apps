@@ -41,6 +41,8 @@ static int on_script(int id, void *args) {
             return NOW_PLAYING;              /* nowhere to go: stay */
         }
     }
+    else if (!on_the_go && args && id != SOLITAIRE_KEY && ((Msg *)args)->what == M_HELD && ((Msg *)args)->code >> 16 == K_SELECT)
+        return DO_NOTHING;                   /* all that Apple uses it for is adding to On-The-Go */
     return id;
 }
 

@@ -152,6 +152,9 @@ scripts, base about 0x191dcc. Ids: Notes 0x2136, Brick 0x1f9e, Parachute 0x1fbe,
   same song's next item, whose first is at song +0x20. 0x5b2ec(item) takes one off. 0x40ef4(list, order) makes an order, kept at
   list +0x250 + 4 * order: count, room, bytes, items. An order is the iTunesDB's plus 2, so 6 is by album. 0x5b2ec leaves
   gone items in them.
+- The Playlists screen: the lists are at library +0x870 and how many at +0x874, the first being all songs and the last On-The-Go.
+  0xde39c(app) passes the number on to the screen. Adding to On-The-Go is a script of its own on each kind of screen (0x1d6e,
+  0x1dfa, 0x1dbe...), run with a `kHld` for Select; nothing else of Apple's uses that, so `on_script` runs 0x1aba instead.
 - A list's name is the third text of its own table: list +0xb4 leads to pairs of place and length, +0xbc to the letters.
 - Play Counts goes by all the songs, not by the first list, so it stays right.
 - Notes' Instructions are unused, in every language: room for more code. English and Dutch are taken.
