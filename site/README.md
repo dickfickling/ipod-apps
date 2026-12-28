@@ -19,4 +19,6 @@ is `phone/`.
 - `articles.txt`: articles for the Wikipedia app, written for this, and packed by `sample_wiki.py`. `notes/`: notes.
 - `shots/`: pictures of the apps from this page, and of the menus from `tools/emu.py`.
 - `sw.js`: takes away the service worker that the phone page left when it was here.
+- The files to download come from `ipod/`, as they are in the repository. On a phone, Save opens the share sheet, whose Save to Files
+  can put one straight on an iPod that's plugged in.
 - Speed: apps get their 50 ticks a second whatever they do, so it says nothing about the real one.

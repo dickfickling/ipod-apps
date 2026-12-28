@@ -10,6 +10,8 @@ python3 build.py
 python3 sample_wiki.py > /dev/null
 rm -rf out && mkdir out
 cp -r index.html player.js sw.js icon-180.png freedoom-license.txt apps files notes fonts shots out/
+cp -r ../ipod out/ipod      # to download, for a real one
+(cd out/ipod && python3 -c "import glob, json, os; json.dump({p: os.path.getsize(p) for p in sorted(glob.glob('Apps/**/*.*', recursive=True))}, open('sizes.json', 'w'), indent=1)")
 if [ "$1" != --no-phone ]; then
   ../phone/setup.sh
   mkdir out/phone

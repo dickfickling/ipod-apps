@@ -18,6 +18,7 @@ p{margin:0 0 14px;max-width:62ch}a{color:inherit;text-underline-offset:3px}
 .in{max-width:1180px;margin:auto;padding:72px 24px}
 .b{font:600 16px/1.2 Hanken,system-ui,sans-serif;border:0;border-radius:6px;min-height:44px;padding:12px 18px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;background:var(--ink);color:#fff}
 .b:hover{background:#28484e}
+.go{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.go a{padding:10px 0}
 :focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 img{image-rendering:pixelated;display:block;max-width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -58,7 +59,7 @@ h1{font-size:clamp(50px,6.6vw,88px);line-height:.92;margin-bottom:20px}
 @media(max-width:900px){#top .in{grid-template-columns:minmax(0,1fr)}#ipod{padding:18px 20px 24px}}
 </style>
 <header id="top"><div class="in">
- <nav><b>iPodApps</b><a href="#apps">Apps</a><a href="#changes">Changes</a><a href="#install">Install</a><a href="https://github.com/dickfickling/ipod-apps">GitHub</a></nav>
+ <nav><b>iPodApps</b><a href="#apps">Apps</a><a href="#changes">Changes</a><a href="#install">Install</a><a href="#files">Files</a><a href="https://github.com/dickfickling/ipod-apps">GitHub</a></nav>
  <div>
   <h1>New games for an iPod from 2003</h1>
   <p>iPodApps adds an Apps menu to Apple's own software on the third generation iPod, with eleven apps and games to open from it. Your music and everything else stay where they were.</p>
@@ -89,10 +90,10 @@ h1{font-size:clamp(50px,6.6vw,88px);line-height:.92;margin-bottom:20px}
 #list .shot{grid-row:span 3;border:0;padding:7px;background:var(--ink);cursor:pointer;align-self:start;border-radius:9px}
 #list img{width:160px;border-radius:2px}
 #list p{margin:0;font-size:16px;line-height:1.5}
-#list .b{justify-self:start;margin-top:6px}
+#list .go{margin-top:6px}
 #list small{display:block;font-size:14px;margin-top:6px;color:#2c4247}
 @media(max-width:980px){#list{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){#list article{grid-template-columns:94px minmax(0,1fr);gap:4px 16px}#list img{width:80px}#list .shot{grid-row:span 1}#list p,#list .b{grid-column:1/-1}#list h3{align-self:center}}
+@media(max-width:560px){#list article{grid-template-columns:94px minmax(0,1fr);gap:4px 16px}#list img{width:80px}#list .shot{grid-row:span 1}#list p,#list .go{grid-column:1/-1}#list h3{align-self:center}}
 </style>
 <section id="apps"><div class="in">
  <h2>Eleven apps and games</h2>
@@ -171,6 +172,32 @@ cd ipod-apps</pre></li>
 </div></section>
 
 <style>
+#files{background:var(--lcd)}
+#files .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px 72px}
+#files li::before{color:var(--ink)}
+#get h3{margin:26px 0 4px}#get h3:first-child{margin-top:0}#get p{margin:0 0 8px;font-size:15.500px}
+#get div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;border-top:1px solid #8b9a86;padding:7px 0}
+#get b{font-weight:650;overflow-wrap:anywhere}#get small{font-size:14px;color:#2c4247;margin-left:8px;white-space:nowrap}
+#get a{padding:11px 0}#said{min-height:1.5em;font-weight:600}
+@media(max-width:860px){#files .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="files"><div class="in">
+ <div>
+  <h2>Update from your phone</h2>
+  <p>Once iPodApps is on an iPod, new versions and games are only files to copy. You need a way to plug the iPod into the phone, and an iPod that shows up in the Files app.</p>
+  <ol>
+   <li>Plug the iPod in. If it doesn't say "Do not disconnect", put it in disk mode.</li>
+   <li>Press Save next to a file, choose Save to Files, and pick the iPod and the folder named above that file.</li>
+   <li>If it asks, replace the file. Never replace a whole folder: your saved games are in Apps too.</li>
+   <li>When it's done, wait half a minute, unplug, and hold Menu and Play to restart.</li>
+  </ol>
+  <p>With no Save button, use Download and move the file over in Files. The first time, use the installer <a href="#install">above</a>.</p>
+  <p id="said" role="status"></p>
+ </div>
+ <div id="get"></div>
+</div></section>
+
+<style>
 #make{background:var(--coral)}
 #make .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:30px 64px;align-items:center}
 #make pre{background:var(--ink);color:var(--pale);margin:0;font-size:14px}
@@ -220,7 +247,28 @@ const APPS = [
 ];
 const file = n => 'shots/' + n.toLowerCase().replace(' ', '-') + '.png';
 $('pick').innerHTML = APPS.map(([n]) => `<li><button data-open="${n}" aria-pressed="false">${n}</button></li>`).join('');
-$('list').innerHTML = APPS.map(([n, d, k]) => `<article><button class="shot" data-open="${n}" tabindex="-1" aria-hidden="true"><img src="${file(n)}" width="160" height="128" alt="" loading="lazy"></button><h3>${n}</h3><p>${d}<small>${k}</small></p><button class="b" data-open="${n}">Play ${n}</button></article>`.replace('Play Wikipedia', 'Open Wikipedia').replace('Play Notes', 'Open Notes')).join('');
+$('list').innerHTML = APPS.map(([n, d, k]) => `<article><button class="shot" data-open="${n}" tabindex="-1" aria-hidden="true"><img src="${file(n)}" width="160" height="128" alt="" loading="lazy"></button><h3>${n}</h3><p>${d}<small>${k}</small></p><div class="go"><button class="b" data-open="${n}">Play ${n}</button><a href="#files">Get it for the iPod</a></div></article>`.replace('Play Wikipedia', 'Open Wikipedia').replace('Play Notes', 'Open Notes')).join('');
+// ---- the files for the iPod. A phone can save one straight to the iPod from its share sheet.
+const PLACES = [
+ ['Apps/System', 'The system itself: the Apps menu and the changes to Apple’s software. Get this first, as new games can need it.', ['apps.sys']],
+ ['Apps/Games', '', APPS.map(a => a[0]).filter(n => n !== 'Wikipedia' && n !== 'Notes').map(n => n + '.app')],
+ ['Apps', '', ['Notes.app', 'Wikipedia.app']],
+ ['Apps/System', 'On a fourth generation iPod, this one instead.', ['apps4g.sys']],
+];
+const sizes = fetch('ipod/sizes.json').then(r => r.json()).catch(() => ({})), url = p => 'ipod/' + p.split('/').map(encodeURIComponent).join('/');
+const blob = (p, b) => new File([b], p.split('/').pop(), { type: 'application/octet-stream' });
+let shares = false; try { shares = matchMedia('(pointer:coarse)').matches && !!navigator.canShare?.({ files: [blob('a/x.sys', new Uint8Array(1))] }); } catch {}
+$('get').innerHTML = PLACES.map(([f, d, files]) => `<h3>${f}</h3>${d ? `<p>${d}</p>` : ''}` + files.map(n => { const p = f + '/' + n; return `<div><span><b>${n}</b><small data-size="${p}"></small></span>${shares ? `<button class="b" data-save="${p}" aria-label="Save ${n}">Save</button>` : ''}<a href="${url(p)}" download="${n}" aria-label="Download ${n}">Download</a></div>`; }).join('')).join('');
+sizes.then(s => { for (const e of document.querySelectorAll('[data-size]')) { const n = s[e.dataset.size]; if (n) e.textContent = Math.ceil(n / 1024) + ' KB'; } });
+const got = {};                                               // fetched ahead, as the share sheet only opens straight from a tap
+const fetchFile = p => got[p] ??= fetch(url(p)).then(r => { if (!r.ok) throw Error(p); return r.blob(); }).then(b => blob(p, b)).then(f => got[p] = f).catch(e => { delete got[p]; throw e; });
+if (shares) new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); for (const b of document.querySelectorAll('[data-save]')) fetchFile(b.dataset.save).catch(() => {}); } }, { rootMargin: '600px' }).observe($('files'));
+$('get').addEventListener('click', async e => {
+  const p = e.target.closest('[data-save]')?.dataset.save; if (!p) return;
+  const n = p.split('/').pop(), say = t => { $('said').textContent = t; };
+  try { const f = got[p] instanceof File ? got[p] : await fetchFile(p); await navigator.share({ files: [f] }); say(''); }
+  catch (x) { if (x.name !== 'AbortError') say(`${n} couldn’t be saved this way. Use Download next to it.`); }
+});
 const tell = (n, state) => {
   const a = APPS.find(x => x[0] === n), h = $('how'), b = document.createElement('b'); h.replaceChildren();
   if (a) { b.textContent = n; h.append(b, document.createElement('br'), a[2], n === 'Doom' && state === 'loading' ? ' It’s 5 MB, so the first time takes a moment.' : ''); }
