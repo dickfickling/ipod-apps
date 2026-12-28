@@ -9,12 +9,13 @@ static u8 kind[2], *song_item;
 
 static u8 *navigator(void) {
     u32 it[5];
-    u8 *h;
+    u8 *h, *found = 0;
     handlers(it);
-    while (next_handler(it, &h))
+    while (!found && next_handler(it, &h))
         if (WORD(h, 0) == NAVIGATOR_VT)
-            return h;
-    return 0;
+            found = h;
+    end_handlers(it);
+    return found;
 }
 
 static u8 *playing(void) {

@@ -330,3 +330,10 @@ file. What differs:
 - Two of clicky's bugs with the disk (an interrupt too many) stopped Mac disks and music from working; fixed in our patch. The
   record that says which model it is must start with 'IsyS' at 0x40017f18.
 - While charging, the OS draws the battery over an app that has the whole screen.
+
+## When only a real iPod crashes
+
+After an exception the OS calls what's at 0x37b0dc, if that isn't 0, and then restarts (0x132e6c). It passes the kind in r0: 1
+undefined instruction, 3 prefetch abort, 4 data abort. The stack pointer is at r0-r12 and then the address, plus 4, or 8 for a
+data abort. The threads run in mode 0x13. So a test version of the system can switch to that mode, write the registers and the
+stack to a file, and restart. That found the one in AGENTS.md about loops, in one go.

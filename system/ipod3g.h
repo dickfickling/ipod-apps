@@ -83,6 +83,7 @@ static inline void hold_again(int key, u32 ms) {              /* a kHld for this
 #define empty_message OS(0x10037c, void *, void *, u32 what)
 #define handlers(it)  OS(0x0fbc80, void, u32 *it, void *list, int)(it, *(void **)(app_object() + 0x2c), -2)
 #define next_handler  OS(0x0acda0, int, u32 *it, u8 **)
+#define end_handlers(it) OS(0x10601c, void, u32 *it, int)(it, 0)      /* always: the list keeps a pointer to `it` until then */
 #define NAVIGATOR_VT  0x28764
 #define close_until   OS(0x0bac80, void, u8 *nav, u32 id)                /* that screen is on top */
 #define bind_key      OS(0x01fbc8, void, u8 *nav, int when, int key, u32 script)

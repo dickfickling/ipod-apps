@@ -219,10 +219,11 @@ static void find_label(void) {
     static Label *found KEEP = 0;
     u32 *p = (u32 *)HEAP_LOW, *q = (u32 *)(HEAP_TOP - sizeof(Label));
     if (!found || !is_label(found)) {
-        while (p < (u32 *)HEAP_MID && !is_label((Label *)p))
+        /* only looks closer at what starts like a label: this is up to 32 MB, and the iPod stands still meanwhile */
+        while (p < (u32 *)HEAP_MID && (*p != LABEL_VT || !is_label((Label *)p)))
             p++;
         if (p == (u32 *)HEAP_MID)
-            for (p = q; p > (u32 *)HEAP_MID && !is_label((Label *)p); p--)
+            for (p = q; p > (u32 *)HEAP_MID && (*p != LABEL_VT || !is_label((Label *)p)); p--)
                 ;
         if (p == (u32 *)HEAP_MID)
             return;

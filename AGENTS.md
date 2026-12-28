@@ -142,6 +142,10 @@ events give the same result.
    complains, move a function to another section in `loader.c` (`IN(".a")`, `.b`, `.c`). firmware.md has another hole.
 9. **Branching to a plain address in the loader's assembly.** `b 0xf4d70` goes somewhere else without a warning. Use
    `ldr pc, =0xf4d70`.
+9. **Leaving one of the OS's loops early.** `handlers(it)` puts `it`, which is on our stack, in a list of the OS's until
+   `end_handlers(it)`. A `return` in between left it there, and the event loop later followed what had become of that
+   memory: a restart on a real iPod, or not, depending on how much stack some other function used. The emulator got away
+   with it. To check, compare calls to 0xfbc80 (start) and 0xef418 (end) with `TRACE`.
 10. **Writing to a raw disk twice.** macOS mounts the disk again within half a second of a write, and the next write gets
    "Resource busy". Unmount before every write (`write_at` in `partition.sh`). Disk images are fast enough to hide this.
 11. **Putting shell scripts with nested heredocs through a shell.** Part of one ran as
