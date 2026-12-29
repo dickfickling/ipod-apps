@@ -33,6 +33,9 @@ app can provide, and what it can call. A few things to know:
   buttons are down now. If you use `held`, wait for all of them to be let go before calling `quit`, or the last press
   lands on the Apps menu. See `doom/ipod.c`.
 - **Lists:** `ipod->click()` when the chosen row changes, and `ipod->arrow()` for Apple's own `>`.
+- **iPod mini:** its screen is 138 by 89, or 110 without the title bar, so it needs its own build: add `--mini`, which defines `MINI`,
+  and copy that to `mini/Apps`. Go by `SCREEN_W`, `SCREEN_H`, `FULL_H`, `LIST_H` and `ROW_BYTES`, and most of the work is done. Five rows
+  of a menu fit.
 - **Other iPods:** the same `.app` runs on a 3G and a 4G. `CLICK_WHEEL` is 1 where the buttons are at the edges of the wheel, so
   nothing should need a button and the wheel at once there.
 - **Sound:** `ipod->tone()` beeps. `ipod->sound(fill)`, called in every `tick()`, plays samples in the headphones, and says if

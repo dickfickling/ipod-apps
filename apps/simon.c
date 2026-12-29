@@ -132,11 +132,17 @@ static void draw_square(int i, int x, int y, int size, int on) {
 /* on a click wheel they are where the buttons are */
 static void draw_wheel(void) {
     static const char *const SAY[][2] = { { "Press", "Select" }, { "Watch", "" }, { "Your", "Turn" }, { "Your", "Turn" }, { "Game", "Over" } };
+#ifdef MINI
+    enum { SIZE = 28 };
+    static const u8 AT[4][2] = { { 50, 30 }, { 79, 1 }, { 79, 59 }, { 108, 30 } };
+#else
+    enum { SIZE = 34 };
     static const u8 AT[4][2] = { { 54, 36 }, { 89, 1 }, { 89, 71 }, { 124, 36 } };
+#endif
     ipod->text(SAY[state][0], 5, 6, FONT_MENU, LEFT, BLACK);
     ipod->text(SAY[state][1], 5, 22, FONT_MENU, LEFT, BLACK);
     for (int i = 0; i < 4; i++)
-        draw_square(i, AT[i][0], AT[i][1], 34, lit == i || lit == ALL);
+        draw_square(i, AT[i][0], AT[i][1], SIZE, lit == i || lit == ALL);
 }
 
 static void draw(void) {
@@ -145,7 +151,7 @@ static void draw(void) {
         return;
     }
     static const char *const SAY[] = { "Press Select", "Watch", "Your Turn", "Your Turn", "Game Over" };
-    ipod->text(SAY[state], 80, 8, FONT_BIG, CENTER, BLACK);
+    ipod->text(SAY[state], SCREEN_W / 2, 8, FONT_BIG, CENTER, BLACK);
     for (int i = 0; i < 4; i++) {
         int x = 2 + 40 * i, on = lit == i || lit == ALL;
         draw_square(i, x, 33, 36, on);

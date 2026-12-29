@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Add an Apps menu, in place of Notes, to iPod 3G software 2.3 or monochrome iPod 4G software 3.1.1.
+"""Add an Apps menu, in place of Notes, to iPod 3G software 2.3, monochrome iPod 4G software 3.1.1 or iPod
+mini software 1.4.1.
 
     python3 patch.py iPod_2.2.3.ipsw          -> Firmware-2.2.3-apps.bin
     python3 patch.py iPod_4.3.1.1.ipsw        -> Firmware-4.3.1.1-apps.bin
+    python3 patch.py iPod_7.1.4.1.ipsw        -> Firmware-7.1.4.1-apps.bin     (second mini)
+    python3 patch.py iPod_3.1.4.1.ipsw        -> Firmware-3.1.4.1-apps.bin     (first, or HP's 6.1.4.1)
 
 Works only on those exact releases and never modifies the input file.
 """
@@ -12,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = {
     'b44e91c02ecb604e57bf1d57edbb8ed9e4508db21fbebe2ff49b0f6abe465c97': ('3G', 'loader_patch.json'),
     'e6068744c2922845029591b54834b5447425701441daee1a7f11cfc5ba4bbd2a': ('4G', 'loader_patch4g.json'),
+    '2f844307acf62702fc247b19a148f35d497ce59d6ef7790b242200b5d64b09df': ('mini1', 'loader_patchmini1.json'),
+    '346504450c5201a632cafa38312093fc04b402b4ca37c79d7ca4a4167bb8f34d': ('mini2', 'loader_patchmini2.json'),
 }
 DIR = 0x4200                       # firmware directory; 40-byte entries
 
@@ -19,14 +24,14 @@ def patch_os(osimg):
     osimg = bytearray(osimg)
     model = MODELS.get(hashlib.sha256(osimg).hexdigest())
     if not model:
-        sys.exit('This is not an unmodified copy of software 2.3 for the 3G or 3.1.1 for the 4G; refusing to patch it.')
+        sys.exit('This is not an unmodified copy of software 2.3 for the 3G, 3.1.1 for the 4G or 1.4.1 for the mini; refusing to patch it.')
     for addr, data in json.load(open(os.path.join(HERE, model[1]))):
         data = bytes.fromhex(data)
         osimg[addr:addr + len(data)] = data
     return bytes(osimg)
 
 def model_of(fw):
-    """'3G' or '4G', of untouched firmware; 0 if it's neither"""
+    """'3G', '4G', 'mini1' or 'mini2', of untouched firmware; 0 if it's none of them"""
     off, size = os_at(fw)
     return MODELS.get(hashlib.sha256(fw[off:off + size]).hexdigest(), (0,))[0]
 
@@ -63,6 +68,6 @@ if __name__ == '__main__':
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     fw = stock(sys.argv[1])
-    out = 'Firmware-%s-apps.bin' % ('4.3.1.1' if model_of(fw) == '4G' else '2.2.3')
+    out = 'Firmware-%s-apps.bin' % {'4G': '4.3.1.1', 'mini1': '3.1.4.1', 'mini2': '7.1.4.1'}.get(model_of(fw), '2.2.3')
     open(out, 'wb').write(patch(fw))
     print('Wrote', out)

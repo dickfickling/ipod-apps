@@ -21,8 +21,12 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-enum { SCREEN_W = 160, SCREEN_H = 107, FULL_H = 128 };
-enum { LIST_H = 109 };                                 /* there are two more rows than SCREEN_H, which Apple's lists use */
+#ifdef MINI                                             /* built with sdk/build.py --mini */
+enum { SCREEN_W = 138, SCREEN_H = 89, FULL_H = 110, ROW_BYTES = 36 };
+#else
+enum { SCREEN_W = 160, SCREEN_H = 107, FULL_H = 128, ROW_BYTES = 40 };
+#endif
+enum { LIST_H = SCREEN_H + 2 };                        /* there are two more rows than SCREEN_H, which Apple's lists use */
 enum { BLACK, DARK, LIGHT, WHITE };
 enum { PREVIOUS, MENU, PLAY, NEXT, SELECT };           /* left to right, then the centre */
 enum { FONT_MENU, FONT_SMALL, FONT_TINY, FONT_BIG };   /* 15, 13, 11 and 19 pixels high */
@@ -68,7 +72,7 @@ typedef struct {
     /* ---- since version 3 ---- */
     /* the memory asked for with MEMORY(bytes), below: where it is, and how much there is */
     void *(*memory)(int *size);
-    /* in draw() only: the whole screen at once, 40 bytes a row, 107 rows, leftmost pixel in the
+    /* in draw() only: the whole screen at once, ROW_BYTES a row, SCREEN_H rows, leftmost pixel in the
        top two bits; 0 is white and 3 is black */
     void (*screen)(const u8 *rows);
     int (*held)(void);                                  /* buttons down now: 1 << PREVIOUS and so on */

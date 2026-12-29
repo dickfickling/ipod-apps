@@ -14,7 +14,7 @@ index 7a73861..c49c1ab 100644
  relativity.workspace = true
 diff --git a/clicky-core/examples/headless3g.rs b/clicky-core/examples/headless3g.rs
 new file mode 100644
-index 0000000..a56cb7f
+index 0000000..066014f
 --- /dev/null
 +++ b/clicky-core/examples/headless3g.rs
 @@ -0,0 +1,344 @@
@@ -117,7 +117,7 @@ index 0000000..a56cb7f
 +    let mut syms = read_syms("SYMS");
 +    let fw = std::io::Cursor::new(std::fs::read(&a[1]).unwrap());
 +    let mut sys = Ipod3g::new(hdd, BootKind::HLEBoot { fw_file: fw }).unwrap();
-+    sys.board.watch = (0x346368, 0x36fc00);
++    sys.board.watch = if std::env::var("VECTORS").is_ok() { (0, 0x60) } else { (0x346368, 0x36fc00) };
 +    if let Ok(s) = std::env::var("STOP") {
 +        sys.stop_at = Some(u32::from_str_radix(&s, 16).unwrap());
 +    }
@@ -344,7 +344,7 @@ index 0000000..a56cb7f
 +    }
 +    println!(
 +        "gap writes: {:x?}",
-+        sys.board.watch_hits.iter().take(8).collect::<Vec<_>>()
++        sys.board.watch_hits.iter().take(40).collect::<Vec<_>>()
 +    );
 +    if std::env::var("IO").is_ok() {
 +        println!("unmodelled io:");
@@ -364,16 +364,16 @@ index 0000000..a56cb7f
 +}
 diff --git a/clicky-core/examples/headless4g.rs b/clicky-core/examples/headless4g.rs
 new file mode 100644
-index 0000000..f72b9d1
+index 0000000..605939d
 --- /dev/null
 +++ b/clicky-core/examples/headless4g.rs
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,116 @@
 +//! Scripted, windowless iPod 4G runner. Needs --features manual-clock
 +//! headless4g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:peek:ADDR:LEN | T:poke:ADDR:WORD | T:calls:start/FILE | T:log:FILE/end]...
 +use clicky_core::{
 +    block::backend,
 +    gui::{IpodBinds, IpodKey, TakeControls},
-+    sys::{BootKind, System, ipod4g::Ipod4g},
++    sys::{BootKind, System, ipod4g::{Ipod4g, Kind}},
 +};
 +use std::io::Write;
 +
@@ -407,7 +407,12 @@ index 0000000..f72b9d1
 +        Box::new(backend::Mem::new(std::fs::read(&a[2]).unwrap().into_boxed_slice()))
 +    };
 +    let fw = std::io::Cursor::new(std::fs::read(&a[1]).unwrap());
-+    let mut sys = Ipod4g::new(hdd, None, BootKind::HLEBoot { fw_file: fw }).unwrap();
++    let kind = match std::env::var("KIND").as_deref() {
++        Ok("mini1") => Kind::Mini1,
++        Ok("mini2") => Kind::Mini2,
++        _ => Kind::G4,
++    };
++    let mut sys = Ipod4g::new_kind(kind, hdd, None, BootKind::HLEBoot { fw_file: fw }).unwrap();
 +    let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
 +    if let Ok(t) = std::env::var("TRACE") {
 +        sys.debug.trace = t.split(',').map(hex).collect();
@@ -452,7 +457,11 @@ index 0000000..f72b9d1
 +            match e[0].as_str() {
 +                "down" => (binds.keys.get_mut(&k(&e[1])).unwrap())(true),
 +                "up" => (binds.keys.get_mut(&k(&e[1])).unwrap())(false),
-+                "turn" => (binds.wheel.as_mut().unwrap())((0., -e[1].parse::<f32>().unwrap() / 2.)),
++                "turn" => {
++                    // the first mini has a wheel of its own, with fewer steps to a turn
++                    let d = if kind == Kind::Mini1 { 6. } else { 2. };
++                    (binds.wheel.as_mut().unwrap())((0., -e[1].parse::<f32>().unwrap() / d))
++                }
 +                "poke" => sys.poke(hex(&e[1]), hex(&e[2])),
 +                "peek" => println!("[{t}] {}: {:02x?}", e[1], sys.peek(hex(&e[1]), e[2].parse().unwrap())),
 +                "dump" => std::fs::write(&e[3], sys.peek(hex(&e[1]), hex(&e[2]) as usize)).unwrap(),
@@ -575,6 +584,70 @@ index 654ac29..82b9c74 100644
                  Ok(())
              }
  
+diff --git a/clicky-core/src/devices/i2c/devices/wm8975.rs b/clicky-core/src/devices/i2c/devices/wm8975.rs
+index 66e7c28..e1ebb55 100644
+--- a/clicky-core/src/devices/i2c/devices/wm8975.rs
++++ b/clicky-core/src/devices/i2c/devices/wm8975.rs
+@@ -145,7 +145,7 @@ impl Wm8975Impl {
+             0x1B..=0x1E => Err(StubWrite(Trace, ())), // Ignore Notch Filter (might be emulated later)
+             0x20..=0x22 => Err(StubWrite(Trace, ())), // Ignore ALC control
+             0x24..=0x27 => Err(StubWrite(Trace, ())), // Ignore PLL registers
+-            _ => Err(Unimplemented),
++            _ => Err(StubWrite(Trace, ())), // the minis' codec has other registers,
+         }
+     }
+ }
+diff --git a/clicky-core/src/devices/platform/pp/cachecon.rs b/clicky-core/src/devices/platform/pp/cachecon.rs
+index e9cc70b..c2aa0bc 100644
+--- a/clicky-core/src/devices/platform/pp/cachecon.rs
++++ b/clicky-core/src/devices/platform/pp/cachecon.rs
+@@ -30,7 +30,7 @@ impl Device for CacheCon {
+     fn probe(&self, offset: u32) -> Probe {
+         let reg = match offset {
+             0x00 => "Control",
+-            0x10 => "(?)",
++            0x10..=0x30 => "(?)",
+             0x34 => "(?)",
+             _ => return Probe::Unmapped,
+         };
+@@ -48,7 +48,7 @@ impl Memory for CacheCon {
+                     .set_bit(1, self.cache_ctrl_enable);
+                 Err(StubRead(Warn, val))
+             }
+-            0x10 => Err(InvalidAccess),
++            0x10..=0x30 => Err(StubRead(Error, 0)), // PP5022
+             0x34 => Err(InvalidAccess),
+             _ => Err(Unexpected),
+         }
+@@ -61,7 +61,7 @@ impl Memory for CacheCon {
+                 self.cache_ctrl_enable = val.get_bit(1);
+                 Err(StubWrite(Error, ()))
+             }
+-            0x10 => Err(StubWrite(Error, ())),
++            0x10..=0x30 => Err(StubWrite(Error, ())),
+             0x34 => Err(StubWrite(Error, ())),
+             _ => Err(Unexpected),
+         }
+diff --git a/clicky-core/src/devices/platform/pp/devcon.rs b/clicky-core/src/devices/platform/pp/devcon.rs
+index e6bd12f..b629f0a 100644
+--- a/clicky-core/src/devices/platform/pp/devcon.rs
++++ b/clicky-core/src/devices/platform/pp/devcon.rs
+@@ -105,6 +105,7 @@ impl Memory for DevCon {
+             0xa4 => Err(StubRead(Error, self.mystery_i2c)),
+             0xc4 => Err(InvalidAccess),
+             0xc8 => Err(StubRead(Error, self.mystery[0])),
++            _ if self.model == PpModel::Pp5022 => Err(StubRead(Error, 0)),
+             _ => Err(Unexpected),
+         }
+     }
+@@ -137,6 +138,7 @@ impl Memory for DevCon {
+             0xc0 => Err(StubWrite(Trace, ())),
+             0xc4 => Err(StubWrite(Info, ())),
+             0xc8 => Err(StubWrite(Error, self.mystery[0] = val)),
++            _ if self.model == PpModel::Pp5022 => Err(StubWrite(Error, ())),
+             _ => Err(Unexpected),
+         }
+     }
 diff --git a/clicky-core/src/devices/platform/pp/memcon.rs b/clicky-core/src/devices/platform/pp/memcon.rs
 index 5226e4e..0c33618 100644
 --- a/clicky-core/src/devices/platform/pp/memcon.rs
@@ -599,6 +672,24 @@ index 5226e4e..0c33618 100644
                  continue;
              }
  
+diff --git a/clicky-core/src/devices/platform/pp/mlcd.rs b/clicky-core/src/devices/platform/pp/mlcd.rs
+index 53df368..bf9a1fe 100644
+--- a/clicky-core/src/devices/platform/pp/mlcd.rs
++++ b/clicky-core/src/devices/platform/pp/mlcd.rs
+@@ -94,6 +94,13 @@ impl Memory for MonoLcdBridge {
+             return Err(StubWrite(Error, ()));
+         }
+ 
++        // the 2nd generation mini's is serial: a start byte, then 16 bits
++        match val >> 16 {
++            0x74 if offset == 8 => return self.controller()?.write_command(val as u16),
++            0x76 if offset == 8 => return self.controller()?.write_data(val as u16),
++            _ => {}
++        }
++
+         // the iPod uses the controller via an 8-bit interface
+         let val = val as u8; // FIXME: this should use trunc_to_u8, but it crashes...
+         let val = match self.write_byte_latch.take() {
 diff --git a/clicky-core/src/executor/mod.rs b/clicky-core/src/executor/mod.rs
 index 4cf51d7..f587f95 100644
 --- a/clicky-core/src/executor/mod.rs
@@ -629,10 +720,10 @@ index 4cf51d7..f587f95 100644
  
 diff --git a/clicky-core/src/sys/ipod3g/mod.rs b/clicky-core/src/sys/ipod3g/mod.rs
 new file mode 100644
-index 0000000..8d546d3
+index 0000000..7bb8266
 --- /dev/null
 +++ b/clicky-core/src/sys/ipod3g/mod.rs
-@@ -0,0 +1,1049 @@
+@@ -0,0 +1,1069 @@
 +//! iPod (3rd generation, dock connector). PP5002-based, HLE boot only.
 +//!
 +//! Time is derived from the number of executed instructions rather than the host
@@ -1093,7 +1184,7 @@ index 0000000..8d546d3
 +                self.signal_irq = true;
 +            }
 +            // cache tags & cache/MMU control
-+            0xf000_f004 => self.protect = val & 0xf00 == 0xa00,
++            0xf000_f004 => self.protect = val & 0xf00 == 0xa00 && std::env::var("PROTECT").as_deref() != Ok("off"),
 +            0xf000_0000..=0xf000_ffff => {}
 +            0xcf00_1018 => self.forced |= val,
 +            0xcf00_101c => self.forced &= !val,
@@ -1135,12 +1226,13 @@ index 0000000..8d546d3
 +            const N: usize = std::mem::size_of::<$t>();
 +            if let Some(off) = Self::ram_off(addr) {
 +                let off = off as u32;
-+                if off >= self.watch.0 && off < self.watch.1 && self.watch_hits.len() < 64 {
++                if off >= self.watch.0 && off < self.watch.1 && self.watch_hits.len() < 64 && (self.watch.0 != 0 || self.now > 5_000_000) {
 +                    self.watch_hits.push((off, val as u32, self.pc));
 +                }
 +            }
 +            if self.protect && addr < 0x20_0000 {
-+                println!("WRITE TO PROTECTED MEMORY {addr:x} = {:x} pc={:x} {}us: a real iPod restarts here", val as u32, self.pc, self.now);
++                println!("WRITE TO PROTECTED MEMORY {addr:x} = {:x} pc={:x} {}us", val as u32, self.pc, self.now);
++                if std::env::var("PROTECT").as_deref() == Ok("drop") { return Ok(()); }
 +                std::process::exit(3);
 +            }
 +            if let Some((m, o)) = self.mem(addr) {
@@ -1172,6 +1264,8 @@ index 0000000..8d546d3
 +    wheel_at: u32,
 +    tone_hz: std::sync::Arc<std::sync::atomic::AtomicU32>,
 +    pub hot: Option<BTreeMap<u32, u64>>,
++    /// CALLS=FROM,TO,FILE: every call the first CPU makes between those seconds
++    calls: Option<(f64, f64, std::io::BufWriter<std::fs::File>)>,
 +    /// ring buffer of recent CPU branches: (from, to)
 +    pub trail: std::collections::VecDeque<(u32, u32)>,
 +    last_pc: u32,
@@ -1305,6 +1399,10 @@ index 0000000..8d546d3
 +            wheel_at: 0,
 +            tone_hz: Default::default(),
 +            hot: None,
++            calls: std::env::var("CALLS").ok().map(|c| {
++                let p: Vec<&str> = c.split(',').collect();
++                (p[0].parse().unwrap(), p[1].parse().unwrap(), std::io::BufWriter::new(std::fs::File::create(p[2]).unwrap()))
++            }),
 +            trail: Default::default(),
 +            last_pc: 0,
 +            find: std::env::var("FIND").ok().map(|t| (t.into_bytes(), Default::default())),
@@ -1534,6 +1632,19 @@ index 0000000..8d546d3
 +                    }
 +                }
 +            }
++            if i == 0 {
++                if let Some((from, to, out)) = &mut self.calls {
++                    let t = b.now as f64 / 1e6;
++                    if t >= *from && t < *to && b.pc.wrapping_sub(prev) > 4 {
++                        let lr = cpu.reg_get(cpu.mode(), reg::LR);
++                        if lr.wrapping_sub(prev) < 0x40 && b.pc != lr {
++                            use std::io::Write;
++                            let r: Vec<u32> = (0..4).map(|r| cpu.reg_get(cpu.mode(), r)).collect();
++                            let _ = writeln!(out, "{:.5} {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x}", t, cpu.reg_get(cpu.mode(), reg::SP), b.pc, lr, r[0], r[1], r[2], r[3], cpu.reg_get(cpu.mode(), reg::CPSR) & 31);
++                        }
++                    }
++                }
++            }
 +            if let Some((at, r0)) = &mut self.probe {
 +                if i == 0 && *at == b.pc {
 +                    *r0 = cpu.reg_get(cpu.mode(), 0);
@@ -1683,7 +1794,7 @@ index 0000000..8d546d3
 +    }
 +}
 diff --git a/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs b/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs
-index c4153cd..6a441ec 100644
+index c4153cd..1e2514d 100644
 --- a/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs
 +++ b/clicky-core/src/sys/ipod4g/hle_bootloader/mod.rs
 @@ -49,6 +49,10 @@ pub(super) fn run_hle_bootloader(
@@ -1697,19 +1808,53 @@ index c4153cd..6a441ec 100644
      ipod.devices.sdram.bulk_write(0, &os_image_data);
  
      // set the CPU to start execution from the image entry address
-@@ -68,6 +72,7 @@ pub(super) fn run_hle_bootloader(
-     const SYSINFO_PTR: u32 = 0x4001_7f1c;
+@@ -65,16 +69,21 @@ pub(super) fn run_hle_bootloader(
+ 
+     // inject fake sysinfo_t into fastram.
+     // TODO: look into how this pointer changes between iPod models
+-    const SYSINFO_PTR: u32 = 0x4001_7f1c;
      const SYSINFO_LOC: u32 = 0x4000_ff18;
-     ipod.devices.w32(SYSINFO_PTR, SYSINFO_LOC).unwrap(); // pointer to sysinfo
-+    ipod.devices.w32(SYSINFO_PTR - 4, u32::from_le_bytes(*b"IsyS")).unwrap(); // 3.1.1 checks this
+-    ipod.devices.w32(SYSINFO_PTR, SYSINFO_LOC).unwrap(); // pointer to sysinfo
++    let (sysinfo_ptr, board) = match ipod.kind {
++        super::Kind::G4 => (0x4001_7f1c, 0x50014),
++        super::Kind::Mini1 => (0x4001_7f1c, 0x40013),
++        super::Kind::Mini2 => (0x4001_ff1c, 0x70002),
++    };
++    ipod.devices.w32(sysinfo_ptr, SYSINFO_LOC).unwrap(); // pointer to sysinfo
++    ipod.devices.w32(sysinfo_ptr - 4, u32::from_le_bytes(*b"IsyS")).unwrap(); // 3.1.1 checks this
      ipod.devices.soc.fastram.bulk_write(
          SYSINFO_LOC - 0x4000_0000,
          // FIXME?: this will break on big-endian systems
+         bytemuck::bytes_of(&sysinfo_t {
+             IsyS: u32::from_le_bytes(*b"IsyS"),
+             len: 0x184,
+-            boardHwSwInterfaceRev: 0x50014,
++            boardHwSwInterfaceRev: board,
+             ..Default::default()
+         }),
+     );
 diff --git a/clicky-core/src/sys/ipod4g/mod.rs b/clicky-core/src/sys/ipod4g/mod.rs
-index 3358d01..6a835a5 100644
+index 3358d01..7849947 100644
 --- a/clicky-core/src/sys/ipod4g/mod.rs
 +++ b/clicky-core/src/sys/ipod4g/mod.rs
-@@ -41,6 +41,9 @@ mod devices {
+@@ -17,6 +17,16 @@ use crate::signal::{self, gpio, irq};
+ 
+ mod gdb;
+ mod hle_bootloader;
++#[path = "../ipodmini1g/controls.rs"]
++mod mini_controls;
++
++/// The minis run nearly the same software on nearly the same board.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Kind {
++    G4,
++    Mini1,
++    Mini2,
++}
+ 
+ use crate::sys::{BootKind, System};
+ pub use gdb::Ipod4gGdb;
+@@ -41,6 +51,9 @@ mod devices {
  /// How "--hold-keys" are held down for
  const BOOT_HOLD_DURATION: Duration = Duration::from_millis(3000);
  
@@ -1719,7 +1864,16 @@ index 3358d01..6a835a5 100644
  enum BlockMode {
      Blocking,
      NonBlocking,
-@@ -68,6 +71,23 @@ pub struct Ipod4g {
+@@ -49,6 +62,8 @@ enum BlockMode {
+ /// A Ipod4g system
+ #[derive(Debug)]
+ pub struct Ipod4g {
++    pub kind: Kind,
++    mini_controls: Option<mini_controls::IpodMini1gControls>,
+     frozen: bool,         // set after a fatal error to enable post-mortem debugging
+     skip_irq_check: bool, // set by the GDB stub when single-stepping though code
+ 
+@@ -68,6 +83,23 @@ pub struct Ipod4g {
      reset_requested: std::sync::Arc<std::sync::atomic::AtomicBool>,
  
      executor: Executor,
@@ -1743,7 +1897,42 @@ index 3358d01..6a835a5 100644
  }
  
  /// Helper function for calling vectors of EVP
-@@ -123,6 +143,7 @@ impl Ipod4g {
+@@ -92,6 +124,18 @@ impl Ipod4g {
+         flash_rom: Option<Box<[u8]>>,
+         boot_kind: BootKind<F>,
+     ) -> Result<Ipod4g, Ipod4gBuildError>
++    where
++        F: Read + Seek,
++    {
++        Self::new_kind(Kind::G4, hdd, flash_rom, boot_kind)
++    }
++
++    pub fn new_kind<F>(
++        kind: Kind,
++        hdd: Box<dyn BlockDev>,
++        flash_rom: Option<Box<[u8]>>,
++        boot_kind: BootKind<F>,
++    ) -> Result<Ipod4g, Ipod4gBuildError>
+     where
+         F: Read + Seek,
+     {
+@@ -107,12 +151,14 @@ impl Ipod4g {
+         let (controls_tx, controls_rx) = devices::Controls::new_tx_rx(i2c_changed.clone());
+ 
+         let mut sys = Ipod4g {
++            kind,
++            mini_controls: None,
+             frozen: false,
+             skip_irq_check: false,
+ 
+             cpu: Cpu::new(),
+             cop: Cpu::new(),
+-            devices: Ipod4gBoard::new(executor.spawner(), irq_pending.clone()),
++            devices: Ipod4gBoard::new(kind, executor.spawner(), irq_pending.clone()),
+             controls: None,
+             synthetic_controls: controls_tx.clone(),
+             boot_hold: None,
+@@ -123,14 +169,15 @@ impl Ipod4g {
              reset_requested: Default::default(),
  
              executor,
@@ -1751,7 +1940,58 @@ index 3358d01..6a835a5 100644
          };
  
          sys.reset_requested = sys.devices.soc.devcon.reset_requested();
-@@ -178,6 +199,63 @@ impl Ipod4g {
+ 
+         // Connect LCD
+         let lcd_panel = LcdPanel {
+-            width: 160,
+-            height: 128,
++            width: if kind == Kind::G4 { 160 } else { 138 },
++            height: if kind == Kind::G4 { 128 } else { 110 },
+             reverse_hor: false,
+         };
+         let lcd = Hd66753::new(lcd_panel);
+@@ -156,6 +203,40 @@ impl Ipod4g {
+             gpio_abcd.register_in(5, hold_rx.clone());
+         }
+ 
++        if kind == Kind::Mini1 {
++            let gpio = |name| {
++                let (mut tx, rx) = gpio::new(gpio_changed.clone(), name);
++                tx.set_high(); // the buttons are active-low
++                (tx, rx)
++            };
++            let (action, action_rx) = gpio("KeyAction");
++            let (up, up_rx) = gpio("KeyUp");
++            let (down, down_rx) = gpio("KeyDown");
++            let (right, right_rx) = gpio("KeyRight");
++            let (left, left_rx) = gpio("KeyLeft");
++            let (wheel_a, wheel_a_rx) = gpio::new(gpio_changed.clone(), "WheelA");
++            let (wheel_b, wheel_b_rx) = gpio::new(gpio_changed.clone(), "WheelB");
++            let mut gpio_abcd = sys.devices.soc.gpio_abcd.lock().unwrap();
++            gpio_abcd
++                .register_in(0, action_rx)
++                .register_in(1, up_rx)
++                .register_in(2, down_rx)
++                .register_in(3, right_rx)
++                .register_in(4, left_rx)
++                .register_in(12, wheel_a_rx)
++                .register_in(13, wheel_b_rx);
++            drop(gpio_abcd);
++            sys.mini_controls = Some(mini_controls::IpodMini1gControls {
++                hold: hold_tx.clone(),
++                action,
++                up,
++                down,
++                left,
++                right,
++                wheel: crate::devices::input::quadrature::QuadratureEncoder::new(wheel_a, wheel_b, &sys.executor.spawner()),
++            });
++        }
++
+         {
+             let mut clickwheel = devices::ClickWheel::new();
+             clickwheel.register_controls(controls_rx, hold_rx);
+@@ -178,6 +259,63 @@ impl Ipod4g {
          Ok(sys)
      }
  
@@ -1815,7 +2055,7 @@ index 3358d01..6a835a5 100644
      fn warm_reset(&mut self) {
          self.devices.soc.warm_reset();
  
-@@ -230,6 +308,10 @@ impl Ipod4g {
+@@ -230,6 +368,10 @@ impl Ipod4g {
  
          // TODO: if neither CPU is running, efficiently block until the next IRQ
  
@@ -1826,7 +2066,7 @@ index 3358d01..6a835a5 100644
          let devices = &mut self.devices;
          for (cpu, cpuid) in [(&mut self.cpu, CpuId::Cpu), (&mut self.cop, CpuId::Cop)].iter_mut() {
              if !devices.soc.cpucon.is_cpu_running(*cpuid) {
-@@ -274,7 +356,9 @@ impl Ipod4g {
+@@ -274,7 +416,9 @@ impl Ipod4g {
          }
  
          // TODO: don't run this on every cycle?
@@ -1837,6 +2077,38 @@ index 3358d01..6a835a5 100644
  
          // XXX: this is terrible. truly god awful. it _really_ needs to be rewritten,
          // reorganized, and moved somewhere more appropriate.
+@@ -362,7 +506,7 @@ impl System for Ipod4g {
+     }
+ 
+     fn screen_size(&self) -> (usize, usize) {
+-        (160, 128)
++        if self.kind == Kind::G4 { (160, 128) } else { (138, 110) }
+     }
+ 
+     fn set_hold_keys(&mut self, mut keys: Vec<IpodKey>) {
+@@ -415,6 +559,9 @@ impl System for Ipod4g {
+ 
+ impl TakeControls for Ipod4g {
+     fn take_controls(&mut self) -> Option<IpodBinds> {
++        if let Some(c) = self.mini_controls.take() {
++            return Some(c.into_binds());
++        }
+         Some(self.controls.take()?.into_binds())
+     }
+ }
+@@ -433,10 +580,10 @@ pub struct Ipod4gBoard {
+ }
+ 
+ impl Ipod4gBoard {
+-    fn new(task_spawner: Spawner, irq_pending: irq::Pending) -> Ipod4gBoard {
++    fn new(kind: Kind, task_spawner: Spawner, irq_pending: irq::Pending) -> Ipod4gBoard {
+         use devices::*;
+ 
+-        let mut soc = Pp502x::new(PpModel::Pp5020, task_spawner, irq_pending);
++        let mut soc = Pp502x::new(if kind == Kind::Mini2 { PpModel::Pp5022 } else { PpModel::Pp5020 }, task_spawner, irq_pending);
+ 
+         soc.i2ccon
+             .register_device(0x08, Box::new(i2c::Pcf5060x::new()));
 diff --git a/clicky-core/src/sys/mod.rs b/clicky-core/src/sys/mod.rs
 index bc4ca94..ce12602 100644
 --- a/clicky-core/src/sys/mod.rs

@@ -2,7 +2,7 @@
 # iPodApps
 
 Adds an **Apps** menu to Apple's own software for the third-generation iPod (version 2.3) and, new and so far only in an
-emulator, the monochrome fourth-generation one with the click wheel (version 3.1.1).
+emulator, the monochrome fourth-generation one with the click wheel (version 3.1.1) and both iPod minis (version 1.4.1).
 It lists the apps in a folder on the iPod's disk, so adding one is copying a file.
 Folders inside it work too. Comes
 with **MAC-MAN**, **Snake**, **Simon**, **Sudoku** and **Notes**, a kit for writing more in C, and an iPod 3G system
@@ -51,7 +51,8 @@ shows the song's own artist.
 Songs of 20 minutes or more start where you left them, which is based on
 [Frogger](https://github.com/jrvgr/frogger).
 
-On a **4G** the apps, Notes and the games work, with the buttons on the click wheel. Not there yet: Doom, sound in the
+On a **4G** and the **minis** the apps, Notes and the games work, with the buttons on the click wheel; on a mini they're laid out
+again for its smaller screen. Not there yet: Doom, sound in the
 headphones, and the changes to the music player above.
 
 The apps:
@@ -100,7 +101,7 @@ See [sdk/README.md](sdk/README.md). In short:
 
 ## How it works
 
-The iPod's disk gets this folder (`ipod/Apps` here):
+The iPod's disk gets this folder (`ipod/Apps` here, or `mini/Apps` for a mini):
 
     Apps/Notes.app ...         the apps
     Apps/Games/Snake.app ...   folders of them show up as folders, up to 8 deep
@@ -134,7 +135,7 @@ It borrows Brick's screen, and lives where the code for the Notes screen was.
   [Try it](https://dickfickling.github.io/ipod-apps/phone/) with your own `iPod_2.2.3.ipsw`.
 
 There is no Apple code here. The patcher works on your own firmware file, refuses
-anything but an unmodified 2.3, and never changes the input.
+anything but the unmodified versions above, and never changes the input.
 
 ## License
 

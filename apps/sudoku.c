@@ -228,12 +228,18 @@ static void clock_text(char *out, int s) {
 
 static void show_title(void) {
     char right[12] = "";
+#ifndef MINI
     if (state >= BOARD)
         clock_text(right, game.seconds);
+#endif
     ipod->title("Sudoku", right);
 }
 
 static void go(int to) {
+#ifdef MINI                              /* the board needs the rows of the title bar */
+    if ((to >= BOARD) != (state >= BOARD))
+        ipod->full_screen(to >= BOARD);
+#endif
     state = to;
     wheel_left = 0;
     show_title();
@@ -363,6 +369,9 @@ static void tick(void) {
         part -= 1000;
         game.seconds++;
         show_title();
+#ifdef MINI
+        ipod->redraw();
+#endif
     }
 }
 
@@ -464,6 +473,11 @@ static int button(int b) {
 }
 
 /* ---- drawing ---- */
+#ifdef MINI
+enum { SIDE_X = 108, SIDE_MIDDLE = 122, NUMBER_W = 10, NUMBER_H = 12, NUMBERS_Y = 15, CLEAR_Y = 54, MODE_Y = 70, LEVEL_Y = 97, MINI_SIDE = 1, SIDE_FONT = FONT_TINY };
+#else
+enum { SIDE_X = 110, SIDE_MIDDLE = 133, NUMBER_W = 15, NUMBER_H = 15, NUMBERS_Y = 2, CLEAR_Y = 51, MODE_Y = 72, LEVEL_Y = 92, MINI_SIDE = 0, SIDE_FONT = FONT_SMALL };
+#endif
 static const u8 DIGITS[9][7] = {          /* 5 by 7 */
     { 0x20, 0x60, 0x20, 0x20, 0x20, 0x20, 0x70 }, { 0x70, 0x88, 0x08, 0x10, 0x20, 0x40, 0xf8 },
     { 0x70, 0x88, 0x08, 0x30, 0x08, 0x88, 0x70 }, { 0x10, 0x30, 0x50, 0x90, 0xf8, 0x10, 0x10 },
@@ -519,6 +533,18 @@ static void draw_board(void) {
         count[game.cell[i]]++;
     }
 
+#ifdef MINI                              /* there's no title bar to show it */
+    clock_text(line, state == SOLVED ? best[game.level] : game.seconds);
+    ipod->text(line, SIDE_MIDDLE, state == SOLVED ? 76 : 85, FONT_TINY, CENTER, BLACK);
+    if (state == SOLVED) {
+        ipod->text("Solved", SIDE_MIDDLE, 18, FONT_SMALL, CENTER, BLACK);
+        clock_text(line, game.seconds);
+        ipod->text(line, SIDE_MIDDLE, 36, FONT_SMALL, CENTER, BLACK);
+        ipod->text("Best", SIDE_MIDDLE, 64, FONT_TINY, CENTER, BLACK);
+        ipod->text(LEVELS[game.level], SIDE_MIDDLE, LEVEL_Y, FONT_TINY, CENTER, DARK);
+        return;
+    }
+#endif
     if (state == SOLVED) {
         ipod->text("Solved!", 133, 14, FONT_MENU, CENTER, BLACK);
         clock_text(line, game.seconds);
@@ -536,34 +562,34 @@ static void draw_board(void) {
     }
     /* the numbers: the ones all placed are grey, and while noting, noted ones are boxed */
     for (int n = 1; n <= 9; n++) {
-        int x = 110 + (n - 1) % 3 * 16, y = 2 + (n - 1) / 3 * 16;
+        int x = SIDE_X + (n - 1) % 3 * (NUMBER_W + !MINI_SIDE), y = NUMBERS_Y + (n - 1) / 3 * (NUMBER_H + 1);
         int on = state == PICKING && n == pick;
         int noted = state == PICKING && noting && game.notes[at] >> (n - 1) & 1;
         if (on || noted)
-            ipod->fill(x, y, 15, 15, BLACK);
+            ipod->fill(x, y, NUMBER_W, NUMBER_H, BLACK);
         if (noted)
-            ipod->fill(x + (on ? 2 : 1), y + (on ? 2 : 1), on ? 11 : 13, on ? 11 : 13, WHITE);
-        digit(n, x + 5, y + 4, 1, on && !noted ? WHITE : count[n] >= 9 ? LIGHT : BLACK);
+            ipod->fill(x + (on ? 2 : 1), y + (on ? 2 : 1), NUMBER_W - (on ? 4 : 2), NUMBER_H - (on ? 4 : 2), WHITE);
+        digit(n, x + NUMBER_W / 2 - 2, y + NUMBER_H / 2 - 3, 1, on && !noted ? WHITE : count[n] >= 9 ? LIGHT : BLACK);
     }
     if (state == PICKING) {
         if (pick == CLEAR)
-            ipod->fill(110, 51, 47, 15, BLACK);
-        ipod->text("Clear", 133, 52, FONT_SMALL, CENTER, pick == CLEAR ? WHITE : BLACK);
-        ipod->text(noting ? "Notes" : "Number", 133, 72, FONT_SMALL, CENTER, BLACK);
+            ipod->fill(SIDE_X, CLEAR_Y, 3 * NUMBER_W + 2 * !MINI_SIDE, 15, BLACK);
+        ipod->text("Clear", SIDE_MIDDLE, CLEAR_Y + 1, FONT_SMALL, CENTER, pick == CLEAR ? WHITE : BLACK);
+        ipod->text(noting ? "Notes" : MINI_SIDE ? "Digit" : "Number", SIDE_MIDDLE, MODE_Y, SIDE_FONT, CENTER, BLACK);
     }
-    ipod->text(LEVELS[game.level], 133, 92, FONT_SMALL, CENTER, DARK);
+    ipod->text(LEVELS[game.level], SIDE_MIDDLE, LEVEL_Y, SIDE_FONT, CENTER, DARK);
 }
 
 static void draw_list(void) {
     for (int i = 0; i < rows(); i++) {
         int y = 1 + i * 18, shade = i == row ? WHITE : BLACK, level = i - !!game.going, time;
         if (i == row)
-            ipod->fill(0, y, 160, 18, BLACK);
+            ipod->fill(0, y, SCREEN_W, 18, BLACK);
         ipod->text(level < 0 ? "Continue" : LEVELS[level], 6, y + 1, FONT_MENU, LEFT, shade);
         time = level < 0 ? game.seconds : best[level];
         if (time) {
             clock_text(line, time);
-            ipod->text(line, 154, y + 1, FONT_MENU, RIGHT, shade);
+            ipod->text(line, SCREEN_W - 6, y + 1, FONT_MENU, RIGHT, shade);
         }
     }
 }
@@ -572,7 +598,7 @@ static void draw(void) {
     if (state == LISTING)
         draw_list();
     else if (state == MAKING)
-        ipod->text("Making a puzzle...", 80, 44, FONT_MENU, CENTER, BLACK);
+        ipod->text("Making a puzzle...", SCREEN_W / 2, SCREEN_H / 2 - 9, FONT_MENU, CENTER, BLACK);
     else
         draw_board();
 }

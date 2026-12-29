@@ -1,7 +1,7 @@
 # Putting it on a real iPod
 
-For a third-generation iPod or a monochrome fourth-generation one, from a Mac. **Nobody has put this on a real 4G yet**: it has
-only run in an emulator, and `flash.sh` on images of disks.
+For a third-generation iPod, a monochrome fourth-generation one or an iPod mini, from a Mac. **Nobody has put this on a real 4G
+or mini yet**: there it has only run in an emulator, and `flash.sh` on images of disks.
  `flash.sh` has worked on one real iPod: a 15 GB 3G,
 Mac-formatted, with unmodified 2.3. Other cases have only been tested on disk image files, on
 Linux, so be ready to restore.
@@ -59,6 +59,10 @@ For a **4G** the buttons are Menu and Select until the Apple logo, then Select a
 `iPod_10.3.1.1.ipsw`, which are the same inside. The script refuses a file for another model. If the firmware partition is
 blank it can't tell which model it is, so check. Restart a 4G with Menu and Select.
 
+An **iPod mini** has the same buttons as a 4G. The file is `iPod_3.1.4.1.ipsw` for the first one (`iPod_6.1.4.1.ipsw`, for HP's, is the
+same inside) and `iPod_7.1.4.1.ipsw` for the second, which has its capacity engraved on the back and wheel labels in the colour of the
+case. If you copy the apps yourself, a mini needs `mini/Apps` and not `ipod/Apps`: those are for the bigger screen.
+
 Don't use `sudo` yourself; the script asks for your password. If macOS says "Operation not
 permitted", turn on your terminal app in System Settings > Privacy & Security > Full Disk
 Access, then reopen it.
@@ -73,9 +77,9 @@ Access, then reopen it.
    Apple's updater at its next start.
 4. Shows the disk and the amount, and writes only if you type `flash`.
 5. Reads everything back and compares every byte.
-6. Copies `ipod/Apps` to the iPod, keeping saved games, and ejects it.
+6. Copies `ipod/Apps`, or `mini/Apps` for a mini, to the iPod, keeping saved games, and ejects it.
 
-Then unplug it and hold Menu and Play until the Apple logo.
+Then unplug it and hold Menu and Play until the Apple logo (4G and mini: Menu and Select).
 
 ## Restoring
 
@@ -96,6 +100,7 @@ don't restart the iPod; run the command it prints first.
 
 ## Not tried
 
+- A 4G or a mini.
 - A Windows-formatted iPod, or one with another software version.
 - Whether Apple's updater runs after a whole-firmware write.
 - Restoring a backup to a real iPod.

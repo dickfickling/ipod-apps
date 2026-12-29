@@ -3,7 +3,12 @@
  * What moves is solid black, for the iPod's slow screen; pieces get their shades once they have landed. */
 #include "chip.h"
 
-enum { WIDE = 10, TALL = 18, CELL = 7, LEFT_X = 45, TOP_Y = 1 };
+#ifdef MINI
+enum { CELL = 6, LEFT_X = 40, NAMES_X = 18, NEXT_X = 120, APART = 26 };
+#else
+enum { CELL = 7, LEFT_X = 45, NAMES_X = 21, NEXT_X = 140, APART = 32 };
+#endif
+enum { WIDE = 10, TALL = 18, TOP_Y = 1 };
 /* ---- things to adjust ---- */
 enum { PER_COLUMN = 5, REST = 500, MOVES = 15, FLASH = 320, HURRY = 45 };   /* wheel steps a column; ms before a piece sticks, and how often moving it puts that off */
 static const short FALL[] = { 800, 700, 610, 530, 450, 380, 310, 250, 200, 160, 130, 110, 90, 75, 60 };        /* ms a row, by level */
@@ -19,7 +24,7 @@ static struct {
 } G;
 static struct { int best, sound, level; } settings;            /* sound: 0 all, 1 no music, 2 none */
 static int in_list, row, going, last, turned, in_headphones, tone_ends, tune_on, hurry_ok, new_best;
-static u8 picture[FULL_H * 40] __attribute__((aligned(4)));
+static u8 picture[FULL_H * ROW_BYTES] __attribute__((aligned(4)));
 
 /* ---- sound ---- */
 enum { SPIN, STICK, SLAM, ROW, FOUR, LEVEL, END };
@@ -221,7 +226,7 @@ static void box(int x, int y, int w, int h, int shade) {
     for (int j = y < 0 ? 0 : y; j < y + h && j < FULL_H; j++)
         for (int i = x; i < x + w; i++) {
             int at = 6 - (i & 3) * 2;
-            u8 *b = &picture[j * 40 + (i >> 2)];
+            u8 *b = &picture[j * ROW_BYTES + (i >> 2)];
             *b = (*b & ~(3 << at)) | shade << at;
         }
 }
@@ -241,9 +246,9 @@ static void piece(int kind, int turn, int px, int py, int ghost) {
 }
 static void number(const char *name, int n, int y) {
     char s[12];
-    ipod->text(name, 21, y, FONT_TINY, CENTER, BLACK);
+    ipod->text(name, NAMES_X, y, FONT_TINY, CENTER, BLACK);
     ipod->format(s, "%d", n);
-    ipod->text(s, 21, y + 10, FONT_SMALL, CENTER, BLACK);
+    ipod->text(s, NAMES_X, y + 10, FONT_SMALL, CENTER, BLACK);
 }
 static void draw(void) {
     char s[24];
@@ -279,18 +284,18 @@ static void draw(void) {
     }
     for (int i = 0; i < 2; i++) {
         int k = G.next[i], w = k == 0 ? 4 : k == 1 ? 2 : 3;
-        piece(k, 0, 140 - w * CELL / 2 - (k == 1 ? CELL : 0), 20 + i * 24 - (k == 0 ? 4 : 0), 0);
+        piece(k, 0, NEXT_X - w * CELL / 2 - (k == 1 ? CELL : 0), 20 + i * 24 - (k == 0 ? 4 : 0), 0);
     }
     ipod->screen(picture);
-    ipod->text("Next", 140, 4, FONT_TINY, CENTER, BLACK);
+    ipod->text("Next", NEXT_X, 4, FONT_TINY, CENTER, BLACK);
     number("Score", G.score, 4);
-    number("Level", G.level + 1, 36);
-    number("Lines", G.lines, 68);
+    number("Level", G.level + 1, 4 + APART);
+    number("Lines", G.lines, 4 + 2 * APART);
     if (G.over) {
-        ipod->fill(20, 42, 120, 44, BLACK), ipod->fill(22, 44, 116, 40, WHITE);
-        ipod->text("Game Over", SCREEN_W / 2, 46, FONT_MENU, CENTER, BLACK);
+        ipod->fill(SCREEN_W / 2 - 60, FULL_H / 2 - 22, 120, 44, BLACK), ipod->fill(SCREEN_W / 2 - 58, FULL_H / 2 - 20, 116, 40, WHITE);
+        ipod->text("Game Over", SCREEN_W / 2, FULL_H / 2 - 18, FONT_MENU, CENTER, BLACK);
         ipod->format(s, new_best ? "New best: %d" : "%d points", G.score);
-        ipod->text(s, SCREEN_W / 2, 65, FONT_SMALL, CENTER, BLACK);
+        ipod->text(s, SCREEN_W / 2, FULL_H / 2 + 1, FONT_SMALL, CENTER, BLACK);
     }
 }
 APP(start, draw, tick, button, wheel, stop);

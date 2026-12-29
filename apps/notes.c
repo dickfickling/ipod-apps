@@ -3,7 +3,7 @@
  * entities; other tags are left out. Links are shown as plain text. */
 #include "ipod.h"
 
-enum { ROW = 18, ROWS = 6, LINE = 14, LINES = 7, MAX = 100, SIZE = 40000, DEPTH = 5 };
+enum { ROW = 18, ROWS = LIST_H / ROW, LINE = 14, LINES = LIST_H / LINE, WIDTH = SCREEN_W - 12, MAX = 100, SIZE = 40000, DEPTH = 5 };
 
 typedef struct { char file[48], name[32]; u8 folder; } Item;
 static Item items[MAX];
@@ -178,14 +178,14 @@ static void wrap(void) {
             x += width_at(text + i, &n);
             if (text[i] == ' ')
                 space = i + 1;
-            else if (x > 148) {
+            else if (x > WIDTH) {
                 if (space)
                     i = space;
                 break;
             }
             i += n;
         }
-        if (text[i] == '\n' && !(space == i && x > 148))
+        if (text[i] == '\n' && !(space == i && x > WIDTH))
             i++;
     }
 }
@@ -199,12 +199,12 @@ static void start(void) {
 static void draw_bar(int at, int shown, int total) {
     if (total <= shown)
         return;
-    ipod->fill(151, 0, 9, LIST_H, BLACK);
-    ipod->fill(152, 0, 7, LIST_H - 1, WHITE);
+    ipod->fill(SCREEN_W - 9, 0, 9, LIST_H, BLACK);
+    ipod->fill(SCREEN_W - 8, 0, 7, LIST_H - 1, WHITE);
     int room = LIST_H - 3, bar = room * shown / total;
     if (bar < 6)
         bar = 6;
-    ipod->fill(153, 1 + (room - bar) * at / (total - shown), 5, bar, BLACK);
+    ipod->fill(SCREEN_W - 7, 1 + (room - bar) * at / (total - shown), 5, bar, BLACK);
 }
 
 static void draw(void) {
@@ -222,15 +222,15 @@ static void draw(void) {
         return;
     }
     if (!count)
-        ipod->text("No notes", 80, 44, FONT_MENU, CENTER, BLACK);
-    int w = count > ROWS ? 150 : 160;
+        ipod->text("No notes", SCREEN_W / 2, SCREEN_H / 2 - 9, FONT_MENU, CENTER, BLACK);
+    int w = count > ROWS ? SCREEN_W - 10 : SCREEN_W;
     for (int i = 0; i < ROWS && top + i < count; i++) {
         Item *it = &items[top + i];
         int on = top + i == chosen, y = 1 + i * ROW, shade = on ? WHITE : BLACK;
         ipod->fill(0, y, w, ROW, on ? BLACK : WHITE);
         ipod->text(it->name, 6, y + 1, FONT_MENU, LEFT, shade);
         ipod->fill(w - 14, y, 14, ROW, on ? BLACK : WHITE);
-        ipod->fill(w, y, 160 - w, ROW, WHITE);              /* long names run on into the gap before the bar */
+        ipod->fill(w, y, SCREEN_W - w, ROW, WHITE);              /* long names run on into the gap before the bar */
         if (it->folder)
             ipod->arrow(w, y, shade);
     }

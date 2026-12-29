@@ -331,6 +331,25 @@ file. What differs:
   record that says which model it is must start with 'IsyS' at 0x40017f18.
 - While charging, the OS draws the battery over an app that has the whole screen.
 
+## The minis' software 1.4.1 (seen, in the emulator only)
+
+Nearly the 4G's: `tools/match_os.py` finds almost everything, and the same memory is free, so the system and the apps go at the same
+addresses. The first mini's file (iPod_3.1.4.1) and HP's (iPod_6.1.4.1) hold the same OS. What differs from the 4G:
+
+- The screen is 138x110, and a row of a picture is 36 bytes. Menus are in Espy Sans, with five rows of 18.
+- Commands: Notes 0x21f2, Brick 0x205a, Games 0x1c7e, Extras 0x1c76.
+- First mini: PP5020, board 0x40013. The buttons and the wheel are on GPIO pins, not the 4G's controller.
+- Second mini: PP5022, board 0x70002. The pointer to the record that says which model it is lives at 0x4001ff1c, and the screen is on
+  a serial port: 0x74 starts a command and 0x76 data.
+
+The loader's code is where Notes' Instructions were, in Dutch and Finnish. Nothing else uses them: the file the OS makes holds only
+`<INSTRUCTIONS>`, which Apple's Notes replaced with the text. Ours takes it for a tag and shows a blank note, on every model.
+
+## Cards over 137 GB
+
+The 4G's and the minis' OS can address them: it reads the drive's 48-bit size and has the commands for it (0x25, 0x35, 0xea). The 3G's
+can't. Disk mode has its own code, which is encrypted in the updater and wasn't looked at, and nothing here has run on such a card.
+
 ## When only a real iPod crashes
 
 After an exception the OS calls what's at 0x37b0dc, if that isn't 0, and then restarts (0x132e6c). It passes the kind in r0: 1

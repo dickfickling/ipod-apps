@@ -1,7 +1,8 @@
 /* Snake. Next turns right, previous turns left; it speeds up as it eats. */
 #include "ipod.h"
 
-enum { W = 26, H = 17, CELLS = W * H, CELL = 6 };
+enum { CELL = 6, W = (SCREEN_W - 4) / CELL, H = (SCREEN_H - 5) / CELL, CELLS = W * H };
+enum { WIDE = W * CELL + 4, TALL = H * CELL + 4, X0 = (SCREEN_W - WIDE) / 2 };      /* with its border */
 enum { READY, PLAYING, OVER };
 typedef struct { u8 x, y; } Pos;
 
@@ -39,7 +40,7 @@ static void reset(void) {
     len = 5;
     head = 4;
     for (int i = 0; i < 5; i++)
-        body[i] = (Pos){ 6 + i, 12 };
+        body[i] = (Pos){ 6 + i, H - 5 };
     place_food();
     show_score();
 }
@@ -108,23 +109,23 @@ static int button(int b) {
 }
 
 static void banner(const char *s) {
-    ipod->fill(24, 37, 112, 29, BLACK);
-    ipod->fill(26, 39, 108, 25, WHITE);
-    ipod->text(s, 80, 44, FONT_MENU, CENTER, BLACK);
+    ipod->fill(SCREEN_W / 2 - 56, SCREEN_H / 2 - 16, 112, 29, BLACK);
+    ipod->fill(SCREEN_W / 2 - 54, SCREEN_H / 2 - 14, 108, 25, WHITE);
+    ipod->text(s, SCREEN_W / 2, SCREEN_H / 2 - 9, FONT_MENU, CENTER, BLACK);
 }
 
 static void draw(void) {
-    ipod->fill(0, 1, 160, 106, BLACK);
-    ipod->fill(1, 2, 158, 104, WHITE);
+    ipod->fill(X0, 1, WIDE, TALL, BLACK);
+    ipod->fill(X0 + 1, 2, WIDE - 2, TALL - 2, WHITE);
     /* join each cell to the next so the body reads as one line */
     for (int i = 0; i < len; i++) {
         Pos a = *cell(i), b = i + 1 < len ? *cell(i + 1) : a;
         int x = a.x < b.x ? a.x : b.x, y = a.y < b.y ? a.y : b.y;
-        ipod->fill(2 + x * CELL, 3 + y * CELL, a.x == b.x ? 5 : 11, a.y == b.y ? 5 : 11, BLACK);
+        ipod->fill(X0 + 2 + x * CELL, 3 + y * CELL, a.x == b.x ? 5 : 11, a.y == b.y ? 5 : 11, BLACK);
     }
-    ipod->fill(4 + cell(0)->x * CELL, 5 + cell(0)->y * CELL, 1, 1, WHITE);
+    ipod->fill(X0 + 4 + cell(0)->x * CELL, 5 + cell(0)->y * CELL, 1, 1, WHITE);
     static const u8 APPLE[] = { 0x70, 0xf8, 0xd8, 0xf8, 0x70 };
-    ipod->image(APPLE, 2 + food.x * CELL, 3 + food.y * CELL, 5, 5, BLACK);
+    ipod->image(APPLE, X0 + 2 + food.x * CELL, 3 + food.y * CELL, 5, 5, BLACK);
     if (state != PLAYING)
         banner(state == READY ? "Press Select" : "Game Over");
 }

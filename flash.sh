@@ -1,8 +1,10 @@
 #!/bin/bash
-# Put the Apps firmware on your own third-generation iPod or monochrome 4G, or put a backup back. See FLASHING.md.
+# Put the Apps firmware on your own third-generation iPod, monochrome 4G or iPod mini, or put a backup back. See FLASHING.md.
 #
 #   ./flash.sh [path/to/iPod_2.2.3.ipsw]          a 3G
 #   ./flash.sh path/to/iPod_4.3.1.1.ipsw          a 4G; iPod_10.3.1.1.ipsw is the same
+#   ./flash.sh path/to/iPod_3.1.4.1.ipsw          a first iPod mini; iPod_6.1.4.1.ipsw is the same
+#   ./flash.sh path/to/iPod_7.1.4.1.ipsw          a second iPod mini
 #   ./flash.sh --restore ipod-backups/<folder>
 #
 # For macOS (bash 3.2). Writes only inside the firmware partition of the disk you pick.
@@ -19,6 +21,8 @@ die() { printf '\n%s\n' "$*" >&2; exit 1; }
 usage() {
     say "Usage: ./flash.sh [path/to/iPod_2.2.3.ipsw]        a 3G"
     say "       ./flash.sh path/to/iPod_4.3.1.1.ipsw        a monochrome 4G"
+    say "       ./flash.sh path/to/iPod_3.1.4.1.ipsw        a first iPod mini"
+    say "       ./flash.sh path/to/iPod_7.1.4.1.ipsw        a second iPod mini"
     say "       ./flash.sh --restore ipod-backups/<folder>"
     exit 1
 }
@@ -168,7 +172,7 @@ interrupted() {
     printf '\n\nInterrupted while writing. The firmware may be half written.\n'
     printf 'Leave the iPod in disk mode and run:\n\n    '
     restore_command "$UNDO"
-    printf '\n(If it is unplugged, hold Menu and Play, then Previous and Next, to get disk mode back.)\n'
+    printf '\n(If it is unplugged, see FLASHING.md for how to get disk mode back.)\n'
     exit 130
 }
 
@@ -239,7 +243,7 @@ find_volume() {
 copy_apps() {
     local vol=$1
     (
-        cd "$HERE/ipod" || exit 1
+        cd "$HERE/$FILES" || exit 1
         find Apps -type d ! -name '._*' ! -path 'Apps/Data*' | while IFS= read -r f; do
             mkdir -p "$vol/$f" || exit 1
             rm -f "$vol/$(dirname "$f")/._$(basename "$f")"
@@ -262,13 +266,13 @@ install_apps() {
     if [ -z "$vol" ]; then
         say "The iPod's volume didn't mount. The firmware is in place; copy this folder to the"
         say "top level of the iPod yourself, then eject it:"
-        say "    $HERE/ipod/Apps"
+        say "    $HERE/$FILES/Apps"
         return 1
     fi
     if ! copy_apps "$vol"; then
         say "Copying to $vol failed. The firmware is in place; copy this folder to the top level"
         say "of the iPod yourself, then eject it:"
-        say "    $HERE/ipod/Apps"
+        say "    $HERE/$FILES/Apps"
         return 1
     fi
     sync
@@ -300,8 +304,8 @@ command -v diskutil >/dev/null 2>&1 || die "diskutil not found. This script is f
 python3 -c '' >/dev/null 2>&1 || die "python3 is needed. Install it with: xcode-select --install"
 command -v shasum >/dev/null 2>&1 || die "shasum not found."
 if [ "$MODE" = install ]; then
-    [ -f "$IPSW" ] || die "No firmware file at $IPSW. Give the path to your iPod_2.2.3.ipsw, or for a 4G iPod_4.3.1.1.ipsw."
-    [ -d "$HERE/ipod/Apps" ] || die "$HERE/ipod/Apps is missing."
+    [ -f "$IPSW" ] || die "No firmware file at $IPSW. Give the path to your iPod_2.2.3.ipsw, or for another model its own: see FLASHING.md."
+    [ -d "$HERE/ipod/Apps" ] && [ -d "$HERE/mini/Apps" ] || die "The Apps folders are missing from $HERE."
 else
     check_backup "$FROM"
     FROM=$(cd "$FROM" && pwd) || die "Couldn't open the backup folder."
@@ -311,8 +315,8 @@ WORK=$(mktemp -d) || die "Couldn't make a temporary folder."
 trap 'rm -rf "$WORK"' EXIT
 
 say "Charge the iPod first: a 3G does not charge over USB."
-say "Disk mode, 3G: hold Menu and Play until the Apple logo, then immediately hold Previous and Next."
-say "           4G: hold Menu and Select until the Apple logo, then immediately hold Select and Play."
+say "Disk mode, 3G:   hold Menu and Play until the Apple logo, then immediately hold Previous and Next."
+say "     4G and mini: hold Menu and Select until the Apple logo, then immediately hold Select and Play."
 say "Connect it to this Mac. Your password is needed to read and write the disk."
 say ""
 sudo -v || die "sudo failed. Nothing was changed."
@@ -326,7 +330,15 @@ if [ "$MODE" = install ]; then
     plan=$(python3 "$ONDISK" plan "$CURRENT" "$IPSW" "$WORK/plan") || die "Nothing was changed."
     how=$(field "$plan" how)
     model=$(field "$plan" model)
-    [ "$model" = 4G ] && software=3.1.1 || software=2.3
+    FILES=ipod
+    case $model in
+        3G) software=2.3 ;;
+        4G) software=3.1.1 ;;
+        mini*)
+            software=1.4.1 FILES=mini
+            [ "$model" = mini1 ] && model="first iPod mini" || model="second iPod mini" ;;
+        *) die "Unexpected model. Nothing was changed." ;;
+    esac
 else
     UNDO=$FROM
     plan=$(python3 "$ONDISK" undo "$CURRENT" "$FROM/start-of-disk.img" "$WORK/plan") ||
@@ -351,7 +363,7 @@ case $how in
             say "The firmware file is for a $model. Stop here if yours is anything else."
         fi
         say "The whole firmware will be written, and at the next start the iPod runs Apple's own"
-        say "updater. Have a FireWire charger ready." ;;
+        say "updater. Have a charger ready (for a 3G, a FireWire one)." ;;
     restore)
         say "Restoring from $FROM, which says:"
         sed 's/^/    /' "$FROM/about.txt" 2>/dev/null ;;
@@ -375,8 +387,8 @@ fi
 [ "$result" -ne 0 ] || eject_disk
 
 say ""
-say "To restart the iPod: unplug it, then hold Menu and Play until the Apple logo (4G: Menu and Select)."
-case $how in other|blank) say "Then connect the FireWire charger and let Apple's updater finish." ;; esac
+say "To restart the iPod: unplug it, then hold Menu and Play until the Apple logo (4G and mini: Menu and Select)."
+case $how in other|blank) say "Then connect the charger and let Apple's updater finish." ;; esac
 if [ "$MODE" = install ]; then
     if [ "$count" -ne 0 ]; then
         say "To undo this:"

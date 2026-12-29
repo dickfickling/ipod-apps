@@ -7,7 +7,11 @@
  * level is a new maze. */
 #include "ipod.h"
 
-enum { W = 13, H = 8, CW = 12, CH = 13, X0 = 1, Y0 = 1, PODS = 3 };
+#ifdef MINI                                 /* cells of 12 by 12 leave the players a pixel shorter */
+enum { W = 11, H = 7, CW = 12, CH = 12, X0 = 2, Y0 = 1, PODS = 3, POD_H = 10 };
+#else
+enum { W = 13, H = 8, CW = 12, CH = 13, X0 = 1, Y0 = 1, PODS = 3, POD_H = 11 };
+#endif
 enum { READY, PLAYING, CAUGHT, CLEARED, OVER };
 enum { CELL = 12000 };                      /* how far it is from one cell to the next */
 enum { DOT = 1, BATTERY };
@@ -349,9 +353,15 @@ static void start(void) {
 
 /* ---- drawing ---- */
 /* 7 by 11: a cross-looking music player, and what's on it when its screen is on and off */
+#ifdef MINI
+static const u8 POD[] = { 0x7c, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0x7c };
+static const u8 LIT[] = { 0x7c, 0x82, 0xc6, 0xaa, 0xfe, 0x82, 0x92, 0xaa, 0x92, 0x7c };
+static const u8 UNLIT[] = { 0x7c, 0xfe, 0xfe, 0xfe, 0xfe, 0x82, 0x92, 0xaa, 0x92, 0x7c };
+#else
 static const u8 POD[] = { 0x7c, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0x7c };
 static const u8 LIT[] = { 0x7c, 0x82, 0xc6, 0xaa, 0x82, 0xfe, 0x82, 0x92, 0xaa, 0x92, 0x7c };
 static const u8 UNLIT[] = { 0x7c, 0xfe, 0xfe, 0xfe, 0xfe, 0xfe, 0x82, 0x92, 0xaa, 0x92, 0x7c };
+#endif
 static const u8 POWER[] = { 0x38, 0xfe, 0x82, 0xba, 0xba, 0x82, 0xfe };
 
 /* The laptop, from the side: a thin lid and a thicker base, hinged at the back. It flaps
@@ -373,15 +383,15 @@ static void draw_mac(void) {
             if (x >= 0 && x < 10 && y >= 0 && y < 10)
                 bits[y * 2 + (x >> 3)] |= 0x80 >> (x & 7);
         }
-    ipod->image(bits, px(&mac) + 2, py(&mac) + 3, 10, 10, BLACK);
+    ipod->image(bits, px(&mac) + 2, py(&mac) + CH - 10, 10, 10, BLACK);
 }
 
 static void banner(const char *a, const char *b) {
-    ipod->fill(20, 32, 120, b ? 42 : 27, BLACK);
-    ipod->fill(22, 34, 116, b ? 38 : 23, WHITE);
-    ipod->text(a, 80, 38, FONT_MENU, CENTER, BLACK);
+    ipod->fill(SCREEN_W / 2 - 60, SCREEN_H / 2 - 21, 120, b ? 42 : 27, BLACK);
+    ipod->fill(SCREEN_W / 2 - 58, SCREEN_H / 2 - 19, 116, b ? 38 : 23, WHITE);
+    ipod->text(a, SCREEN_W / 2, SCREEN_H / 2 - 15, FONT_MENU, CENTER, BLACK);
     if (b)
-        ipod->text(b, 80, 55, FONT_SMALL, CENTER, BLACK);
+        ipod->text(b, SCREEN_W / 2, SCREEN_H / 2 + 2, FONT_SMALL, CENTER, BLACK);
 }
 
 static void draw(void) {
@@ -409,9 +419,9 @@ static void draw(void) {
     for (y = 0; y < H; y++)
         for (x = 0; x < W; x++)
             if (food[y][x] == DOT)
-                ipod->fill(X0 + x * CW + 6, Y0 + y * CH + 7, 2, 2, BLACK);
+                ipod->fill(X0 + x * CW + 6, Y0 + y * CH + CH - 6, 2, 2, BLACK);
             else if (food[y][x])
-                ipod->image(POWER, X0 + x * CW + 3, Y0 + y * CH + 4, 7, 7, BLACK);
+                ipod->image(POWER, X0 + x * CW + 3, Y0 + y * CH + CH - 9, 7, 7, BLACK);
     if (state != CAUGHT || (now - since) / 160 % 2 == 0)
         draw_mac();
     int dark = dark_until - now;
@@ -419,8 +429,8 @@ static void draw(void) {
         int cx = px(&pods[i]) + 4, cy = py(&pods[i]) + 2;
         /* they flicker just before they come back */
         int off = is_dark(i) && (dark > 1200 || dark / 200 % 2);
-        ipod->image(POD, cx, cy, 7, 11, COLOUR[i]);
-        ipod->image(off ? UNLIT : LIT, cx, cy, 7, 11, BLACK);
+        ipod->image(POD, cx, cy, 7, POD_H, COLOUR[i]);
+        ipod->image(off ? UNLIT : LIT, cx, cy, 7, POD_H, BLACK);
     }
     char s[32];
     if (state == READY) {

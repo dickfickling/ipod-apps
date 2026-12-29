@@ -4,7 +4,7 @@
 #include "ipod.h"
 
 enum { ROOM = 32 * 1024, PAGE = 4096, KEPT = 4, PER_FILE = (64 << 20) / PAGE, LINES = 1900, TOC = 2900, RECENT = 12, DEEP = 24, NAME = 44 };
-enum { LINE_H = 13, SHOWN = 8, WIDTH = 154, HEADING = 0x8000 };
+enum { LINE_H = 13, SHOWN = SCREEN_H / LINE_H, WIDTH = SCREEN_W - 6, HOME_ROWS = (SCREEN_H - 17) / 18, LIST_ROWS = LIST_H / 18, HEADING = 0x8000 };
 #define FOLDER "Apps/Data/Wikipedia/"
 typedef struct { int file, place, idx; } Spot;                 /* an article: which text file, where its block is, which part of it */
 typedef struct { Spot spot; int part, at; char name[NAME]; } Visit;    /* and how far in */
@@ -411,7 +411,7 @@ static void follow(void) {
 
 /* ---- search ---- */
 static const char LETTERS[] = "abcdefghijklmnopqrstuvwxyz 0123456789";
-enum { CHOICES = sizeof LETTERS - 1, ROWS = 5 };
+enum { CHOICES = sizeof LETTERS - 1, ROWS = (SCREEN_H - 42) / 13 };
 static char typed[28];
 static int choice, asked;                                      /* asked: how many letters we've looked up */
 static u8 useless[CHOICES];                                    /* 1: no title goes on with it */
@@ -613,15 +613,15 @@ static void draw(void) {
         ipod->text("tools/wikipedia.py", SCREEN_W / 2, 56, FONT_SMALL, CENTER, BLACK);
         ipod->text("from ipod-apps", SCREEN_W / 2, 72, FONT_SMALL, CENTER, BLACK);
     } else if (screen == HOME) {
-        int from = first_shown(home_rows(), 5);
-        for (int i = from; i < home_rows() && i < from + 5; i++) list_row((i - from) * 18, i == 0 ? "Search" : i == 1 ? "Random Article" : past.seen[i - 2].name, 0, i == row, i < 2);
-        ipod->fill(0, 91, SCREEN_W, 1, LIGHT);
+        int from = first_shown(home_rows(), HOME_ROWS);
+        for (int i = from; i < home_rows() && i < from + HOME_ROWS; i++) list_row((i - from) * 18, i == 0 ? "Search" : i == 1 ? "Random Article" : past.seen[i - 2].name, 0, i == row, i < 2);
+        ipod->fill(0, HOME_ROWS * 18 + 1, SCREEN_W, 1, LIGHT);
         ipod->format(s, "%s, %s. CC BY-SA", info.name, info.date);
         if (ipod->text_width(s, FONT_TINY) > SCREEN_W - 4) ipod->format(s, "%s. CC BY-SA", info.name);
-        ipod->text(s, SCREEN_W / 2, 95, FONT_TINY, CENTER, BLACK);
+        ipod->text(s, SCREEN_W / 2, HOME_ROWS * 18 + 5, FONT_TINY, CENTER, BLACK);
     } else if (screen == CONTENTS) {
-        int from = first_shown(toc_rows(), 6);
-        for (int i = from; i < toc_rows() && i < from + 6; i++) {
+        int from = first_shown(toc_rows(), LIST_ROWS);
+        for (int i = from; i < toc_rows() && i < from + LIST_ROWS; i++) {
             int inset = 0;
             if (i) {
                 const u8 *p = toc_at(i - 1);
@@ -654,7 +654,7 @@ static void draw(void) {
             s[0] = LETTERS[choice] == ' ' ? '_' : LETTERS[choice];
             ipod->text(s, SCREEN_W / 2, 22, FONT_MENU, CENTER, BLACK);
         } else ipod->fill(0, 18, SCREEN_W, 1, BLACK);
-        if (!hit_count) ipod->text("No such title", SCREEN_W / 2, 60, FONT_SMALL, CENTER, BLACK);
+        if (!hit_count) ipod->text("No such title", SCREEN_W / 2, SCREEN_H / 2 + 7, FONT_SMALL, CENTER, BLACK);
         for (int i = 0; i < hit_count && i < (screen == SEARCH ? ROWS : ROWS + 1); i++, y += screen == SEARCH ? 13 : 14) {
             int on = screen == RESULTS && i == picked;
             if (on) ipod->fill(0, y, SCREEN_W, 14, BLACK);

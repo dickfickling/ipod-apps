@@ -9,6 +9,13 @@
 #include "chip.h"
 
 enum { ONE = 65536, STEP = 4, MID2 = 107 };                    /* MID2: twice the middle of the playfield */
+enum { TABLE_H = 128 };
+#ifdef MINI
+enum { X = 128 };                                              /* the middle of the scoreboard */
+static int view, view_to;                                      /* the first row of the table that's on the screen, which is shorter */
+#else
+enum { X = 139 };
+#endif
 #define PX(n) ((int)((n) * 65536.0))
 #define SPEED(n) ((int)((n) * 65536.0 * STEP / 1000))          /* pixels a second */
 #define MS(n) ((n) / STEP)
@@ -59,7 +66,7 @@ int in_list, row, going, keys, wait_release, left_over, last, silent, tone_ends,
 static struct { int pace, help, best, plain, sound; } settings;       /* sound: 0 all, 1 no music, 2 none */
 static Seg segs[SEGS];
 static int based;                                              /* once the still part of the picture is drawn */
-static u8 base[FULL_H * 40] __attribute__((aligned(4))), picture[FULL_H * 40] __attribute__((aligned(4)));
+static u8 base[TABLE_H * ROW_BYTES] __attribute__((aligned(4))), picture[TABLE_H * ROW_BYTES] __attribute__((aligned(4)));
 
 /* ---- helpers ---- */
 static int root(u32 n) {
@@ -496,12 +503,12 @@ static void stop(void) {
 
 /* ---- pictures: 0 is white and 3 black, as in the buffer ---- */
 static void dot(u8 *p, int x, int y, int shade) {
-    if ((u32)x >= SCREEN_W || (u32)y >= FULL_H) return;
-    u8 *b = &p[y * 40 + (x >> 2)];
+    if ((u32)x >= SCREEN_W || (u32)y >= TABLE_H) return;
+    u8 *b = &p[y * ROW_BYTES + (x >> 2)];
     int at = 6 - (x & 3) * 2;
     *b = (*b & ~(3 << at)) | shade << at;
 }
-static int shade_at(const u8 *p, int x, int y) { return p[y * 40 + (x >> 2)] >> (6 - (x & 3) * 2) & 3; }
+static int shade_at(const u8 *p, int x, int y) { return p[y * ROW_BYTES + (x >> 2)] >> (6 - (x & 3) * 2) & 3; }
 static void mix(u8 *p, int x, int y, int level) {              /* 0 to 48, dithered */
     static const u8 ORDER[] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
     int shade = (level + ORDER[(y & 3) * 4 + (x & 3)]) >> 4;
@@ -551,7 +558,7 @@ static void draw_picture(u8 *p) {
     /* rays from between the flippers, fading towards them so that the ball is clear where it counts */
     static const signed char RAY[][2] = { { 100, 7 }, { 96, 27 }, { 88, 47 }, { 76, 65 }, { 60, 80 }, { 41, 91 }, { 21, 98 },
         { 0, 100 }, { -21, 98 }, { -41, 91 }, { -60, 80 }, { -76, 65 }, { -88, 47 }, { -96, 27 }, { -100, 7 } };
-    for (int y = 0; y < FULL_H; y++) {
+    for (int y = 0; y < TABLE_H; y++) {
         int strength = (112 - y) / 5, wall = 0;
         if (strength > 18) strength = 18;
         for (int x = 0; x < 118; x++) {
@@ -586,9 +593,11 @@ static void draw_picture(u8 *p) {
         box(p, x - 1, 13, 3, 6, 3), dot(p, x, 12, 3), dot(p, x, 19, 3);
         dot(p, x, 14, 0);
     }
-    box(p, 118, 0, SCREEN_W - 118, FULL_H, 3);                 /* the scoreboard */
-    line(p, 119, 0, 119, FULL_H - 1, 1);
+    box(p, 118, 0, SCREEN_W - 118, TABLE_H, 3);                 /* the scoreboard */
+    line(p, 119, 0, 119, TABLE_H - 1, 1);
+#ifndef MINI
     for (int y = 98; y < 100; y++) for (int x = 122; x < 158; x += 2) dot(p, x + (y & 1), y, 1);
+#endif
 }
 /* a lamp in the table, an arrow pointing left or right */
 static void arrow(u8 *p, int x, int y, int way, int on) {
@@ -598,8 +607,13 @@ static void arrow(u8 *p, int x, int y, int way, int on) {
 static void draw_list(void) {
     static const char *const names[] = { "Continue", "New Game", "Ball Speed", "Flipper Help", "Table", "Sound" };
     char s[24];
-    for (int i = 0; i < 5 + going; i++) {
-        int what = i + !going, y = i * 18, ink = i == row ? WHITE : BLACK;
+#ifdef MINI                                                    /* one row fewer than there can be */
+    int from = row > 4 ? row - 4 : 0;
+#else
+    enum { from = 0 };
+#endif
+    for (int i = from; i < 5 + going; i++) {
+        int what = i + !going, y = (i - from) * 18, ink = i == row ? WHITE : BLACK;
         if (i == row) ipod->fill(0, y, SCREEN_W, 18, BLACK);
         ipod->text(names[what], 6, y + 1, FONT_MENU, LEFT, ink);
         if (what == 2) ipod->format(s, "%d%%", PACE[settings.pace]);
@@ -612,8 +626,9 @@ static void draw_list(void) {
     }
 }
 static void draw(void) {
-    enum { X = 139 };                                          /* the middle of the scoreboard */
+#ifndef MINI
     static const signed char AROUND[][2] = { { 0, -10 }, { 7, -7 }, { 10, 0 }, { 7, 7 }, { 0, 10 }, { -7, 7 }, { -10, 0 }, { -7, -7 } };
+#endif
     u8 *p = picture;
     char s[16];
     int plain = settings.plain, ink = plain ? BLACK : WHITE, pull = G.state == READY ? G.pull / 180 : 0;
@@ -630,9 +645,11 @@ static void draw(void) {
         }
         if (!plain) {
             draw_picture(base);
+#ifndef MINI
             disc(base, X, 82, 190, 1);                         /* a click wheel, with lamps on it */
             disc(base, X, 82, 26, 3);
             disc(base, X, 82, 17, 0);
+#endif
         }
         for (int i = 0; i < 3; i++) bumper(base, i, 0);
         based = 1;
@@ -669,18 +686,44 @@ static void draw(void) {
     }
     if (G.state == READY || G.quiet) {                         /* the plunger, and its spring */
         box(p, 108, REST_Y + 5 + pull, 7, 2, 3);
-        for (int y = REST_Y + 7 + pull; y < FULL_H; y++) box(p, 109, y, 5, 1, y & 1 ? 3 : 0);
+        for (int y = REST_Y + 7 + pull; y < TABLE_H; y++) box(p, 109, y, 5, 1, y & 1 ? 3 : 0);
     }
     int bx = (G.x + ONE / 2) >> 16, by = ((G.y + ONE / 2) >> 16) + pull;
     if (G.state != WAIT && G.state != OVER) {
         if (!plain)
             for (int j = -4; j <= 4; j++)                      /* its edge, but not over the walls */
                 for (int i = -4; i <= 4; i++)
-                    if (i * i + j * j <= 21 && (u32)(by + j) < FULL_H && bx + i < 118 && bx + i >= 0 && shade_at(p, bx + i, by + j) < 3) dot(p, bx + i, by + j, 0);
+                    if (i * i + j * j <= 21 && (u32)(by + j) < TABLE_H && bx + i < 118 && bx + i >= 0 && shade_at(p, bx + i, by + j) < 3) dot(p, bx + i, by + j, 0);
         disc(p, bx, by, 13, 3);
         if (!plain) dot(p, bx - 1, by - 2, 0), dot(p, bx - 2, by - 1, 0), dot(p, bx - 1, by - 1, 0);
     }
     int saying = G.say_until > G.now || G.state == OVER || (G.state == READY && !G.saved);
+#ifdef MINI
+    /* Up when the ball is high on the table, down when it's near the flippers, and in between as it was */
+    if (G.state == READY || G.state == WAIT || G.state == OVER || by > 78) view_to = TABLE_H - FULL_H;
+    else if (by < 44) view_to = 0;
+    view += view_to > view ? 2 : view_to < view ? -2 : 0;
+    for (int i = 0; i < BALLS; i++) {                          /* balls: played, this one, to come */
+        disc(p, X, view + 86 + i * 9, 10, plain ? 3 : 1);
+        disc(p, X, view + 86 + i * 9, 5, i + 1 < G.ball || G.state == OVER ? plain ? 0 : 3 : plain ? 3 : 0);
+    }
+    if (saying) box(p, 0, by - view < FULL_H / 2 ? view + FULL_H - 12 : view, 118, 12, 3);
+    ipod->screen(p + view * ROW_BYTES);
+    ipod->format(s, "%d", G.score);                            /* the score goes down the side, with a gap at the thousands */
+    int digits = 0, y = 2;
+    while (s[digits]) digits++;
+    for (int i = 0; i < digits; i++) {
+        char one[2] = { s[i], 0 };
+        ipod->text(one, X + 1, y, FONT_TINY, CENTER, ink);
+        y += (digits - i) % 3 == 1 ? 12 : 9;
+    }
+    if (G.times > 1 && digits < 7) ipod->format(s, "x%d", G.times), ipod->text(s, X + 1, 67, FONT_TINY, CENTER, ink);
+    if (saying) {
+        char all[48];
+        ipod->format(all, "%s %s", G.say[0], G.say[1]);
+        ipod->text(all, 59, by - view < FULL_H / 2 ? FULL_H - 11 : 1, FONT_TINY, CENTER, WHITE);
+    }
+#else
     if (!plain) {
         int chase = saying || G.lit ? G.now / MS(120) & 7 : 8;
         for (int i = 0; i < BALLS; i++) {                      /* balls: played, this one, to come */
@@ -708,5 +751,6 @@ static void draw(void) {
     ipod->text(G.state == OVER && best ? "New best" : "Best", X, 102, FONT_TINY, CENTER, ink);
     ipod->format(s, "%d", settings.best);
     ipod->text(s, X, 113, FONT_TINY, CENTER, ink);
+#endif
 }
 APP(.start = start, .draw = draw, .tick = tick, .button = button, .wheel = wheel, .stop = stop);

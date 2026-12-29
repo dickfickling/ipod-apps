@@ -42,14 +42,18 @@ the addresses apply.
 **The monochrome 4G** (27 December 2026) runs Apps in the emulator and has never been on a real one. The code is shared:
 `MODEL` is 3 or 4, addresses are in `system/ipod3g.h` and `ipod4g.h`, `MUSIC` 0 leaves out what isn't done for a model, and it
 loads `apps4g.sys`. Both models' files go in the same `Apps` folder and the `.app` files are the same. **A change for one must
-leave the other's files as they were**: compare them before and after `make.py`. `tools/emu4g.py` runs it. Next are the two
-minis: 138x110, so every app needs a second layout; `tools/match_os.py` finds the addresses.
+leave the other's files as they were**: compare them before and after `make.py`. `tools/emu4g.py` runs it.
+
+**The two iPod minis** (29 December 2026): the same, and also never on a real one. `MODEL` is 11 for the first and 12 for the second,
+with `system/ipodmini1.h` and `ipodmini2.h`, `appsm1.sys` and `appsm2.sys`. The screen is 138x110, so the apps are built again with
+`MINI` defined, into `mini/Apps`. `tools/emu4g.py --ipsw iPod_7.1.4.1.ipsw` runs one. What to look at first on a real one: whether
+it starts, the wheel in games, and what the battery is drawn over while charging.
 
 ## Set up
 
     pip install ziglang pyelftools capstone pillow      # --break-system-packages if it complains
     export IPOD_IPSW=/path/to/iPod_2.2.3.ipsw           # ask the owner for it; never commit it
-    export IPOD4G_IPSW=/path/to/iPod_4.3.1.1.ipsw       # the same for the 4G
+    export IPOD4G_IPSW=/path/to/iPod_4.3.1.1.ipsw       # the same for the 4G; the minis' go to --ipsw
     NO_BUILD=1 ./setup.sh $IPOD_IPSW                    # clones and patches clicky, patches the firmware
     tools/fw.py unpack $IPOD_IPSW                       # work/osos.bin, for disassembly
 

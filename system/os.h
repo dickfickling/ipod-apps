@@ -21,16 +21,27 @@ typedef u8 View;
 #ifndef MODEL
 #define MODEL 3
 #endif
+/* 3 and 4 are those generations; 11 and 12 are the two minis */
 #if MODEL == 4
 #include "ipod4g.h"
+#elif MODEL == 11
+#include "ipodmini1.h"
+#elif MODEL == 12
+#include "ipodmini2.h"
 #else
 #include "ipod3g.h"
 #endif
 
 /* drawing */
 
-/* the screen's memory: 128 rows of 160 pixels, 2 bits each. Drawing goes here, and then to the display */
-enum { PICTURE_W = 40, PICTURE_H = 128 };            /* bytes, rows */
+/* the screen's memory: 128 rows of 160 pixels, 2 bits each, or 110 rows of 138 on a mini. Drawing goes here, and then to the
+ * display */
+#if MODEL > 10
+#define MINI                                         /* also for sdk/ipod.h */
+enum { PICTURE_W = 36, PICTURE_H = 110, PIXELS_W = 138 };
+#else
+enum { PICTURE_W = 40, PICTURE_H = 128, PIXELS_W = 160 };     /* bytes, rows, pixels */
+#endif
 
 /* events and timing */
 

@@ -16,7 +16,11 @@
 #define MODE    (*(u32 *)(SYSTEM_BASE - 4))
 #define PAUSED  (*(u32 *)(SYSTEM_BASE - 8))   /* Brick's V_RUN while Apps has the screen */
 enum { BRICK, APPS };
-#if MODEL == 4
+#if MODEL == 11
+#define SYSTEM_FILE "Apps\\System\\appsm1.sys"
+#elif MODEL == 12
+#define SYSTEM_FILE "Apps\\System\\appsm2.sys"
+#elif MODEL == 4
 #define SYSTEM_FILE "Apps\\System\\apps4g.sys"
 #else
 #define SYSTEM_FILE "Apps\\System\\apps.sys"
@@ -26,16 +30,28 @@ enum { BRICK, APPS };
  * instruction and carry on with the original. */
 #define ORIGINAL(name, saved, next) \
     __asm__(".section .a,\"ax\",%progbits\n" #name ": push {" saved "}\n ldr pc, =" #next "\n .ltorg\n")
-#if MODEL == 4
-#define DO_COMMAND 0x09cf04
-#define NEW_GAME   0x0be8d4
+#if MODEL != 3
 #define LOAD  ".e"                /* which hole each goes in: see loader4g.ld */
 #define KEY   ".f"
 #define EVENT ".d"
 #define TITLE ".g"
-ORIGINAL(brick_draw, "r4-r8, lr", 0x58bcc);
-ORIGINAL(brick_event, "r3-r7, lr", 0x7fbb8);
-ORIGINAL(brick_title, "r3-r9, lr", 0x72d84);
+#if MODEL == 4
+#define DO_COMMAND 0x09cf04
+#define NEW_GAME   0x0be8d4
+#define AFTER(four, one, two) four
+#elif MODEL == 11
+#define DO_COMMAND 0x097864
+#define NEW_GAME   0x0b7b30
+#define AFTER(four, one, two) one
+#else
+#define DO_COMMAND 0x097b98
+#define NEW_GAME   0x0b7e44
+#define AFTER(four, one, two) two
+#endif
+#define ORIGINAL_(name, saved, next) ORIGINAL(name, saved, next)
+ORIGINAL_(brick_draw, "r4-r8, lr", AFTER(0x58bcc, 0x565bc, 0x56908));
+ORIGINAL_(brick_event, "r3-r7, lr", AFTER(0x7fbb8, 0x7b9b8, 0x7bcec));
+ORIGINAL_(brick_title, "r3-r9, lr", AFTER(0x72d84, 0x6f668, 0x6f99c));
 #else
 #define DO_COMMAND 0x0ab774
 #define NEW_GAME   0x049838
@@ -137,7 +153,7 @@ IN(".b") void apps_draw(View *v, int b, int c, int d) {
     p.charmap = MAP_CHICAGO;
     p.x = 0;
     p.y = 50;
-    draw_text(&p, "No Apps folder", 160, 1);
+    draw_text(&p, "No Apps folder", PIXELS_W, 1);
     port_free(&p, 0);
 }
 

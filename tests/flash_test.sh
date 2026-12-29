@@ -22,9 +22,13 @@ export IPOD_RAW="$FAKE/r"
 export FAULT=""
 mkdir -p "$COPY/firmware" "$BIN" "$FAKE"
 cp "$REPO/flash.sh" "$COPY/"
-cp "$REPO/firmware/patch.py" "$REPO/firmware/ondisk.py" "$REPO/firmware/loader_patch.json" "$REPO/firmware/loader_patch4g.json" "$COPY/firmware/"
-cp -R "$REPO/ipod" "$COPY/"
+cp "$REPO/firmware/patch.py" "$REPO/firmware/ondisk.py" "$REPO"/firmware/loader_patch*.json "$COPY/firmware/"
+cp -R "$REPO/ipod" "$REPO/mini" "$COPY/"
 (cd "$T" && python3 "$COPY/firmware/patch.py" "$IPSW" >/dev/null) || exit 2
+case $(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import patch; print(patch.model_of(patch.stock(sys.argv[2])))' "$COPY/firmware" "$IPSW") in
+    mini*) FILES=mini ;;
+    *) FILES=ipod ;;
+esac
 PATCHED=$(echo "$T"/Firmware-*-apps.bin)
 python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import patch
 open(sys.argv[3], "wb").write(patch.stock(sys.argv[2]))' "$COPY/firmware" "$IPSW" "$T/stock.bin" || exit 2
@@ -191,7 +195,7 @@ backup_matches() { # backup original
     [ "$n" -eq "$(firmware_end "$2")" ] && head -c "$n" "$2" | cmp -s "$1/start-of-disk.img" -
 }
 apps_copied() {
-    (cd "$COPY/ipod" && find Apps -type f | while IFS= read -r f; do cmp -s "$f" "$VOL/$f" || exit 1; done)
+    (cd "$COPY/$FILES" && find Apps -type f | while IFS= read -r f; do cmp -s "$f" "$VOL/$f" || exit 1; done)
 }
 
 # edit IMAGE PYTHON: change the firmware partition p of a copy
@@ -412,7 +416,7 @@ for fmt in Windows Mac; do
     setup "$T/blank.img"; install
     check "exit 0" [ "$STATUS" -eq 0 ]
     check "explains" has "firmware partition is blank"
-    check "charger" has "FireWire charger"
+    check "charger" has "charger ready"
     check "matches patch.py, nothing else touched" verify_patched "$FAKE/rdisk4" "$T/blank.img"
     run '1\nflash\n' --restore "$(backup_dir 1)"
     check "restore exit 0" [ "$STATUS" -eq 0 ]

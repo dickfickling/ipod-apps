@@ -74,6 +74,7 @@ if __name__ == '__main__':
     a.add_argument('sources', nargs='+'); a.add_argument('-o', '--output')
     a.add_argument('--symbols', action='store_true', help='also list where variables end up, for debugging')
     a.add_argument('--big', action='store_true', help='allow more than 76 KB, using the song cache')
+    a.add_argument('--mini', action='store_true', help="for an iPod mini's screen")
     a = a.parse_args()
     name = os.path.splitext(os.path.basename(a.sources[0]))[0]
-    build(a.sources, a.output or name[:1].upper() + name[1:] + '.app', a.symbols, a.big)
+    build(a.sources, a.output or name[:1].upper() + name[1:] + '.app', a.symbols, a.big, ['-DMINI'] if a.mini else [])

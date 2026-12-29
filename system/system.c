@@ -7,7 +7,8 @@
 #define LOADED   ((AppHeader *)APP_BASE)
 #define PROGRAM  ((u8 *)(APP_BASE + sizeof(AppHeader)))
 
-enum { ROW = 18, ROWS = 6, NOTCH = 6, MAX_APPS = 64, NAME = 40, PATH = 200, DEPTH = 8 };
+enum { ROW = 18, ROWS = LIST_H / ROW, NOTCH = 6, MAX_APPS = 64, NAME = 40, PATH = 200, DEPTH = 8 };
+enum { MIDDLE = LIST_H / 2 - 10 };          /* of the screen, for a line of text */
 enum { LIST, RUNNING, MESSAGE, STOPPING };
 
 extern char bss_start[], bss_end[];
@@ -138,7 +139,11 @@ static void sys_full_screen(int on) {
  * moves. The title changes at once. */
 enum { SLIDE_TOP = 19, SLIDE_ROWS = PICTURE_H - SLIDE_TOP, SLIDE_US = 31000 };
 enum { STILL, WAITING, SLIDING };                /* waiting for the new picture to be drawn */
+#ifdef MINI
+static const u8 SLID[] = { 0, 1, 4, 8, 13, 19, 24, 29, 33, 35, PICTURE_W };
+#else
 static const u8 SLID[] = { 0, 1, 4, 9, 15, 21, 27, 33, 37, 39, PICTURE_W };   /* bytes; the OS's own pace */
+#endif
 /* The old picture, and once that's back on the screen, the new one */
 #ifdef os_alloc
 static u8 (*other)[PICTURE_W] KEEP = 0;          /* from the OS the first time, and kept: 4 KB */
@@ -206,7 +211,12 @@ static void end_slide(void) {
 
 /* Titles go in the label Brick shows its lives in, which is small and to the left. While
  * Apps is open it gets the layout of an ordinary screen's title: centred, between x = 34
- * and 126. */
+ * and 126, or on a mini what's left by the battery. */
+#ifdef MINI
+enum { TITLE_LEFT = 28, TITLE_RIGHT = 110, SCORE_RIGHT = 97 };
+#else
+enum { TITLE_LEFT = 34, TITLE_RIGHT = 126, SCORE_RIGHT = 123 };
+#endif
 static Label *label;
 #define LIVES_WIDTH (*(int *)(SYSTEM_BASE - 12))    /* survives the system being loaded again */
 
@@ -249,17 +259,17 @@ static int sys_text_width(const char *s, int font);
 static void place_label(void) {
     if (!label)
         return;
-    int w = sys_text_width(titles[0], FONT_MENU), end = 126, score = sys_text_width(titles[1], FONT_MENU);
+    int w = sys_text_width(titles[0], FONT_MENU), end = TITLE_RIGHT, score = sys_text_width(titles[1], FONT_MENU);
     label->align = 1;
     label->too_long = 4;
     /* slide left if the text on the right needs the room */
-    if (score && 80 + w / 2 > 123 - score) {
+    if (score && SCREEN_W / 2 + w / 2 > SCORE_RIGHT - score) {
         label->align = 2;
-        end = 123 - score;
+        end = SCORE_RIGHT - score;
     }
-    label->left = (Edge){ 0, 0x80000002, 34 };
-    label->right = (Edge){ 0, 0x80000002, end - 160 };
-    label->at.left = 34;
+    label->left = (Edge){ 0, 0x80000002, TITLE_LEFT };
+    label->right = (Edge){ 0, 0x80000002, end - SCREEN_W };
+    label->at.left = TITLE_LEFT;
     label->at.right = end;
 }
 
@@ -547,7 +557,7 @@ static void sys_screen(const u8 *rows) {
     if (!port)
         return;
     int top = full ? 0 : SLIDE_TOP;
-    u32 *to = (u32 *)(PICTURE + top * PICTURE_W), *end = to + (full ? FULL_H : SCREEN_H) * 10;
+    u32 *to = (u32 *)(PICTURE + top * PICTURE_W), *end = to + (full ? FULL_H : SCREEN_H) * (ROW_BYTES / 4);
     if ((u32)rows & 3)
         for (u8 *t = (u8 *)to; t < (u8 *)end;)
             *t++ = *rows++;
@@ -684,7 +694,7 @@ static const iPod interface = {
     sys_memory, sys_screen, sys_held, sys_full_screen,
     sys_sound,
     sys_arrow, sys_click,
-    MODEL == 4,
+    MODEL != 3,
 };
 
 /* ---- the menu ---- */
@@ -901,30 +911,30 @@ static void scroll(int delta) {
 
 static void draw_list(void) {
     if (!count && depth) {
-        sys_text("Nothing in here", 80, 44, FONT_MENU, CENTER, BLACK);
+        sys_text("Nothing in here", SCREEN_W / 2, MIDDLE, FONT_MENU, CENTER, BLACK);
         return;
     }
     if (!count) {
-        sys_text("No apps yet", 80, 36, FONT_MENU, CENTER, BLACK);
-        sys_text("Copy some into the Apps folder", 80, 56, FONT_SMALL, CENTER, BLACK);
+        sys_text("No apps yet", SCREEN_W / 2, MIDDLE - 8, FONT_MENU, CENTER, BLACK);
+        sys_text("Copy some into the Apps folder", SCREEN_W / 2, MIDDLE + 12, FONT_SMALL, CENTER, BLACK);
         return;
     }
-    int w = count > ROWS ? 150 : 160;
+    int w = count > ROWS ? SCREEN_W - 10 : SCREEN_W;
     for (int i = 0; i < ROWS && top + i < count; i++) {
         int on = top + i == chosen, y = 1 + i * ROW, shade = on ? WHITE : BLACK;
         if (on)
             sys_fill(0, y, w, ROW, BLACK);
         sys_text(names[top + i], 6, y + 1, FONT_MENU, LEFT, shade);
         sys_fill(w - 14, y, 14, ROW, on ? BLACK : WHITE);
-        sys_fill(w, y, 160 - w, ROW, WHITE);              /* long names run on into the gap before the bar */
+        sys_fill(w, y, SCREEN_W - w, ROW, WHITE);              /* long names run on into the gap before the bar */
         sys_arrow(w, y, shade);
     }
     if (count > ROWS) {
         /* as Apple's: down to the last row, and the line under the title is its top */
-        sys_fill(151, 0, 9, LIST_H, BLACK);
-        sys_fill(152, 0, 7, LIST_H - 1, WHITE);
+        sys_fill(SCREEN_W - 9, 0, 9, LIST_H, BLACK);
+        sys_fill(SCREEN_W - 8, 0, 7, LIST_H - 1, WHITE);
         int room = LIST_H - 3, bar = room * ROWS / count;
-        sys_fill(153, 1 + (room - bar) * top / (count - ROWS), 5, bar, BLACK);
+        sys_fill(SCREEN_W - 7, 1 + (room - bar) * top / (count - ROWS), 5, bar, BLACK);
     }
 }
 
@@ -965,7 +975,7 @@ static void on_draw(View *v) {
     if (mode == LIST || mode == STOPPING)
         draw_list();
     else if (mode == MESSAGE)
-        sys_text(message, 80, 44, FONT_MENU, CENTER, BLACK);
+        sys_text(message, SCREEN_W / 2, MIDDLE, FONT_MENU, CENTER, BLACK);
     else if (mode == RUNNING && app->draw)
         app->draw();
     port = 0;

@@ -12,6 +12,7 @@ import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patch
 S = 512
+NAMES = {'3G': 'a 3G', '4G': 'a 4G', 'mini1': 'a first iPod mini', 'mini2': 'a second iPod mini'}
 
 def firmware_partition(d):
     """First sector and length of the partition the OS is in, and how the disk is formatted"""
@@ -44,7 +45,7 @@ def install(p, fw):
         # the format, and a byte that differs from model to model
         if p[0x10a:0x10c] != fw[0x10a:0x10c] or p[patch.DIR:patch.DIR + 8] != b'!ATAsoso' or \
                 p[patch.DIR + 33] != fw[patch.DIR + 33]:
-            sys.exit('This is an iPod, but that firmware file is for another model: a %s.' % (patch.model_of(fw) or 'different one'))
+            sys.exit('This is an iPod, but that firmware file is for another model: %s.' % NAMES.get(patch.model_of(fw), 'a different one'))
         there, there_size, _, _, total = struct.unpack_from('<5I', p, patch.DIR + 12)
         # some iPods count from the partition's second sector
         for shift in (0, S) if there_size == size else ():

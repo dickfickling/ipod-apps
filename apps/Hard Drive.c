@@ -8,7 +8,12 @@
 #include "chip.h"
 #include "drive_art.h"
 
-enum { SLICE = 400, SEEN = 70, HALF = 1500, LENS = 100, SKY = 50, EYE = 1000, AHEAD = 1428 };   /* AHEAD: from the eye to the car */
+#ifdef MINI
+enum { LENS = 87, SKY = 43 };                                  /* pixels across for a slope of 45 degrees; where the horizon is */
+#else
+enum { LENS = 100, SKY = 50 };
+#endif
+enum { SLICE = 400, SEEN = 70, HALF = 1500, EYE = 1000, AHEAD = 1428 };   /* AHEAD: from the eye to the car */
 enum { LENGTH = 1200, EASY = 70, GATE = LENGTH - 104, SPLIT = LENGTH - 84, APART = LENGTH - 12, SPREAD = 2350 };
 enum { STEP = 10, TOP = 12000, STAGES = 5, CARS = 6 };
 /* ---- things to adjust ---- */
@@ -40,7 +45,7 @@ static struct {
 } G;
 static struct { int buttons, always, sound, best, simple; } settings;       /* sound: 0 all, 1 no music, 2 none */
 static int in_list, row, going, last, left_over, turned, keys, in_headphones, tone_ends, wait_release, news;
-static u8 skies[2][50 * 64], picture[FULL_H * 40] __attribute__((aligned(4))), dither[49][4];
+static u8 skies[2][50 * 64], picture[FULL_H * ROW_BYTES] __attribute__((aligned(4))), dither[49][4];
 static char message[2][20];
 static int message_until, clock;
 
@@ -121,7 +126,7 @@ static void span(int y, int a, int b, int level) {             /* from a up to b
     if (a < 0) a = 0;
     if (b > SCREEN_W) b = SCREEN_W;
     if (a >= b) return;
-    u8 *p = &picture[y * 40 + (a >> 2)], *e = &picture[y * 40 + (b >> 2)], v = dither[level][y & 3];
+    u8 *p = &picture[y * ROW_BYTES + (a >> 2)], *e = &picture[y * ROW_BYTES + (b >> 2)], v = dither[level][y & 3];
     int m = FIRST[a & 3], n = 255 & ~(b & 3 ? FIRST[b & 3] : 255);
     if (p == e) { m &= n; *p = (*p & ~m) | (v & m); return; }
     *p = (*p & ~m) | (v & m);
@@ -138,7 +143,7 @@ static void stamp(int what, int x, int bottom, int wide, int cut, int flip) {   
     if (end > FULL_H) end = FULL_H;
     for (; y < end; y++, v += step) {
         const u8 *from = ART[what].bits + (v >> 16 < h ? v >> 16 : h - 1) * half;
-        u8 *to = &picture[y * 40];
+        u8 *to = &picture[y * ROW_BYTES];
         int u = (step >> 1) + a * step, by = step;
         if (flip) u = (w << 16) - 1 - u, by = -step;
         for (int i = left + a, e = left + b; i < e; i++, u += by) {
@@ -590,8 +595,13 @@ static void label(const char *s, int y, int h, int font, int night) {          /
 static void draw_list(void) {
     static const char *const names[] = { "Continue", "New Drive", "Steer With", "Gas", "Look", "Sound" };
     char s[24];
-    for (int i = 0; i < 5 + going; i++) {
-        int what = i + !going, y = i * 18, ink = i == row ? WHITE : BLACK;
+#ifdef MINI                                                    /* one row fewer than there can be */
+    int from = row > 4 ? row - 4 : 0;
+#else
+    enum { from = 0 };
+#endif
+    for (int i = from; i < 5 + going; i++) {
+        int what = i + !going, y = (i - from) * 18, ink = i == row ? WHITE : BLACK;
         if (i == row) ipod->fill(0, y, SCREEN_W, 18, BLACK);
         ipod->text(names[what], 6, y + 1, FONT_MENU, LEFT, ink);
         if (what == 2) ipod->format(s, settings.buttons ? "Buttons" : "Wheel");
@@ -612,7 +622,7 @@ static void draw_world(void) {
     for (int y = 0; y < SKY; y++) {
         const u8 *from = skies[!settings.simple && G.wipe < 1000 && (y * 5 & 7) * 125 >= G.wipe] + y * 64;
         int x = G.view / 128 & 255, sh = (x & 3) * 2, b = x >> 2;
-        for (int i = 0; i < 40; i++, b++) picture[y * 40 + i] = (from[b & 63] << 8 | from[(b + 1) & 63]) >> (8 - sh);
+        for (int i = 0; i < ROW_BYTES; i++, b++) picture[y * ROW_BYTES + i] = (from[b & 63] << 8 | from[(b + 1) & 63]) >> (8 - sh);
     }
     for (int n = 0; n <= SEEN; n++) {
         Row *r = &rows[n];
