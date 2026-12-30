@@ -31,7 +31,7 @@ the 26th and need only files copied, not flashing. Still unproven:
 - the menu in Now Playing (hold Select) and album artists: only in the emulator so far. `tests/album_artists.py` makes libraries
   for the second, with the orders that broke the first attempt
 - playlists that hide their songs (`system/hide.c`): the same, and not tried after a sync without a restart
-- Solitaire's long press: only in the emulator so far, and not on the 4G or the minis, whose loader doesn't pass scripts on
+- Solitaire's long press: only in the emulator so far, on every model
 - long songs that start where they were left: only in the emulator so far
 - `partition.sh` on a real card since its fix for "Resource busy" (with macOS's own tools it works on a disk image),
   and `flash.sh --restore` on a real iPod

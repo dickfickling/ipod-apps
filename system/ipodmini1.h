@@ -44,6 +44,11 @@
 #define timer_period  OS(0x0c6c1c, void, void *, u32)
 #define timer_start   OS(0x0cb898, void, void *)
 #define cancel_hold() OS(0x09a6a4, void, u32)(0x103c9fbc)
+static inline void hold_again(int key, u32 ms) {              /* a kHld for this key in that time, down or not */
+    *(volatile u8 *)0x103c9f1d = key;
+    OS(0x09a59c, void, u32, u32)(0x103c9fbc, ms);
+    OS(0x09a5d4, void, u32)(0x103c9fbc);
+}
 #define USEC          (*(volatile u32 *)0x60005010)
 
 /* sound */
@@ -128,3 +133,13 @@ enum { MAIN_MENU = 0x1b1a, NOW_PLAYING = 0x1d2e, OPEN_MUSIC = 0x1e0e, OPEN_ARTIS
 #define AT_COUNTS_SAVED 0x0ddc1c
 #define AT_SHOW_PICTURE 0x0bd16c
 #define OS_MARKER       0x1033ece4
+
+/* Solitaire: system/solitaire.c says what these do */
+#define GAME          ((u8 *)0x10419fa8)
+#define pile_last     OS(0x073dec, u8 *, u8 *pile)
+#define pile_take     OS(0x056b54, u8 *, u8 *pile)
+#define pile_put      OS(0x030434, void, u8 *pile, u8 *card)
+#define pile_turn_up  OS(0x05eb50, void, u8 *pile, int)
+#define card_mark     OS(0x0c6458, void, u8 *card, int on)
+#define GAME_MOVED    0x2e3c4
+enum { SOLITAIRE = 0x20be, SOLITAIRE_KEY = SOLITAIRE - 8 };

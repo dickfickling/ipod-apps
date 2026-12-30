@@ -274,6 +274,9 @@ go are at +0x33c, their count +0x340, the chosen one +0x354. +0x360 says a game 
   Select is let go. The end of that, from 0x33cf0, looks for a win, draws, and works out where the hand can go.
 - The pause between cards is the OS's own timer for held buttons, 0x380468: with the key at 0x3803c9, a period in ms (0xadf3c)
   and a start (0xadf90), another `kHld` comes, even if the button is up. The next button to go down stops it.
+- On the 4G and the minis the game's fields from +0x5c on are 8 further, the addresses are at the end of each model's header, and
+  the scripts are 0x230e and 0x2306, or 0x20be and 0x20b6. A button counts as held after a second there. The key is at the timer's
+  address - 0x9f; the word at - 0x88 is a lock, and writing there crashes.
 
 ## A freeze that is only in the emulators
 

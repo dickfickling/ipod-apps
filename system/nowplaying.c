@@ -22,12 +22,7 @@ static u8 *playing(void) {
     return item && WORD(item, ITEM_SONG) ? item : 0;
 }
 
-#if MODEL == 3
 #include "solitaire.c"
-#else
-enum { SOLITAIRE_KEY = -1 };
-static void solitaire(int id, Msg *m) {}
-#endif
 #include "hide.c"
 
 /* Anything with a script is about to happen */

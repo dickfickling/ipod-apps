@@ -2,6 +2,7 @@
  * the turned cards, as often as that lets another go. A card that was face down is turned up, as always, but stays: seeing
  * it is part of the game, and the next long press can take it. It uses the game's own functions and rules. Not while a card
  * is in the hand. */
+#if MODEL == 3
 #define GAME          ((u8 *)0x41fea8)
 enum { G_TURNED = 0x5c, G_TOP = 0x90, G_COLUMNS = 0x160, G_HAND = 0x304, G_PLACES = 0x33c, G_PLACE_COUNT = 0x340,
        G_CHOSEN = 0x354, G_PLAYING = 0x360, PILE_SIZE = 0x34 };
@@ -21,6 +22,19 @@ enum { SOLITAIRE = 0x2002, SOLITAIRE_KEY = 0x1ffa };         /* the script that 
 void game_moved(u8 *game, u8 *hand);
 __asm__(".section .text.game_moved,\"ax\",%progbits\n .global game_moved\ngame_moved: push {r3-r7, lr}\n mov r4, r0\n mov r6, r1\n"
         " ldr pc, =0x33cf0\n .ltorg\n .text\n");
+#else                                                         /* the addresses are in the model's header */
+enum { G_TURNED = 0x64, G_TOP = 0x98, G_COLUMNS = 0x168, G_HAND = 0x30c, G_PLACES = 0x344, G_PLACE_COUNT = 0x348,
+       G_CHOSEN = 0x35c, G_PLAYING = 0x368, PILE_SIZE = 0x34 };
+#define pile_count(pile) ((int)WORD(pile, 8))
+#define card_suit(card)  ((int)WORD(card, 8))
+#define card_rank(card)  ((int)WORD(card, 4))
+#define card_is_up(card) ((card)[0xc])
+#define ASM_STR_(x) #x
+#define ASM_STR(x)  ASM_STR_(x)
+void game_moved(u8 *game, u8 *hand);                          /* only needs the game, in r4 */
+__asm__(".section .text.game_moved,\"ax\",%progbits\n .global game_moved\ngame_moved: push {r4-r6, lr}\n mov r4, r0\n"
+        " ldr pc, =" ASM_STR(GAME_MOVED) "\n .ltorg\n .text\n");
+#endif
 
 static int goes_up(u8 *card) {
     for (int i = 0; i < 4; i++) {
