@@ -363,7 +363,8 @@ The loader's code is where Notes' Instructions were, in most languages (`firmwar
 ## Cards over 137 GB
 
 The 4G's and the minis' OS can address them: it reads the drive's 48-bit size and has the commands for it (0x25, 0x35, 0xea). The 3G's
-can't. Disk mode has its own code, which is encrypted in the updater and wasn't looked at, and nothing here has run on such a card.
+can't. Disk mode has its own code, which is encrypted in the updater and wasn't looked at, and nothing here has run on such a card. Other people's minis do: one was restored by iTunes onto 256 GB
+(forums.macrumors.com/threads/1843060). `partition.sh` asks for the model over 137 GB.
 
 ## When only a real iPod crashes
 

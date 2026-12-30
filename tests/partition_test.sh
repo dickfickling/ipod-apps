@@ -44,10 +44,10 @@ trap remove_all EXIT
 
 mkdir -p "$COPY/firmware" "$BIN" "$FAKE" "$TMPDIR" || exit 2
 cp "$REPO/partition.sh" "$REPO/flash.sh" "$COPY/" || exit 2
-for f in patch.py ondisk.py blankdisk.py loader_patch.json; do
+for f in patch.py ondisk.py blankdisk.py loader_patch.json loader_patch4g.json loader_patchmini1.json loader_patchmini2.json; do
     cp "$REPO/firmware/$f" "$COPY/firmware/" || exit 2
 done
-cp -R "$REPO/ipod" "$COPY/" || exit 2
+cp -R "$REPO/ipod" "$REPO/mini" "$COPY/" || exit 2
 PATCHED="$T/patched.bin"
 PYTHONDONTWRITEBYTECODE=1
 export PYTHONDONTWRITEBYTECODE
@@ -479,7 +479,7 @@ for kind in blank old; do
     check "formatted slice 3" formatted disk4s3
     check "size unchanged" [ "$(($(wc -c <"$FAKE/rdisk4")))" -eq $((SMALL * 512)) ]
     check "ejected" logged "eject disk4"
-    check "next step" has "./flash.sh path/to/iPod_2.2.3.ipsw"
+    check "next step" has "Run ./flash.sh with the file for your iPod"
     check "charger" has "FireWire charger"
     check "no reconnect asked" lacks "Press Return"
     check "disk0 untouched" disk0_untouched
@@ -615,14 +615,32 @@ check "Windows layout warned" has "ALREADY LAID OUT AS AN IPOD"
 check "nothing written" no_writes
 done_t
 
+t "a 256 GB card for a mini: partitioned, formatted, ejected"
+setup; image disk4 500118192; run '1\nmini\nerase disk4\n'
+check "exit 0" [ "$STATUS" -eq 0 ]
+check "says it's ready" has "The card is ready"
+check "the data partition reaches the end" python3 -c 'import struct, sys
+d = open(sys.argv[1], "rb").read(2048); start, length = struct.unpack_from(">II", d, 3 * 512 + 8); sys.exit(start + length != 500118192)' "$FAKE/rdisk4"
+done_t
+
 t "size limits"
-for n in 1953124 268435457; do
+for n in 1953124 268435457 4294967296; do
     setup; image disk4 $n; run "$ERASE"
     check "$n refused" [ "$STATUS" -ne 0 ]
     check "$n nothing written" no_writes
     check "$n no confirmation asked" lacks 'to go on'
 done
-check "says why too big" has "28-bit"
+setup; image disk4 268435457; run "$ERASE"; check "says why too big" has "28-bit"
+for n in 268435457 500118192; do
+    for model in mini 4G; do
+        setup; image disk4 $n; run "1\n$model\nno\n"
+        check "$n for a $model accepted up to the confirmation" has 'Type "erase disk4"'
+        check "$n for a $model nothing written" no_writes
+    done
+    setup; image disk4 $n; run '1\n3g\nerase disk4\n'
+    check "$n for a 3G refused" [ "$STATUS" -ne 0 ]
+    check "$n for a 3G nothing written" no_writes
+done
 for n in 1953125 250085376 268435456; do
     setup; image disk4 $n; run '1\nno\n'
     check "$n accepted up to the confirmation" has 'Type "erase disk4"'

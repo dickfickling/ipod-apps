@@ -1,6 +1,6 @@
 #!/bin/bash
-# Set up a blank SD card or flash drive to replace the hard drive of your own third-generation
-# iPod. ERASES THE WHOLE DISK you pick. See FLASHING.md.
+# Set up a blank SD card or flash drive to replace the hard drive of your own third- or
+# fourth-generation iPod or iPod mini. ERASES THE WHOLE DISK you pick. See FLASHING.md.
 #
 #   ./partition.sh
 #
@@ -14,7 +14,8 @@ HERE=$(cd "$(dirname "$0")" && pwd) || exit 1
 ONDISK=$HERE/firmware/ondisk.py
 BLANKDISK=$HERE/firmware/blankdisk.py
 MIN_SECTORS=1953125              # 1 GB
-MAX_SECTORS=268435456            # 2^28: all that 28-bit disk addresses reach, 137 GB
+MAX_SECTORS=268435456            # 2^28: all that 28-bit disk addresses reach, 137 GB. Only the 3G stops there
+MOST_SECTORS=4294967295          # the partition map counts in 32 bits
 
 say() { printf '%s\n' "$*"; }
 die() { printf '\n%s\n' "$*" >&2; exit 1; }
@@ -111,6 +112,11 @@ disk_sectors() {
 
 describe() {
     say "/dev/$1  $(info "$1" "Device / Media Name")  $(disk_size "$1"), $(info "$1" "Protocol")"
+}
+
+disk_mode() {
+    say "       4G or mini:  hold Menu and Select until the Apple logo, then at once Select and Play."
+    say "       3G:          hold Menu and Play until the Apple logo, then at once Previous and Next."
 }
 
 permission_hint() {
@@ -237,7 +243,8 @@ REMOUNT=""
 STATE="Nothing was written."     # what to tell the user about the disk if this stops here
 trap cleanup EXIT
 
-say "This sets up a blank SD card or flash drive as a third-generation iPod's disk."
+say "This sets up a blank SD card or flash drive as the disk of an iPod: a third or fourth"
+say "generation, or a mini."
 say "It ERASES the whole disk you pick. Have the card in a reader, or already in the iPod"
 say "in disk mode, and unplug other external disks to be safe."
 say "Your password is needed to read and write the disk."
@@ -254,10 +261,19 @@ SECTORS=$(disk_sectors "$DISK")
     die "/dev/$DISK doesn't report 512-byte blocks, which this needs. Nothing was written."
 [ "$SECTORS" -ge "$MIN_SECTORS" ] ||
     die "/dev/$DISK is smaller than 1 GB. Nothing was written."
-[ "$SECTORS" -le "$MAX_SECTORS" ] ||
-    die "/dev/$DISK is too big. A third-generation iPod is widely reported to reach only the
-first 137 GB of a disk (28-bit addresses), so use a card of 128 GB or less.
-Nothing was written."
+[ "$SECTORS" -le "$MOST_SECTORS" ] || die "/dev/$DISK is over 2 TB, which is too big. Nothing was written."
+if [ "$SECTORS" -gt "$MAX_SECTORS" ]; then
+    say ""
+    say "/dev/$DISK is over 137 GB. A mini or a fourth-generation iPod can use all of it. A third-"
+    say "generation iPod (four buttons in a row above the wheel) can't, and would damage its own files."
+    printf 'Type "mini" or "4g" if that is what this card is for, anything else to stop: '
+    read -r answer || answer=""
+    case $answer in
+        [Mm][Ii][Nn][Ii]|4[Gg]) ;;
+        *) die "/dev/$DISK is too big for a third-generation iPod, which reaches only the first 137 GB
+of a disk (28-bit addresses). Use a card of 128 GB or less for that. Nothing was written." ;;
+    esac
+fi
 case $(info "$DISK" "Media Read-Only")$(info "$DISK" "Read-Only Media") in
     *Yes*) die "/dev/$DISK is write-protected (check the card's lock switch). Nothing was written." ;;
 esac
@@ -336,9 +352,8 @@ if ! wait_for_slices "$DISK"; then
     say ""
     say "macOS hasn't noticed the new partitions yet. Disconnect it and connect it again:"
     say "  card in a reader:  unplug the reader, then plug it back in."
-    say "  card in the iPod:  unplug the iPod, then get it into disk mode again (hold Menu and"
-    say "                     Play until the Apple logo, then immediately hold Previous and"
-    say "                     Next) and plug it back in."
+    say "  card in the iPod:  unplug the iPod, get it into disk mode again and plug it back in."
+    disk_mode
     say "If macOS says the disk isn't readable, click Ignore, NOT Initialize."
     printf 'Press Return when the Mac has it again: '
     read -r answer || die "Stopped. $STATE"
@@ -394,7 +409,10 @@ fi
 say ""
 say "The card is ready, but has no software on it yet. Next:"
 say "  1. If it was in a reader, put it in the iPod."
-say "  2. Charge the iPod, then get it into disk mode: hold Menu and Play until the Apple logo,"
-say "     then immediately hold Previous and Next. Connect it to this Mac."
-say "  3. Run:  ./flash.sh path/to/iPod_2.2.3.ipsw"
+say "  2. Charge the iPod, get it into disk mode and connect it to this Mac."
+disk_mode
+say "  3. Run ./flash.sh with the file for your iPod:"
+say "       3rd generation  iPod_2.2.3.ipsw         4th generation   iPod_4.3.1.1.ipsw"
+say "       mini, 1st gen   iPod_3.1.4.1.ipsw       mini, 2nd gen    iPod_7.1.4.1.ipsw"
+say "     The card is blank, so flash.sh can't check that it's the right one."
 say "  4. Have a FireWire charger for the first start: Apple's updater runs."

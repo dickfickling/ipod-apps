@@ -29,8 +29,8 @@ already in it, then:
     ./partition.sh
 
 1. Lists external disks and removable cards, never the startup disk. You pick one by
-   number. It must be 1 GB to 137 GB: a 3G is widely reported to reach no further, so use
-   128 GB or less.
+   number. It must be at least 1 GB. Over 137 GB it asks which iPod the card is for: a mini or a 4G can
+   use all of it, but a 3G is widely reported to reach no further than that, so use 128 GB or less in one.
 2. Warns you if the disk is already laid out as an iPod's, and writes only if you type
    `erase diskN`, with that disk's number.
 3. Writes an Apple partition map and a blank 40 MB firmware partition, and compares every
