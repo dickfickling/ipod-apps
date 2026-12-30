@@ -143,3 +143,6 @@ enum { MAIN_MENU = 0x1b1a, NOW_PLAYING = 0x1d2e, OPEN_MUSIC = 0x1e0e, OPEN_ARTIS
 #define card_mark     OS(0x0c65f0, void, u8 *card, int on)
 #define GAME_MOVED    0x2e83c
 enum { SOLITAIRE = 0x20be, SOLITAIRE_KEY = SOLITAIRE - 8 };
+
+/* the resources: layouts, text and so on. system/album.c */
+#define RESOURCES     0x1922c4

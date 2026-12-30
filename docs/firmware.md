@@ -338,6 +338,11 @@ file. What differs:
   when a song has loaded, 1.7 s after it starts, and at a full shutdown; not when a song stops, nor when the iPod sleeps, which keeps
   it in memory. An entry is 20 bytes here, with the place at +8, and the file is ignored unless its count is that of all songs.
 - **Unplugged headphones:** a song pauses, without us. The function that does it (0x7a738 on the first mini) skips board 4, the first mini.
+- **The album on the minis** (`system/album.c`): layouts are `View` resources, a count and then parts, each with its size, type,
+  what it shows and four edges. 0x3312 is the text in Now Playing: 0x3320 title, 0x3321 artist, 0x3322 album. The minis' has no
+  third part, but their code still answers for it. The lines are made once, 2.2 s after the start, and only moved after
+  that, so a new one has to be there before: `album.c` runs as the first song is read. So with no songs yet, the album shows from
+  the next start. 0x3313 is the same for audiobooks with chapters (*not tried*).
 - **Sound in the headphones** (`system/sound_dma.c`): songs go out by DMA. The audio device is an object that takes messages: open,
   format, run (0 go, 1 stop, 2 pause, 3 go on). When a piece is done the DMA channel tells the object at its +0x50, which starts the
   next, or silence. Ours takes that object's place. Two pieces have to be waiting before "go", and it has to be put back

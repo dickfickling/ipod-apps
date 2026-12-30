@@ -24,6 +24,11 @@ static u8 *playing(void) {
 
 #include "solitaire.c"
 #include "hide.c"
+#ifdef RESOURCES
+#include "album.c"
+#else
+static void add_album(void) {}
+#endif
 
 /* Anything with a script is about to happen */
 static int on_script(int id, void *args) {

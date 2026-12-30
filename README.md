@@ -52,7 +52,7 @@ Songs of 20 minutes or more start where you left them, which is based on
 [Frogger](https://github.com/jrvgr/frogger).
 
 A **4G** and the **minis** get the same, with the buttons on the click wheel, headphone sound, and the changes to the music player
-above; on a mini the apps are laid out again for its smaller screen. Not there yet: Doom. Pausing
+above; on a mini the apps are laid out again for its smaller screen, and Now Playing shows the album too. Not there yet: Doom. Pausing
 when headphones are unplugged is Apple's own there, and Apple left it out on the first mini.
 
 The apps:

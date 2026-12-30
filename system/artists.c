@@ -37,6 +37,7 @@ static int keep_guest(u8 *song, u32 artist) {
 
 static int on_song(int song, void *index) {
     if (!index) {                                                /* the first: a new library */
+        add_album();
         guest_count = 0;
         asked.song = 0;
         new_library = (u8 *)WORD(song, 0);
