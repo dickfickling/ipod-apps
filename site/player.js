@@ -5,7 +5,7 @@ const ORDER = { PREVIOUS: 0, MENU: 1, PLAY: 2, NEXT: 3, SELECT: 4 }, STEPS = 96,
 const LEAVE = {}, text = new TextDecoder(), bytes = new TextEncoder();
 // ---- the disk
 const APPS = { 'Apps': ['Games/', 'Notes.app', 'Wikipedia.app'],
-  'Apps/Games': ['Block Drop', 'Doom', 'Hard Drive', 'MAC-MAN', 'Pinball', 'Simon', 'Snake', 'Spin', 'Sudoku'].map(n => n + '.app') };
+  'Apps/Games': ['Block Drop', 'Doom', 'Hard Drive', 'MAC-MAN', 'Pinball', 'Simon', 'Snake', 'Spin', 'Sudoku', 'Toad Road'].map(n => n + '.app') };
 const NEEDS = {
   Doom: { 'Apps/Data/Doom/doom1.wad': 'files/freedoom.bin' },
   Wikipedia: Object.fromEntries(['info', 'text000', 'index00'].map(f => ['Apps/Data/Wikipedia/' + f, 'files/Wikipedia/' + f + '.bin'])),

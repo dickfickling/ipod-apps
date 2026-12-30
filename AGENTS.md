@@ -81,7 +81,7 @@ events give the same result.
 
 - Six wheel steps move one row; to go back the other way use 7 to 9 for the first row,
   since the OS absorbs some. Lists are alphabetical: Games, Notes, Wikipedia, and in Games Doom,
-  Block Drop, Hard Drive, MAC-MAN, Pinball, Simon, Snake, Spin, Sudoku. `make.py` puts everything but Notes and Wikipedia in Games.
+  Block Drop, Hard Drive, MAC-MAN, Pinball, Simon, Snake, Spin, Sudoku, Toad Road. `make.py` puts everything but Notes and Wikipedia in Games.
 - Allow 3 s to boot (it asks for a language on a fresh disk) and about 1 s after opening something.
 - Games need a bot to be tested past the first second. The three in
   `clicky-core/examples/headless3g.rs` read the game's variables by name, so renaming a
@@ -105,6 +105,7 @@ events give the same result.
 | Wikipedia | the command at the top of `tests/wiki_sim.c`, over what `tools/wikipedia.py --files DUMP LIST` makes. The app and that script must agree on `key()` and the file layout, which is described at the top of the script. All of English has not been run from here: a sample of 106 real articles and 250,000 made-up ones have. |
 | Block Drop | the command at the top of `tests/drop_sim.c`: a bot plays it through the buttons and the wheel. |
 | Hard Drive | the command at the top of `tests/drive_sim.c`: how far a bot gets, and pictures of its drive. `tools/drive_art.py` draws the cars and trees. |
+| Toad Road | the command at the top of `tests/toad_sim.c`, also with `-DMINI`: how many roads a bot gets across, and pictures. 200 to 450 ms slow is nearer a person. |
 | MAC-MAN, Sudoku, Pinball | the command at the top of `tests/macman_sim.c`, `sudoku_sim.c` or `pinball_sim.c`. Pinball's says how long a ball lasts for a bot that reacts late: 60 or 120 ms late is nearer a person |
 | `doom/` | start, play, die, save, load, quit, open again, then Brick; `python3 doom/build.py --symbols` lists its variables, at 0x34c820; they're really at the address the memory test shows |
 | `system/` or `sdk/` | build `tests/memory.c` the same way as below, and wait for "0 wrong" with 20480 KB; build `tests/check.c` with `sdk/build.py`, add it with `--add Check.app:/Apps/Check.app --add tests/check.txt:/Notes/check.txt`, and press Select to turn its two pages. Without that note, the three `read_file` checks fail. Quit and open it again to check saves. Do the memory test and Doom **while a song plays**, and play it again after: a long one starts 5 s before where it was. On a Windows **and** a Mac disk (`tools/mkdisk_hfs.py`), then `--keep` and `tools/fatcheck.py` |

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>iPodApps</title>
-<meta name="claude:search" content="The home page of iPodApps, which adds an Apps menu, games and other changes to the software of a 2003 iPod. A coral hand-held player on a dark teal ground runs all eleven apps in the page: Doom, Pinball, Simon, Snake, Sudoku and more. Below are descriptions of each app and change, and how to put them on an iPod.">
+<meta name="claude:search" content="The home page of iPodApps, which adds an Apps menu, games and other changes to the software of a 2003 iPod. A coral hand-held player on a dark teal ground runs all twelve apps in the page: Doom, Pinball, Simon, Snake, Sudoku and more. Below are descriptions of each app and change, and how to put them on an iPod.">
 <meta name="description" content="New apps and games for the third generation iPod, inside Apple's own software. Play them all here.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icon-180.png">
@@ -62,7 +62,7 @@ h1{font-size:clamp(50px,6.6vw,88px);line-height:.92;margin-bottom:20px}
  <nav><b>iPodApps</b><a href="#apps">Apps</a><a href="#changes">Changes</a><a href="#install">Install</a><a href="#files">Files</a><a href="https://github.com/dickfickling/ipod-apps">GitHub</a></nav>
  <div>
   <h1>New games for an iPod from 2003</h1>
-  <p>iPodApps adds an Apps menu to Apple's own software on the third generation iPod, with eleven apps and games to open from it. Your music and everything else stay where they were.</p>
+  <p>iPodApps adds an Apps menu to Apple's own software on the third generation iPod, with twelve apps and games to open from it. Your music and everything else stay where they were.</p>
   <p>They all run right here. Pick one, or turn the wheel and press the middle button.</p>
   <ul id="pick"></ul>
   <div class="line"><a class="b main" href="#install">Put it on your iPod</a><a class="b" href="https://github.com/dickfickling/ipod-apps">Get the source</a></div>
@@ -96,7 +96,7 @@ h1{font-size:clamp(50px,6.6vw,88px);line-height:.92;margin-bottom:20px}
 @media(max-width:560px){#list article{grid-template-columns:94px minmax(0,1fr);gap:4px 16px}#list img{width:80px}#list .shot{grid-row:span 1}#list p,#list .go{grid-column:1/-1}#list h3{align-self:center}}
 </style>
 <section id="apps"><div class="in">
- <h2>Eleven apps and games</h2>
+ <h2>Twelve apps and games</h2>
  <p>Each is one file in a folder on the iPod's disk. The ones on this page are built from the same source as the iPod's.</p>
  <div id="list"></div>
 </div></section>
@@ -239,6 +239,7 @@ const APPS = [
  ['Pinball', 'A full table with bumpers, targets and a tune. Its menu has a slower ball and help for late flips, for the iPod’s slow screen.', 'Previous and Next are the flippers. Select pulls the plunger. Flick the wheel to nudge.'],
  ['Hard Drive', 'An open road, five stages and a clock. Each stage ends in a fork, and the side you take picks the next place.', 'Next is the gas, Play the brake, the wheel steers, Select pauses.'],
  ['MAC-MAN', 'A laptop eats the dots while iPods hunt it. Batteries knock them out for a while. There’s a new maze every level.', 'Next and Previous turn right and left at the next opening. Select turns round.'],
+ ['Toad Road', 'A toad crosses the road to his pond. He catches moths on the way, and a friend can ride along on his back.', 'Select hops forward, Previous and Next sideways, Play back.'],
  ['Block Drop', 'Pieces fall and full rows go.', 'Wheel slides, Select turns, Previous turns back, hold Play to hurry, Next drops.'],
  ['Snake', 'Grow, and don’t bite yourself.', 'Next turns right, Previous turns left. Select starts.'],
  ['Simon', 'Repeat a tune that gets longer every time. The four squares are the four buttons.', 'The four buttons in a row. Select starts.'],
