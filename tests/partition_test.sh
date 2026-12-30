@@ -623,6 +623,19 @@ check "the data partition reaches the end" python3 -c 'import struct, sys
 d = open(sys.argv[1], "rb").read(2048); start, length = struct.unpack_from(">II", d, 3 * 512 + 8); sys.exit(start + length != 500118192)' "$FAKE/rdisk4"
 done_t
 
+for name in "iPod Media" "Generic SD Reader"; do
+    t "$name that reports one sector too many"
+    setup; image disk4 2200000
+    config "disks['disk4'].update(name='$name', sizeline='1.1 GB (1126400512 Bytes) (exactly 2200001 512-Byte-Units)')"
+    run "$ERASE"
+    check "exit 0" [ "$STATUS" -eq 0 ]
+    check "says it's ready" has "The card is ready"
+    check "size unchanged" [ $(($(stat -c %s "$FAKE/rdisk4"))) -eq $((2200000 * 512)) ]
+    check "the data partition stops at the real end" python3 -c 'import struct, sys
+d = open(sys.argv[1], "rb").read(2048); start, length = struct.unpack_from(">II", d, 3 * 512 + 8); sys.exit(start + length != 2200000)' "$FAKE/rdisk4"
+    done_t
+done
+
 t "size limits"
 for n in 1953124 268435457 4294967296; do
     setup; image disk4 $n; run "$ERASE"

@@ -281,8 +281,13 @@ NAME=$(info "$DISK" "Device / Media Name")
 
 unmount_disk "$DISK" || { cat "$WORK/err" >&2; die "Couldn't unmount /dev/$DISK. Nothing was written."; }
 REMOUNT=$DISK
+# An iPod in disk mode says it has one sector more than it does, and may stop answering if that one is
+# read. So leave it out: there when the disk's name says iPod, elsewhere if it can't be read.
+USABLE=$SECTORS
+case $NAME in *[iI][pP]od*) USABLE=$((SECTORS - 1)) ;; esac
+picked_end() { read_at "$DISK" $((USABLE - 34)) 34 "$WORK/picked.end"; }
 if ! read_at "$DISK" 0 64 "$WORK/picked.start" ||
-   ! read_at "$DISK" $((SECTORS - 34)) 34 "$WORK/picked.end"; then
+   { ! picked_end && { [ "$USABLE" -ne "$SECTORS" ] || { USABLE=$((SECTORS - 1)); ! picked_end; }; }; }; then
     cat "$WORK/err" >&2
     permission_hint
     die "Couldn't read /dev/$DISK. Nothing was written."
@@ -313,13 +318,13 @@ if [ "$still" -ne 1 ] || ! allowed "$DISK" ||
    [ "$(info "$DISK" "Device / Media Name")" != "$NAME" ] ||
    ! read_at "$DISK" 0 64 "$WORK/now.start" ||
    ! cmp -s "$WORK/now.start" "$WORK/picked.start" ||
-   ! read_at "$DISK" $((SECTORS - 34)) 34 "$WORK/now.end" ||
+   ! read_at "$DISK" $((USABLE - 34)) 34 "$WORK/now.end" ||
    ! cmp -s "$WORK/now.end" "$WORK/picked.end"; then
     REMOUNT=""
     die "/dev/$DISK is no longer the disk you picked. Nothing was written. Run this again."
 fi
 
-plan=$(python3 "$BLANKDISK" "$SECTORS" "$WORK/new") || die "Nothing was written."
+plan=$(python3 "$BLANKDISK" "$USABLE" "$WORK/new") || die "Nothing was written."
 START_COUNT=$(field "$plan" start_count)
 END_SEEK=$(field "$plan" end_seek)
 END_COUNT=$(field "$plan" end_count)
