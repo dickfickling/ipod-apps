@@ -1,6 +1,6 @@
 /* The album in Now Playing on the minis. Their OS fetches it, and has the 4G's code to show it, but the screen's layout
  * has two lines of text and not three. Change the layout in the resources: the text goes
- * up 3 pixels and gets a third line, and the block with the progress bar starts below that instead of behind it, with
+ * up 5 pixels and gets a third line, and the block with the progress bar starts below that instead of behind it, with
  * what's in it moved up as much, so that it stays where it was. The OS makes the lines once, about 2 s after it
  * starts, and only moves them later, so this has to run before that: when the first song is read. */
 enum { VIEW = 'V' << 24 | 'i' << 16 | 'e' << 8 | 'w', ALBUM_LINE = 0x3322, CHAPTER_LINE = 0x5005, LINE = 0x58, TITLE = 0x68,
@@ -43,7 +43,7 @@ static int add_line(u32 id, u32 *to, u32 text) {
 static void add_album(void) {
     if (texts[0][0] == 3 || !add_line(0x3312, texts[0], ALBUM_LINE) || !add_line(0x3313, texts[1], CHAPTER_LINE))
         return;
-    part(0x3308, 6)[PLACE] = 17;                                /* the text, from 20, and down to the next */
+    part(0x3308, 6)[PLACE] = 15;                                /* the text, from 20, and down to the next */
     part(0x3308, 5)[PLACE] = 26;                                /* the bar's block: so high, at the bottom. It was 41 */
     part(0x2634, 0)[PLACE] = 0;                                 /* the bar and times, from 15 */
     part(0x2637, 0)[PLACE] = part(0x2637, 2)[PLACE] = 0;        /* volume, from 13 */
