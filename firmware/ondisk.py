@@ -2,9 +2,10 @@
 
     ondisk.py find START               is this the start of an iPod's disk?
     ondisk.py plan START IPSW OUT      what to change to install the Apps firmware
+    ondisk.py stock START IPSW OUT     what to change to have Apple's own firmware, without Apps
     ondisk.py undo START BACKUP OUT    what to change to go back to a backup
 
-START and BACKUP are copies of the start of the disk. plan and undo write OUT.want (how the
+START and BACKUP are copies of the start of the disk. plan, stock and undo write OUT.want (how the
 start of the disk should end up) and OUT.piece (the stretch that differs), and print where
 the piece goes. Results are printed as name=value lines for the shell.
 """
@@ -34,11 +35,13 @@ def partition(d):
         sys.exit('The copy of the disk is too short.')
     return start, p
 
-def install(p, fw):
+def install(p, fw, plain=False):
     """The partition as it should be, and how it was done"""
     at, size = patch.os_at(fw)
     stock = fw[at:at + size]
-    new = patch.patch_os(stock)
+    new = patch.patch_os(stock)                          # also checks that it's a file we know
+    if plain:
+        new = stock
     if p[:S].strip(b'\0') and p[:8] != fw[:8]:
         sys.exit("The firmware partition holds something that isn't Apple's firmware.")
     if p[:8] == fw[:8]:
@@ -61,7 +64,7 @@ def install(p, fw):
                 return bytes(q), 'original' if now == stock else 'changed'
     if len(p) < len(fw):
         sys.exit('The firmware partition is too small.')
-    return patch.patch(fw) + p[len(fw):], 'other' if p[:S].strip(b'\0') else 'blank'
+    return (fw if plain else patch.patch(fw)) + p[len(fw):], 'other' if p[:S].strip(b'\0') else 'blank'
 
 def write_plan(d, start, old, new, out):
     want = d[:start * S] + new
@@ -79,9 +82,9 @@ def main(what, image, *rest):
         return
     start, p = partition(d)
     d = d[:start * S + len(p)]
-    if what == 'plan':
+    if what in ('plan', 'stock'):
         fw = patch.stock(rest[0])
-        new, how = install(p, fw)
+        new, how = install(p, fw, what == 'stock')
         print('how=%s\nmodel=%s' % (how, patch.model_of(fw)))
     else:
         b = open(rest[0], 'rb').read()

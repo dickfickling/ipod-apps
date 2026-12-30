@@ -5,6 +5,7 @@
 #   ./flash.sh path/to/iPod_4.3.1.1.ipsw          a 4G; iPod_10.3.1.1.ipsw is the same
 #   ./flash.sh path/to/iPod_3.1.4.1.ipsw          a first iPod mini; iPod_6.1.4.1.ipsw is the same
 #   ./flash.sh path/to/iPod_7.1.4.1.ipsw          a second iPod mini
+#   ./flash.sh --stock path/to/the.ipsw           Apple's own software, without Apps
 #   ./flash.sh --restore ipod-backups/<folder>
 #
 # For macOS (bash 3.2). Writes only inside the firmware partition of the disk you pick.
@@ -23,6 +24,7 @@ usage() {
     say "       ./flash.sh path/to/iPod_4.3.1.1.ipsw        a monochrome 4G"
     say "       ./flash.sh path/to/iPod_3.1.4.1.ipsw        a first iPod mini"
     say "       ./flash.sh path/to/iPod_7.1.4.1.ipsw        a second iPod mini"
+    say "       ./flash.sh --stock path/to/the.ipsw         Apple's own software, without Apps"
     say "       ./flash.sh --restore ipod-backups/<folder>"
     exit 1
 }
@@ -290,10 +292,12 @@ eject_disk() {
 # ---------------------------------------------------------------------------
 
 MODE=install
+PLAN=plan                        # or stock: Apple's software as it is
 IPSW=$HOME/Downloads/iPod_2.2.3.ipsw
 FROM=""
 case ${1-} in
     --restore) [ $# -eq 2 ] || usage; MODE=restore; FROM=${2%/} ;;
+    --stock) [ $# -eq 2 ] || usage; PLAN=stock; IPSW=$2 ;;
     -*) usage ;;
     "") [ $# -eq 0 ] || usage ;;
     *) [ $# -eq 1 ] || usage; IPSW=$1 ;;
@@ -327,7 +331,7 @@ CURRENT=$BACKUP/start-of-disk.img
 
 if [ "$MODE" = install ]; then
     UNDO=$BACKUP
-    plan=$(python3 "$ONDISK" plan "$CURRENT" "$IPSW" "$WORK/plan") || die "Nothing was changed."
+    plan=$(python3 "$ONDISK" "$PLAN" "$CURRENT" "$IPSW" "$WORK/plan") || die "Nothing was changed."
     how=$(field "$plan" how)
     model=$(field "$plan" model)
     FILES=ipod
@@ -352,9 +356,17 @@ count=$(field "$plan" count)
 
 say ""
 case $how in
-    original) say "This iPod has Apple's unmodified $software. Only the changed part of it will be written." ;;
-    changed)  say "This iPod has $software with other changes already, perhaps an earlier version of these."
-              say "The backup just taken includes them: it is not untouched Apple firmware." ;;
+    original) if [ "$PLAN" = stock ]; then
+                  say "This iPod has Apple's unmodified $software already."
+              else
+                  say "This iPod has Apple's unmodified $software. Only the changed part of it will be written."
+              fi ;;
+    changed)  if [ "$PLAN" = stock ]; then
+                  say "This iPod has $software with changes. Apple's own code will be put back over them."
+              else
+              say "This iPod has $software with other changes already, perhaps an earlier version of these."
+              say "The backup just taken includes them: it is not untouched Apple firmware."
+              fi ;;
     other|blank)
         if [ "$how" = other ]; then
             say "This $model has a different software version."
@@ -371,7 +383,9 @@ case $how in
 esac
 
 if [ "$count" -eq 0 ]; then
-    if [ "$MODE" = install ]; then
+    if [ "$PLAN" = stock ]; then
+        say "Nothing to write."
+    elif [ "$MODE" = install ]; then
         say "The firmware is already installed. Nothing to write."
     else
         say "The iPod already matches that backup. Nothing to write."
@@ -381,7 +395,7 @@ else
 fi
 
 result=0
-if [ "$MODE" = install ]; then
+if [ "$MODE" = install ] && [ "$PLAN" = plan ]; then
     install_apps || result=1
 fi
 [ "$result" -ne 0 ] || eject_disk
@@ -394,9 +408,10 @@ if [ "$MODE" = install ]; then
         say "To undo this:"
         say "    $(restore_command "$BACKUP")"
     else
-        say "To undo the firmware, restore the backup taken when you first installed it."
+        [ "$PLAN" = stock ] || say "To undo the firmware, restore the backup taken when you first installed it."
     fi
-else
+fi
+if [ "$MODE" = restore ] || [ "$PLAN" = stock ]; then
     say "The Apps folder on the iPod was left alone; Apple's software ignores it."
 fi
 say "If it won't start, disk mode should still work: see above."

@@ -477,6 +477,27 @@ check "restore identical" same "$FAKE/rdisk4" "$T/shift.img"
 done_t
 fi
 
+t "--stock: Apple's own software back, then on a blank partition"
+setup "$WIN"; install
+check "patched first" verify_patched "$FAKE/rdisk4" "$WIN"
+run '1\nflash\n' --stock "$IPSW"
+check "exit 0" [ "$STATUS" -eq 0 ]
+check "says so" has "Apple's own code will be put back"
+check "disk as it was before Apps" same "$FAKE/rdisk4" "$WIN"
+check "copies no apps" sh -c '! printf "%s" "$1" | grep -q "Copying the apps"' - "$OUT"
+run '1\n' --stock "$IPSW"
+check "again: nothing to write" has "Nothing to write"
+setup "$T/blank.img"; run '1\nflash\n' --stock "$IPSW"
+check "blank: exit 0" [ "$STATUS" -eq 0 ]
+check "blank: exactly Apple's file, nothing else touched" python3 -c '
+import sys; sys.path.insert(0, sys.argv[4]); import ondisk, patch
+new, old = open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read(); fw = patch.stock(sys.argv[3])
+a = ondisk.firmware_partition(old)[0] * 512
+assert new == old[:a] + fw + old[a + len(fw):]
+' "$FAKE/rdisk4" "$T/blank.img" "$IPSW" "$COPY/firmware"
+check "blank: charger" has "charger ready"
+done_t
+
 t "wrong firmware file writes nothing"
 setup "$WIN"; echo junk >"$T/bad.ipsw"; run '1\nflash\n' "$T/bad.ipsw"
 check "non-zero" [ "$STATUS" -ne 0 ]

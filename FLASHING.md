@@ -92,6 +92,14 @@ Later runs back up whatever is there then, including these changes. Restoring le
 `Apps` folder on the iPod; Apple's software ignores it. Keep a copy of the backup somewhere
 else too.
 
+## Apple's software, as it was
+
+Without a backup, or on a card that never had Apple's software, with the iPod in disk mode:
+
+    ./flash.sh --stock path/to/the.ipsw
+
+It writes that file unchanged, and leaves music and the `Apps` folder alone.
+
 ## If it won't start
 
 Disk mode should still work, because it doesn't load from the disk (not tried here): hold
