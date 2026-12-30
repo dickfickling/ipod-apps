@@ -31,7 +31,7 @@ the 26th and need only files copied, not flashing. Still unproven:
 - the menu in Now Playing (hold Select) and album artists: only in the emulator so far. `tests/album_artists.py` makes libraries
   for the second, with the orders that broke the first attempt
 - playlists that hide their songs (`system/hide.c`): the same, and not tried after a sync without a restart
-- Solitaire's long press: only in the emulator so far, and not on the 4G, whose loader doesn't pass scripts on
+- Solitaire's long press: only in the emulator so far, and not on the 4G or the minis, whose loader doesn't pass scripts on
 - long songs that start where they were left: only in the emulator so far
 - `partition.sh` on a real card since its fix for "Resource busy" (with macOS's own tools it works on a disk image),
   and `flash.sh --restore` on a real iPod
@@ -40,14 +40,22 @@ The owner has a 3G (four touch buttons above a touch wheel) and a 5G. The 5G has
 the addresses apply.
 
 **The monochrome 4G** (27 December 2026) runs Apps in the emulator and has never been on a real one. The code is shared:
-`MODEL` is 3 or 4, addresses are in `system/ipod3g.h` and `ipod4g.h`, `MUSIC` 0 leaves out what isn't done for a model, and it
-loads `apps4g.sys`. Both models' files go in the same `Apps` folder and the `.app` files are the same. **A change for one must
+`MODEL` is 3 or 4, addresses are in `system/ipod3g.h` and `ipod4g.h`, and it loads `apps4g.sys`. What a model has is set there too:
+`MUSIC` the changes to the player, `SOUND` 1 the 3G's headphone sound or 2 the click wheel iPods' (`system/sound_dma.c`), `LEND` the
+borrowed song memory, which Doom needs and only the 3G has. Both models' files go in the same `Apps` folder and the `.app` files are the same. **A change for one must
 leave the other's files as they were**: compare them before and after `make.py`. `tools/emu4g.py` runs it.
+
+**In this emulator Apple's own, unmodified 4G and mini software can't play a second song after a first**: it stays at 0:00, or stops
+with FATAL at 0x40017af8. So songs one after another, and going back to a long song without a restart, have to be tried on a real
+one. A long song's place
+can be tried in two halves: pause it, play Pinball with headphones in (which stops it), and start it again; and start with a Play
+Counts file that has places in it. `BATTERY=1` takes the charger out, so that the iPod can sleep.
 
 **The two iPod minis** (29 December 2026): the same, and also never on a real one. `MODEL` is 11 for the first and 12 for the second,
 with `system/ipodmini1.h` and `ipodmini2.h`, `appsm1.sys` and `appsm2.sys`. The screen is 138x110, so the apps are built again with
 `MINI` defined, into `mini/Apps`. `tools/emu4g.py --ipsw iPod_7.1.4.1.ipsw` runs one. What to look at first on a real one: whether
-it starts, the wheel in games, and what the battery is drawn over while charging.
+it starts, the wheel in games, what the battery is drawn over while charging, Pinball in the headphones (off the ears at first), and
+whether songs play after it.
 
 ## Set up
 

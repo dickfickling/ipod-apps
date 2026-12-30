@@ -1,7 +1,5 @@
 /* The menu that opens when Select is held in Now Playing: go to the song's artist or album.
  * It uses the Apps screen. */
-#define WORD(base, at) (*(u32 *)((u8 *)(base) + (at)))
-
 enum { ARTIST, ALBUM };
 static int held_in_now_playing KEEP = 0;
 static int actions, going, select_down; /* going: 1 + the list to go to */
@@ -24,7 +22,12 @@ static u8 *playing(void) {
     return item && WORD(item, ITEM_SONG) ? item : 0;
 }
 
+#if MODEL == 3
 #include "solitaire.c"
+#else
+enum { SOLITAIRE_KEY = -1 };
+static void solitaire(int id, Msg *m) {}
+#endif
 #include "hide.c"
 
 /* Anything with a script is about to happen */
@@ -80,7 +83,7 @@ static int open_actions(void) {
 static void choose_row(int row) {
     View *list = *(View **)(app_object() + 0x28);
     u32 vt = list ? WORD(list, 0) : 0;
-    if (vt && vt + WORD(vt, 0x140) == LIST_CHOOSE)
+    if (vt && vt + WORD(vt, LIST_CHOOSE_AT) == LIST_CHOOSE)
         ((void (*)(View *, int))LIST_CHOOSE)(list, row);
 }
 

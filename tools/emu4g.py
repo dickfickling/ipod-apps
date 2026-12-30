@@ -9,6 +9,7 @@ Events are TIME:WHAT, as for emu.py: key (menu play prev next sel hold), wheel (
 menus), shot, peek, poke, and also:
     T:log:FILE  T:log:end      every function called: time, stack, to, from, r0 to r3
     T:dump:ADDR:LEN:FILE       memory, both in hex
+    T:phones:0  T:phones:1     unplug headphones, or plug them in
     @apps                      short for: pick English, go to Extras, open Apps by 12.5 s
 
 Options, before the time:
@@ -19,6 +20,8 @@ Options, before the time:
 
 Environment: TRACE=9cf04,7fbb4 prints each call to these addresses, with what the registers point at. PEEKAT=ADDR prints 64
 bytes from there as well, each time. JUNK=N fills the memory with that byte first, as a real iPod's has something in it.
+PHONES=1 starts with headphones in, and WAV=out.wav records them.
+BATTERY=1 starts without a charger.
 IDELOG=1 prints disk commands. LOG=info prints what clicky has to say, which is a lot.
 It stops with WRITE TO PROTECTED MEMORY where a real iPod would restart.
 """

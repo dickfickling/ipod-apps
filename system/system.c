@@ -31,7 +31,7 @@ static struct { u8 chosen, top, cut; } above[DEPTH];   /* cut: how long the path
 static char titles[2][32] KEEP = { "" };   /* the OS asks for them before on_open has cleared the rest */
 
 enum { MAX_BLOCKS = 96 };
-#if MUSIC
+#if LEND
 static u8 *lent;                         /* memory borrowed from the song cache, while an app has it */
 static int lent_size, blocks;
 static u32 between[MAX_BLOCKS] LOW;          /* the heap's own word in front of each block */
@@ -479,7 +479,7 @@ static int sys_list_folder(const char *path, int index, char *name, int size) {
 }
 
 /* ---- borrowing the song cache ---- */
-#if MUSIC
+#if LEND
 #define STRIDE (0x40000 + 4)             /* a block and the word in front of it */
 
 static void give_back(void) {
@@ -588,7 +588,7 @@ static int sys_held(void) {
 #endif
 
 /* ---- sound in the headphones ---- */
-#if MUSIC
+#if SOUND == 1
 enum { RING_SIZE = RING_END - RING_START, PIECE = 64, PIECE_SIZE = PIECE * 8 };    /* a sample is two frames of 4 bytes */
 static void (*fill_sound)(short *, int);
 static int sounding, ahead_by;
@@ -681,6 +681,8 @@ static int sys_sound(void (*fill)(short *, int)) {
     return 0;
 }
 
+#elif SOUND == 2
+#include "sound_dma.c"
 #else
 static void sound_off(void) {}
 static void more_sound(void) {}
@@ -817,7 +819,7 @@ static const char *load_app(void) {
     u32 body = h->program + h->relocs * 4, all = h->program + h->zeroed;
     all = ((all > body ? all : body) + 31) & ~31;
     int big = all + sizeof *h > APP_ROOM;
-#if MUSIC
+#if LEND
     if (h->memory || big) {
         int busy = player_state(player) || song_pool->in_use;
         if (busy && waited < 150) {

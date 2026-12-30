@@ -16,6 +16,7 @@ typedef struct {
 typedef struct { void *vt; u32 what, a, b, code; } Msg;
 typedef u8 View;
 
+#define WORD(base, at) (*(u32 *)((u8 *)(base) + (at)))
 #define OS(addr, ret, ...) ((ret(*)(__VA_ARGS__))(addr))
 
 #ifndef MODEL
@@ -30,6 +31,9 @@ typedef u8 View;
 #include "ipodmini2.h"
 #else
 #include "ipod3g.h"
+#endif
+#if MODEL != 3
+#define PORT_A        (*(volatile u8 *)0x6000d030)     /* bit 7: headphones are in */
 #endif
 
 /* drawing */
@@ -50,16 +54,34 @@ enum { PICTURE_W = 40, PICTURE_H = 128, PIXELS_W = 160 };     /* bytes, rows, pi
 /* the music player */
 
 /* songs, and the player */
+#if MODEL == 3
 enum { SONG_LENGTH = 0x54, SONG_PLACE = 0x60, ITEM_SONG = 0x20 };              /* ms */
 enum { PLAYER_ITEM = 0x2a8, PLAYER_MS = 0x2164, PLAYER_FLAGS = 0x2380, COUNTS_CHANGED = 0xb41 };
+#else
+enum { SONG_LENGTH = 0x5c, SONG_PLACE = 0x68, ITEM_SONG = 0x20 };
+enum { PLAYER_ITEM = 0x2a8, PLAYER_MS = 0x2778, PLAYER_FLAGS = 0x2994, PLAYER_VOLUME = 0x2770, COUNTS_CHANGED = 0xb45 };
+#endif
 
 /* the library: what's being looked at, which is not always what's playing. It is also the player above */
 #define LIBRARY       ((u8 *)player)
-enum { LIB_PREFS = 0, LIB_DATABASE = 0x868, PREFS_PLAYER = 4 };
+enum { LIB_PREFS = 0, PREFS_PLAYER = 4, LIB_ON_THE_GO = 0x48 };
+#if MODEL == 3
+enum { LIB_DATABASE = 0x868, LIB_PLAYLISTS = 0x870 };
 enum { LIB_ARTISTS = 0x880, LIB_ALBUMS = 0x890, LIB_SONGS = 0x898 };
+#else
+enum { LIB_DATABASE = 0xa70, LIB_PLAYLISTS = 0xa7c };
+enum { LIB_ARTISTS = 0xa8c, LIB_ALBUMS = 0xa9c, LIB_SONGS = 0xaa4 };
+#endif
                                                           /* ids in the order shown, and how many; songs are items */
 enum { SONG_TITLE = 0x24, SONG_ARTIST = 0x28, SONG_ALBUM = 0x30 };        /* ids */
 enum { DB_TITLES = 0xb0, DB_ARTISTS = 0xdc };     /* tables of text; albums 0x134 */
+
+/* a list's songs in some order: how many there are, and where they start */
+#if MODEL == 3
+enum { ORDERS = 0x25, PL_ORDERS = 0x250, ORDER_COUNT = 0, ORDER_ITEMS = 3 };
+#else
+enum { ORDERS = 0x27, PL_ORDERS = 0x264, ORDER_COUNT = 1, ORDER_USED = 3, ORDER_ITEMS = 4 };
+#endif
 
 /* The song cache: a pool of 256 KB blocks, taken from the heap at boot until it runs out, about 87
  * of them. Apple's code takes and returns them holding the lock, after a purge. */
@@ -109,9 +131,14 @@ _Static_assert(__builtin_offsetof(Label, too_long) == 0xb4, "");
 typedef struct Screen { u32 vt; struct Screen *below; u32 id, leave; } Screen;
 #define NAV_TOP(nav)  (*(Screen **)((nav) + 0x104))
 enum { WHEN_DOWN, WHEN_HELD = 2, WHEN_UP };
+#if MODEL == 3
 enum { MAIN_MENU = 0x1b02, NOW_PLAYING = 0x1ce2 };                       /* screens */
 enum { OPEN_MUSIC = 0x1da6, OPEN_ARTISTS = 0x1e06, OPEN_ALBUMS = 0x1dee, /* items */
        PICK_ARTIST = 0x1e12, PICK_ALBUM = 0x1df6 };                      /* the chosen row of those lists */
+enum { DO_NOTHING = 0x1aba };
+#else
+enum { DO_NOTHING = 0 };                                                 /* the loader doesn't pass this on */
+#endif
 
 /* message types */
 #define M_TICK  0x74696d65   /* 'time' */

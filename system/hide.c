@@ -3,7 +3,7 @@
  *
  * All of those come from one list, the first playlist, with every song. So a song is hidden by taking it off that, as Apple's
  * software takes songs off On-The-Go. The dot isn't shown. */
-enum { BY_ALBUM = 6, ORDERS = 0x25, PL_ORDERS = 0x250, PL_NAMES = 0xb4, PL_LETTERS = 0xbc, SONG_ITEMS = 0x20, ITEM_NEXT = 0x28 };
+enum { BY_ALBUM = 6, PL_NAMES = 0xb4, PL_LETTERS = 0xbc, SONG_ITEMS = 0x20, ITEM_NEXT = 0x28 };
 
 static u8 *new_library KEEP = 0;                                 /* the database, when it has just been read */
 
@@ -17,7 +17,6 @@ static int is_in(u8 *song, u8 *const *lists, int n) {
 
 /* No On-The-Go: not in Playlists, where it's the last, and holding Select on a song, an album or anything else with songs
  * doesn't add to it. A file brings it back. */
-enum { LIB_PLAYLISTS = 0x870, LIB_ON_THE_GO = 0x48, DO_NOTHING = 0x1aba };
 static u8 on_the_go KEEP = 1;
 
 static void hide_on_the_go(void) {
@@ -26,7 +25,7 @@ static void hide_on_the_go(void) {
     on_the_go = fs_stat(main_volume(), "Apps\\System\\On-The-Go", info) >= 0;
     if (!on_the_go && lists && n && lists[n - 1] == WORD(lib, LIB_ON_THE_GO)) {
         WORD(lib, LIB_PLAYLISTS + 4) = n - 1;
-        count_playlists(*(u8 **)0x43580c);
+        count_playlists(OS_APP);
     }
 }
 
@@ -51,10 +50,10 @@ static void hide_songs(void) {
         return;
     db_open(db);
     list_order(all, BY_ALBUM);
-    u32 *order = (u32 *)WORD(all, PL_ORDERS + 4 * BY_ALBUM), *gone = order ? os_alloc(order[0] * 4 + 4) : 0;
+    u32 *order = (u32 *)WORD(all, PL_ORDERS + 4 * BY_ALBUM), *gone = order ? os_alloc(order[ORDER_COUNT] * 4 + 4) : 0;
     int count = 0;
     if (gone) {
-        u32 *items = order + 3, songs = order[0];
+        u32 *items = order + ORDER_ITEMS, songs = order[ORDER_COUNT];
         for (u32 i = 0, end; i < songs; i = end) {
             u32 album = WORD(WORD(items[i], ITEM_SONG), SONG_ALBUM);
             for (end = i + 1; end < songs && WORD(WORD(items[end], ITEM_SONG), SONG_ALBUM) == album; end++)
@@ -75,10 +74,13 @@ static void hide_songs(void) {
         for (int k = 0; k < ORDERS; k++)
             if ((order = (u32 *)WORD(all, PL_ORDERS + 4 * k))) {
                 u32 left = 0;
-                for (u32 i = 0; i < order[0]; i++)
-                    if (WORD(order[3 + i], 0))
-                        order[3 + left++] = order[3 + i];
-                order[0] = left;
+                for (u32 i = 0; i < order[ORDER_COUNT]; i++)
+                    if (WORD(order[ORDER_ITEMS + i], 0))
+                        order[ORDER_ITEMS + left++] = order[ORDER_ITEMS + i];
+                order[ORDER_COUNT] = left;
+#if MODEL != 3
+                order[ORDER_USED] = left;
+#endif
             }
         for (int i = 0; i < count; i++) {
             WORD(gone[i], 0) = (u32)all;

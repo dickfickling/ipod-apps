@@ -1,5 +1,7 @@
 /* Where things are in iPod 3G software 2.3. Included by os.h. */
-#define MUSIC 1                  /* the music player's changes, sound in the headphones and borrowed memory work here */
+#define MUSIC 1                  /* the music player's changes work here */
+#define LEND 1                   /* and borrowed memory */
+#define SOUND 1                  /* and sound in the headphones: 1 by the second CPU's interrupt, 2 by DMA */
 #define APP_BASE      0x34cfc0
 #define APP_ROOM      0x13040
 #define HEAP_LOW      0x37c000   /* where a title label can be: low if there's no music, and otherwise near the top */
@@ -44,7 +46,8 @@ static inline void hold_again(int key, u32 ms) {              /* a kHld for this
 #define MENU_ARROW     ((const u8 *)0x185f48)        /* Apple's > in menus: 9 rows of 32 pixels, 1 bit each */
 #define os_click       OS(0x0f461c, void, void)      /* the click of a list moving, if the setting is on */
 #define CLICKER        (*(volatile u32 *)0x420a34)   /* the setting; bit 0 is clicks from the speaker */
-#define player        (*(void **)(*(u8 **)0x43580c + 0x1c))
+#define OS_APP           (*(u8 **)0x43580c)
+#define player        (*(void **)(OS_APP + 0x1c))
 #define player_state  OS(0x0764b4, int, void *)      /* 0 stopped, 1 playing, 2 paused */
 #define player_toggle OS(0x0e9ad0, int, void *)      /* what play/pause does */
 #define show_paused   OS(0x0a756c, void, int)        /* update the screen after pausing */
@@ -87,7 +90,8 @@ static inline void hold_again(int key, u32 ms) {              /* a kHld for this
 #define NAVIGATOR_VT  0x28764
 #define close_until   OS(0x0bac80, void, u8 *nav, u32 id)                /* that screen is on top */
 #define bind_key      OS(0x01fbc8, void, u8 *nav, int when, int key, u32 script)
-#define LIST_CHOOSE   0x0d609c           /* a list's method at 0x140 that moves to a row; 0 is All */
+#define LIST_CHOOSE   0x0d609c           /* a list's method that moves to a row; 0 is All */
+#define LIST_CHOOSE_AT 0x140
 #define SYSTEM_BASE  0x347000
 #define SYSTEM_ROOM  0x5000      /* the most the firmware loads; with its variables it can go up to 0x34cfc0, and apps get the rest, up to 0x360000 */
 #define read_text     OS(0x0c62f8, int, void *stream, void *, int, int kind, u8 *table, u32 *id)  /* one of a song's; 0 if it worked */

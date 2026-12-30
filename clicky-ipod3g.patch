@@ -364,10 +364,10 @@ index 0000000..066014f
 +}
 diff --git a/clicky-core/examples/headless4g.rs b/clicky-core/examples/headless4g.rs
 new file mode 100644
-index 0000000..605939d
+index 0000000..93ef196
 --- /dev/null
 +++ b/clicky-core/examples/headless4g.rs
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,134 @@
 +//! Scripted, windowless iPod 4G runner. Needs --features manual-clock
 +//! headless4g FW HDD SECONDS OUTDIR [T:shot | T:key:NAME:MS | T:wheel:STEPS | T:peek:ADDR:LEN | T:poke:ADDR:WORD | T:calls:start/FILE | T:log:FILE/end]...
 +use clicky_core::{
@@ -414,6 +414,8 @@ index 0000000..605939d
 +    };
 +    let mut sys = Ipod4g::new_kind(kind, hdd, None, BootKind::HLEBoot { fw_file: fw }).unwrap();
 +    let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
++    sys.set_phones(std::env::var("PHONES").is_ok());
++    sys.i2s().record = std::env::var("WAV").is_ok();
 +    if let Ok(t) = std::env::var("TRACE") {
 +        sys.debug.trace = t.split(',').map(hex).collect();
 +    }
@@ -472,6 +474,8 @@ index 0000000..605939d
 +                    let t: String = c.iter().map(|(a, n)| format!("{a:x} {n}\n")).collect();
 +                    std::fs::write(&e[1], t).unwrap();
 +                }
++                "state" => println!("{}", sys.state()),
++                "phones" => sys.set_phones(e[1] != "0"),
 +                "log" if e[1] == "end" => sys.debug.log = None,
 +                "log" => sys.debug.log = Some(std::io::BufWriter::new(std::fs::File::create(&e[1]).unwrap())),
 +                _ => shot(&sys, &format!("{}/{:07.2}.ppm", a[4], t as f64 / 1e6)),
@@ -479,6 +483,20 @@ index 0000000..605939d
 +        }
 +    }
 +    shot(&sys, &format!("{}/final.ppm", a[4]));
++    if let Ok(path) = std::env::var("WAV") {
++        let i2s = sys.i2s();
++        println!("played {:.2} s of sound, and was late for {:.4} s", i2s.heard.len() as f64 / 44_100.0, i2s.missed as f64 / 44_100.0);
++        let data: Vec<u8> = i2s.heard.iter().flat_map(|s| s.to_le_bytes()).collect();
++        let mut w = b"RIFF".to_vec();
++        w.extend((36 + data.len() as u32).to_le_bytes());
++        w.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
++        w.extend(44100u32.to_le_bytes());
++        w.extend(176400u32.to_le_bytes());
++        w.extend(b"\x04\0\x10\0data");
++        w.extend((data.len() as u32).to_le_bytes());
++        w.extend(data);
++        std::fs::write(path, w).unwrap();
++    }
 +    println!("{:.2}s emulated in {:.1?}", sys.usec() as f64 / 1e6, t0.elapsed());
 +    for i in 0..2 {
 +        println!("core{i} {:x?}", sys.regs(i));
@@ -648,6 +666,55 @@ index e6bd12f..b629f0a 100644
              _ => Err(Unexpected),
          }
      }
+diff --git a/clicky-core/src/devices/platform/pp/i2s.rs b/clicky-core/src/devices/platform/pp/i2s.rs
+index d96c2af..aa065b4 100644
+--- a/clicky-core/src/devices/platform/pp/i2s.rs
++++ b/clicky-core/src/devices/platform/pp/i2s.rs
+@@ -202,6 +202,11 @@ pub struct I2SCon {
+     /// Last drain to host_buffer
+     last_drain: Instant,
+     host_buffer: Arc<Mutex<VecDeque<u32>>>,
++
++    /// With `record`, every slot that went out, and 0 where there was none in time
++    pub record: bool,
++    pub heard: Vec<u32>,
++    pub missed: usize,
+ }
+ 
+ impl I2SCon {
+@@ -215,6 +220,9 @@ impl I2SCon {
+             output_fifo: VecDeque::with_capacity(OUTPUT_FIFO_SLOTS),
+             last_drain: Instant::now(),
+             host_buffer: Default::default(),
++            record: false,
++            heard: Vec::new(),
++            missed: 0,
+         };
+         // the output FIFO starts empty
+         i2s.update_drq();
+@@ -236,6 +244,12 @@ impl I2SCon {
+         }
+ 
+         if due_frames > self.output_fifo.len() {
++            let late = due_frames - self.output_fifo.len();
++            // longer ones are from before the sound was switched on
++            if self.record && late < SAMPLE_RATE as usize / 4 {
++                self.missed += late;
++                self.heard.extend(std::iter::repeat(0).take(late));
++            }
+             // Underrun (or first slots after idling): restart the clock from now
+             self.last_drain = now;
+         } else {
+@@ -247,6 +261,9 @@ impl I2SCon {
+         let n = due_frames.min(self.output_fifo.len());
+         let mut host_buffer = self.host_buffer.lock().unwrap();
+         for slot in self.output_fifo.drain(..n) {
++            if self.record {
++                self.heard.push(slot);
++            }
+             // Drop slots when the host doesn't keep up
+             if host_buffer.len() < HOST_BUFFER_SLOTS {
+                 host_buffer.push_back(slot);
 diff --git a/clicky-core/src/devices/platform/pp/memcon.rs b/clicky-core/src/devices/platform/pp/memcon.rs
 index 5226e4e..0c33618 100644
 --- a/clicky-core/src/devices/platform/pp/memcon.rs
@@ -1834,7 +1901,7 @@ index c4153cd..1e2514d 100644
          }),
      );
 diff --git a/clicky-core/src/sys/ipod4g/mod.rs b/clicky-core/src/sys/ipod4g/mod.rs
-index 3358d01..7849947 100644
+index 3358d01..bd02121 100644
 --- a/clicky-core/src/sys/ipod4g/mod.rs
 +++ b/clicky-core/src/sys/ipod4g/mod.rs
 @@ -17,6 +17,16 @@ use crate::signal::{self, gpio, irq};
@@ -1864,16 +1931,17 @@ index 3358d01..7849947 100644
  enum BlockMode {
      Blocking,
      NonBlocking,
-@@ -49,6 +62,8 @@ enum BlockMode {
+@@ -49,6 +62,9 @@ enum BlockMode {
  /// A Ipod4g system
  #[derive(Debug)]
  pub struct Ipod4g {
 +    pub kind: Kind,
 +    mini_controls: Option<mini_controls::IpodMini1gControls>,
++    phones: Option<gpio::Sender>,
      frozen: bool,         // set after a fatal error to enable post-mortem debugging
      skip_irq_check: bool, // set by the GDB stub when single-stepping though code
  
-@@ -68,6 +83,23 @@ pub struct Ipod4g {
+@@ -68,6 +84,23 @@ pub struct Ipod4g {
      reset_requested: std::sync::Arc<std::sync::atomic::AtomicBool>,
  
      executor: Executor,
@@ -1897,7 +1965,7 @@ index 3358d01..7849947 100644
  }
  
  /// Helper function for calling vectors of EVP
-@@ -92,6 +124,18 @@ impl Ipod4g {
+@@ -92,6 +125,18 @@ impl Ipod4g {
          flash_rom: Option<Box<[u8]>>,
          boot_kind: BootKind<F>,
      ) -> Result<Ipod4g, Ipod4gBuildError>
@@ -1916,12 +1984,13 @@ index 3358d01..7849947 100644
      where
          F: Read + Seek,
      {
-@@ -107,12 +151,14 @@ impl Ipod4g {
+@@ -107,12 +152,15 @@ impl Ipod4g {
          let (controls_tx, controls_rx) = devices::Controls::new_tx_rx(i2c_changed.clone());
  
          let mut sys = Ipod4g {
 +            kind,
 +            mini_controls: None,
++            phones: None,
              frozen: false,
              skip_irq_check: false,
  
@@ -1932,7 +2001,7 @@ index 3358d01..7849947 100644
              controls: None,
              synthetic_controls: controls_tx.clone(),
              boot_hold: None,
-@@ -123,14 +169,15 @@ impl Ipod4g {
+@@ -123,14 +171,15 @@ impl Ipod4g {
              reset_requested: Default::default(),
  
              executor,
@@ -1950,10 +2019,22 @@ index 3358d01..7849947 100644
              reverse_hor: false,
          };
          let lcd = Hd66753::new(lcd_panel);
-@@ -156,6 +203,40 @@ impl Ipod4g {
+@@ -154,6 +203,50 @@ impl Ipod4g {
+         {
+             let mut gpio_abcd = sys.devices.soc.gpio_abcd.lock().unwrap();
              gpio_abcd.register_in(5, hold_rx.clone());
-         }
- 
++            let (tx, rx) = gpio::new(gpio_changed.clone(), "Headphones");
++            gpio_abcd.register_in(7, rx);
++            sys.phones = Some(tx);
++            // FireWire's power, active-low: held high there's no charger, and the iPod can switch off
++            if std::env::var("BATTERY").is_ok() {
++                let (mut tx, rx) = gpio::new(gpio_changed.clone(), "Charger");
++                tx.set_high();
++                gpio_abcd.register_in(18, rx);
++                std::mem::forget(tx);
++            }
++        }
++
 +        if kind == Kind::Mini1 {
 +            let gpio = |name| {
 +                let (mut tx, rx) = gpio::new(gpio_changed.clone(), name);
@@ -1986,15 +2067,25 @@ index 3358d01..7849947 100644
 +                right,
 +                wheel: crate::devices::input::quadrature::QuadratureEncoder::new(wheel_a, wheel_b, &sys.executor.spawner()),
 +            });
-+        }
-+
+         }
+ 
          {
-             let mut clickwheel = devices::ClickWheel::new();
-             clickwheel.register_controls(controls_rx, hold_rx);
-@@ -178,6 +259,63 @@ impl Ipod4g {
+@@ -178,6 +271,75 @@ impl Ipod4g {
          Ok(sys)
      }
  
++    /// The parts that make sound, for debugging
++    pub fn state(&self) -> String {
++        format!("cpsr {:x}\n{:?}\n{:?}\n{:?}", self.cpu.reg_get(self.cpu.mode(), reg::CPSR), self.devices.soc.apb_dma, self.devices.soc.intcon, self.devices.soc.i2s)
++    }
++    /// Headphones in or out
++    pub fn set_phones(&mut self, into: bool) {
++        let phones = self.phones.as_mut().unwrap();
++        if into { phones.set_high() } else { phones.set_low() }
++    }
++    pub fn i2s(&mut self) -> &mut devices::I2SCon {
++        &mut self.devices.soc.i2s
++    }
 +    pub fn usec(&self) -> u64 {
 +        self.debug.steps / STEPS_PER_USEC
 +    }
@@ -2055,7 +2146,7 @@ index 3358d01..7849947 100644
      fn warm_reset(&mut self) {
          self.devices.soc.warm_reset();
  
-@@ -230,6 +368,10 @@ impl Ipod4g {
+@@ -230,6 +392,10 @@ impl Ipod4g {
  
          // TODO: if neither CPU is running, efficiently block until the next IRQ
  
@@ -2066,7 +2157,7 @@ index 3358d01..7849947 100644
          let devices = &mut self.devices;
          for (cpu, cpuid) in [(&mut self.cpu, CpuId::Cpu), (&mut self.cop, CpuId::Cop)].iter_mut() {
              if !devices.soc.cpucon.is_cpu_running(*cpuid) {
-@@ -274,7 +416,9 @@ impl Ipod4g {
+@@ -274,7 +440,9 @@ impl Ipod4g {
          }
  
          // TODO: don't run this on every cycle?
@@ -2077,7 +2168,7 @@ index 3358d01..7849947 100644
  
          // XXX: this is terrible. truly god awful. it _really_ needs to be rewritten,
          // reorganized, and moved somewhere more appropriate.
-@@ -362,7 +506,7 @@ impl System for Ipod4g {
+@@ -362,7 +530,7 @@ impl System for Ipod4g {
      }
  
      fn screen_size(&self) -> (usize, usize) {
@@ -2086,7 +2177,7 @@ index 3358d01..7849947 100644
      }
  
      fn set_hold_keys(&mut self, mut keys: Vec<IpodKey>) {
-@@ -415,6 +559,9 @@ impl System for Ipod4g {
+@@ -415,6 +583,9 @@ impl System for Ipod4g {
  
  impl TakeControls for Ipod4g {
      fn take_controls(&mut self) -> Option<IpodBinds> {
@@ -2096,7 +2187,7 @@ index 3358d01..7849947 100644
          Some(self.controls.take()?.into_binds())
      }
  }
-@@ -433,10 +580,10 @@ pub struct Ipod4gBoard {
+@@ -433,10 +604,10 @@ pub struct Ipod4gBoard {
  }
  
  impl Ipod4gBoard {

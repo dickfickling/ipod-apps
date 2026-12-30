@@ -1,6 +1,9 @@
 /* Where things are in the iPod mini software 1.4.1, second generation. Included by os.h. It is nearly the 4G's
  * 3.1.1: see ipod4g.h. The screen is 138 by 110. Made by matching the two with tools/match_os.py. */
-#define MUSIC 0                  /* not yet: changes to the music player, sound in the headphones, borrowed memory */
+#define MUSIC 1                  /* see ipod3g.h */
+#define LEND 0                   /* not yet */
+#define SOUND 2
+#define SOUND_ROOM    0x10380000 /* 0x8200 bytes of the same untouched memory */
 #define SYSTEM_BASE   0x10358000 /* 0x1033ed00 to 0x10390000 is untouched */
 #define SYSTEM_ROOM   0x8000
 #define APP_BASE      0x10360000
@@ -69,3 +72,59 @@
 #define LABEL_VT      0x291b0
 #define OPEN_NOTES    0x21f2
 #define OPEN_BRICK    0x205a
+
+/* the music player */
+#define OS_APP        (*(u8 **)0x1041e7b4)
+#define player        (*(void **)(OS_APP + 0x1c))
+#define player_state  OS(0x069038, int, void *)
+#define player_stop   OS(0x03f164, int, void *)
+#define TABLE_TEXT    0x0731c0
+#define table_text    OS(TABLE_TEXT, int, u8 *table, u32 id, u16 *to)
+#define utf8          OS(0x047a8c, void, int unused, char *to, const u16 *from)
+#define db_open       OS(0x093a78, void, u8 *)
+#define db_close      OS(0x0d8170, void, u8 *)
+#define read_text(stream, again, n, kind, table, id) OS(0x0b2114, int, void *, int, int, u8 *, u32 *)(stream, n, kind, table, id)
+#define list_order    OS(0x03a404, int, u8 *list, int order)
+#define count_playlists OS(0x0c8358, void, u8 *app)
+#define remove_item   OS(0x04f610, int, u8 *item)
+#define sort_artist   OS(0x03c958, void, u8 *song)
+#define os_alloc      OS(0x0966cc, void *, u32)
+#define os_free       OS(0x0964e8, void, void *)
+#define run_script    OS(0x08c664, int, u32 id, void *message)
+#define empty_message OS(0x0eef98, void *, void *, u32 what)
+#define handlers(it)  OS(0x0e5c44, void, u32 *it, void *list, int)(it, *(void **)(app_object() + 0x2c), -2)
+#define next_handler  OS(0x098fa4, int, u32 *it, u8 **)
+#define end_handlers(it) OS(0x0f5204, void, u32 *it, int)(it, 0)
+#define NAVIGATOR_VT  0x22868
+#define close_until   OS(0x0a5060, void, u8 *nav, u32 id)
+#define bind_key      OS(0x01bd38, void, u8 *nav, int when, int key, u32 script)
+#define LIST_CHOOSE   0x0bf59c
+#define LIST_CHOOSE_AT 0x140
+#define QUIET_AT      0x10357ff0
+enum { MAIN_MENU = 0x1b1a, NOW_PLAYING = 0x1d2e, OPEN_MUSIC = 0x1e0e, OPEN_ARTISTS = 0x1e9a, OPEN_ALBUMS = 0x1e5e,
+       PICK_ARTIST = 0x1ea6, PICK_ALBUM = 0x1e66 };
+
+/* sound in the headphones: system/sound_dma.c */
+#define AUDIO         ((u8 *)0x14503d54)
+#define AUDIO_OUTPUT  0x1c
+#define audio_message OS(0x142a00, int, u8 *, void *)
+#define audio_write   OS(0x157334, int, u8 *, u32 from, u32 size)
+#define set_volume    OS(0x0a4028, int, u8 *music, int volume, int balance, int anyway)
+#define AUDIO_OPEN    0x210e8
+#define AUDIO_FORMAT  0x2380c
+#define AUDIO_RUN     0x22e48
+
+/* where the loader changes the OS for the music player */
+#define AT_SONGS_LOAD   0x0b02a4
+#define AT_SONG_TEXT    0x0b0770
+#define TEXT_DONE       0x0b0a40
+#define AT_SONG_READ    0x0b0a6c
+#define AT_STORED_ORDER 0x0b1674
+#define ORDER_OF        0x04b904
+#define AT_ARTIST_SHOWN 0x0da314
+#define AT_SONG_LOADS   0x0a39c4
+#define AT_SONG_STARTS  0x0a3af0
+#define AT_SONG_LEFT    0x0c4cbc
+#define AT_COUNTS_SAVED 0x0ddd7c
+#define AT_SHOW_PICTURE 0x0bd46c
+#define OS_MARKER       0x1033ec3c

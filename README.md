@@ -51,9 +51,9 @@ shows the song's own artist.
 Songs of 20 minutes or more start where you left them, which is based on
 [Frogger](https://github.com/jrvgr/frogger).
 
-On a **4G** and the **minis** the apps, Notes and the games work, with the buttons on the click wheel; on a mini they're laid out
-again for its smaller screen. Not there yet: Doom, sound in the
-headphones, and the changes to the music player above.
+A **4G** and the **minis** get the same, with the buttons on the click wheel, headphone sound, and the changes to the music player
+above; on a mini the apps are laid out again for its smaller screen. Not there yet: Doom, and holding Select in Solitaire. Pausing
+when headphones are unplugged is Apple's own there, and Apple left it out on the first mini.
 
 The apps:
 

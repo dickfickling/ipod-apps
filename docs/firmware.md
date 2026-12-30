@@ -330,6 +330,18 @@ file. What differs:
 - Two of clicky's bugs with the disk (an interrupt too many) stopped Mac disks and music from working; fixed in our patch. The
   record that says which model it is must start with 'IsyS' at 0x40017f18.
 - While charging, the OS draws the battery over an app that has the whole screen.
+- **Player:** the names and places are in `system/os.h` and the model's header, `AT_...` where the loader changes something. The OS
+  keeps a song's place itself if the song asks for it (+0xa6, bit 2), so ours only sets that for long ones. It writes Play Counts
+  when a song has loaded, 1.7 s after it starts, and at a full shutdown; not when a song stops, nor when the iPod sleeps, which keeps
+  it in memory. An entry is 20 bytes here, with the place at +8, and the file is ignored unless its count is that of all songs.
+- **Unplugged headphones:** a song pauses, without us. The function that does it (0x7a738 on the first mini) skips board 4, the first mini.
+- **Sound in the headphones** (`system/sound_dma.c`): songs go out by DMA. The audio device is an object that takes messages: open,
+  format, run (0 go, 1 stop, 2 pause, 3 go on). When a piece is done the DMA channel tells the object at its +0x50, which starts the
+  next, or silence. Ours takes that object's place. Two pieces have to be waiting before "go", and it has to be put back
+  to stopped or paused afterwards, or it sends silence for ever and later songs don't start.
+- **There are two audio devices**, and a function picks one by the board number: 4 and 7, the minis, have one, and 5, the 4G, the
+  other. The wrong one answers 2 to everything and plays nothing. Inside, the output is at +0x1c and +0x38.
+- Headphones are in if GPIO A's bit 7 is set (0x6000d030), which is Rockbox's.
 
 ## The minis' software 1.4.1 (seen, in the emulator only)
 
@@ -342,7 +354,7 @@ addresses. The first mini's file (iPod_3.1.4.1) and HP's (iPod_6.1.4.1) hold the
 - Second mini: PP5022, board 0x70002. The pointer to the record that says which model it is lives at 0x4001ff1c, and the screen is on
   a serial port: 0x74 starts a command and 0x76 data.
 
-The loader's code is where Notes' Instructions were, in Dutch and Finnish. Nothing else uses them: the file the OS makes holds only
+The loader's code is where Notes' Instructions were, in most languages (`firmware/loadermini1.ld` and the others list them). Nothing else uses them: the file the OS makes holds only
 `<INSTRUCTIONS>`, which Apple's Notes replaced with the text. Ours takes it for a tag and shows a blank note, on every model.
 
 ## Cards over 137 GB
